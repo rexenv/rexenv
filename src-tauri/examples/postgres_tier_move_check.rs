@@ -25,6 +25,11 @@
 //! works" could mean the hazard was never real: the 18 server pointed at the 16
 //! cluster — what the old rule did — refuses to start, in PostgreSQL's own words.
 //!
+//! Ledger #979 rides the same fixture: a second cluster of the cluster's own
+//! major (the host the old rule stranded) makes the first one unread, the note
+//! names both directories, and the rename it recommends puts a real server back
+//! on the old row.
+//!
 //! # Fixture scope
 //!
 //! `common::sandbox` for the platform: every datadir and log is under a throwaway
@@ -186,6 +191,57 @@ async fn main() -> std::process::ExitCode {
             }
             Err(e) => check.is("new default: starts on its own directory", false, &e),
         }
+    }
+
+    // ── 2b. The host the OLD rule stranded (ledger #979) ────────────────────────
+    // That rule sent the cluster's own major to an empty `postgres/<major>/data`,
+    // so such a host has a SECOND cluster of the same major and keeps running it.
+    // The first one is unread; the row must say so, and the way back it names —
+    // rename the directory in use — must really put a server on the old data.
+    let second = unversioned.parent().expect("postgres/").join(pg.series_of(old)).join("data");
+    check.is("stranded: no note while the cluster is the one in use", pg.unread_cluster(plat).is_none(), "said unread");
+    match start(plat, &old_base, &second) {
+        Ok(mut guard) => {
+            let table = sql(&old_base, "SELECT to_regclass('tier_move') IS NULL").unwrap_or_else(|e| e);
+            check.is("stranded: the second cluster does not have the row", table == "t", &table);
+            guard.reap();
+            check.is("stranded: the server stopped", wait_for(false, Duration::from_secs(30)), "still listening");
+        }
+        Err(e) => check.is("stranded: the second cluster does not have the row", false, &e),
+    }
+    check.is(
+        "stranded: the major keeps the cluster it runs",
+        pg.data_dir(plat, old).expect("datadir") == second,
+        &second.display().to_string(),
+    );
+    match pg.unread_cluster(plat) {
+        Some(unread) => {
+            let said = unread.sentence();
+            check.is(
+                "stranded: the note names the unread directory and the one in use",
+                unread.path == unversioned
+                    && unread.shadowed_by.as_deref() == Some(second.as_path())
+                    && said.contains(&unversioned.display().to_string())
+                    && said.contains(&second.display().to_string()),
+                &said,
+            );
+        }
+        None => check.is("stranded: the note names the unread directory and the one in use", false, "no note"),
+    }
+    // What the sentence tells the user to do.
+    let aside = second.with_file_name("data.aside");
+    std::fs::rename(&second, &aside).expect("rename the directory in use");
+    check.is("way back: the note is gone", pg.unread_cluster(plat).is_none(), "still said unread");
+    let back = pg.data_dir(plat, old).expect("datadir");
+    check.is("way back: the major opens the unversioned directory again", back == unversioned, &back.display().to_string());
+    match start(plat, &old_base, &back) {
+        Ok(mut guard) => {
+            let got = sql(&old_base, "SELECT v FROM tier_move").unwrap_or_else(|e| e);
+            check.is("way back: the old row is read by a real server", got == MARKER, &got);
+            guard.reap();
+            check.is("way back: the server stopped", wait_for(false, Duration::from_secs(30)), "still listening");
+        }
+        Err(e) => check.is("way back: the old row is read by a real server", false, &e),
     }
 
     // ── 3. CONTROL: what the old rule did ───────────────────────────────────────

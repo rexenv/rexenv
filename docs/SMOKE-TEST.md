@@ -3619,7 +3619,9 @@ Environment: macOS 13.6 (22G120) arm64, UTM (CLT-less at first, CLT installed la
       to `postgres/16/data.aside` — and within one poll the note is gone; start PostgreSQL → it
       runs 16.15.0 and the database made above is listed (it is the copy). MySQL's row never
       carries a note. **Open: never run in a packaged app on any OS.** What has run (19 Nov 2026,
-      dev Mac): the L0 on a temp app-data root and `wk-checks/dbnote.js` on the mock.
+      dev Mac): the L0 on a temp app-data root, `wk-checks/dbnote.js` on the mock, and
+      `postgres_tier_move_check` leg 2b — the same state and the same rename with real 16.15.0
+      servers in a sandbox, the old row read back.
 - [ ] **PostgreSQL on 14 — an existing 16.4.0 cluster opens on 16.15.0.** On a macOS 14 host
       that ran a build before this one with PostgreSQL started (so `postgres/data` holds a
       16.4.0 cluster with a site's database in it): install this build, Start PostgreSQL → the

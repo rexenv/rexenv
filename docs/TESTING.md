@@ -1012,7 +1012,9 @@ commands/ 9 — commands/ is 1.7% of tests for ~20 files of orchestration):
   (`a_postgres_cluster_nothing_opens_is_named_on_its_row`: the shadowed cluster, the rename that brings it
   back, an unoffered major, MySQL unasked) and WebKit for the row: `scripts/wk-checks/dbnote.js`, fixture
   `/databases?unread=postgres` — the whole sentence, under the name, warning colour, no horizontal scroll at
-  1300 and 980. Neither has seen a real stranded host; the mock's sentence is typed, not core's output.
+  1300 and 980. Its L1 is leg 2b of `postgres_tier_move_check`: a second real 16 cluster shadows the first, the note names
+  both directories, and after the rename the sentence recommends a real server reads the old row again. None of the three
+  has seen a host the old rule really stranded, and the mock's sentence is typed, not core's output.
 - **The design system's colour contrast was asserted in one comment and checked
   nowhere** (#337, scan landed 16 Aug 2026). `every_text_on_surface_pairing_meets_wcag_aa`
   and `every_rex_colour_class_names_a_token_that_exists` in `core::copy_scan` derive

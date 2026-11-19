@@ -295,7 +295,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   ✓ 19 Nov 2026, ledger #979 — that last clause is closed: the PostgreSQL row (and `rex db
   versions`) now names the unread directory, the one in use, and the rename that brings the
   older one back; a cluster of a major no pin offers is said the same way. L0 planted ×3,
-  `wk-checks/dbnote.js`. Not run in a packaged app (SMOKE "A PostgreSQL cluster nothing opens").
+  `wk-checks/dbnote.js`, and L1 leg 2b of `postgres_tier_move_check` (real servers: the rename the
+  sentence names brings the old row back; planted ×2). Not run in a packaged app (SMOKE "A PostgreSQL cluster nothing opens").
 - [ ] **Windows: PHP's own curl has no CA bundle** — a plugin's bare `curl_init("https://…")` to a
   public host fails certificate verification (nothing sets `curl.cainfo`/`openssl.cafile`). Needs a
   pinned CA bundle shipped as an artifact. Owner ruled "not now" (Windows launch row).
