@@ -292,6 +292,10 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   upgrade** (no 13 or 14 host — SMOKE "macOS 13 and 14"). **Left as it is, on purpose:** a host
   the old rule already gave a second cluster of the same major keeps the one it runs; its older
   cluster stays in `postgres/data`, unread, and nothing in the UI says so.
+  ✓ 19 Nov 2026, ledger #979 — that last clause is closed: the PostgreSQL row (and `rex db
+  versions`) now names the unread directory, the one in use, and the rename that brings the
+  older one back; a cluster of a major no pin offers is said the same way. L0 planted ×3,
+  `wk-checks/dbnote.js`. Not run in a packaged app (SMOKE "A PostgreSQL cluster nothing opens").
 - [ ] **Windows: PHP's own curl has no CA bundle** — a plugin's bare `curl_init("https://…")` to a
   public host fails certificate verification (nothing sets `curl.cainfo`/`openssl.cafile`). Needs a
   pinned CA bundle shipped as an artifact. Owner ruled "not now" (Windows launch row).

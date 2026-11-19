@@ -1225,6 +1225,16 @@ Live-proven end to end by `site_stop_start_check`.
   handed a 16 cluster to an 18 server that refuses it. MySQL and MariaDB keep the default's
   rule on purpose: their newer server opens the older series' files (#712). One server per engine
   at a time, always on the engine's fixed port — adoption/status stay version-agnostic.
+  **A cluster in `postgres/data` that no offered version opens is said on the PostgreSQL row**
+  (`DbEngine::unread_cluster` → `DbStatus.note`, ledger #979, 19 Nov 2026) — the Databases page
+  under the row, `rex db versions` under the line. Two hosts get there: one the old rule gave a
+  second cluster of the same major (it keeps the one it runs — the sentence names both
+  directories and the way back, renaming the one in use, which `data_dir` honours because a
+  series with no initialized directory of its own opens the unversioned one), and one whose
+  cluster is of a major no pin offers. #973 left both silent: "nothing was deleted" was true and
+  told nobody where the databases were. The note is derived from `data_dir` itself — unread
+  means no offered version resolves that path — so it cannot disagree with the rule that hides
+  the data. rexenv never moves or merges the directories itself.
 - **MariaDB has no `--initialize-insecure`** and its `mariadb-install-db` is a shell
   script full of baked brew paths — `core/mariadb.rs::initialize` drives
   `mariadbd --bootstrap` DIRECTLY, feeding the bundled SQL over stdin with

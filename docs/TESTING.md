@@ -1008,7 +1008,11 @@ commands/ 9 — commands/ is 1.7% of tests for ~20 files of orchestration):
   Standard, 16 still starts on the same directory and reads it, 18 gets its own, and the control runs the 18
   server on the 16 cluster to show the refusal is real. Its L0 twin plants `PG_VERSION` files under a platform
   that owns only a temp app-data root — `platform::current()` there would read the developer's own cluster,
-  which since #973 decides the answer.
+  which since #973 decides the answer. **The cluster nothing opens (#979)** is L0 on the same fixture
+  (`a_postgres_cluster_nothing_opens_is_named_on_its_row`: the shadowed cluster, the rename that brings it
+  back, an unoffered major, MySQL unasked) and WebKit for the row: `scripts/wk-checks/dbnote.js`, fixture
+  `/databases?unread=postgres` — the whole sentence, under the name, warning colour, no horizontal scroll at
+  1300 and 980. Neither has seen a real stranded host; the mock's sentence is typed, not core's output.
 - **The design system's colour contrast was asserted in one comment and checked
   nowhere** (#337, scan landed 16 Aug 2026). `every_text_on_surface_pairing_meets_wcag_aa`
   and `every_rex_colour_class_names_a_token_that_exists` in `core::copy_scan` derive

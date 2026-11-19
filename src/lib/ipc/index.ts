@@ -16,7 +16,7 @@ import { transport, webInvoke, webListen, webSignOut } from "./transport";
 import {
   mockAppInfo,
   mockPlatformWordsView,
-  mockDatabases,
+  mockDatabasesView,
   mockAddSiteDomain,
   mockAllSiteDomains,
   mockMailDetail,
@@ -2082,7 +2082,7 @@ export async function servicesStatus(): Promise<ServiceInfo[]> {
 
 /** Per-engine database status + live metrics. Mock fallback outside Tauri. */
 export async function databasesStatus(): Promise<DbStatus[]> {
-  if (!isTauri()) return mockDatabases;
+  if (!isTauri()) return mockDatabasesView();
   return invoke<DbStatus[]>("databases_status");
 }
 

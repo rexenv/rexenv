@@ -274,6 +274,38 @@ impl DbEngine {
         Ok(if owns_legacy { legacy } else { own })
     }
 
+    /// A cluster in the unversioned datadir that NO offered version opens — the
+    /// data [`Self::data_dir`] keeps on disk and nothing runs. `None` on every
+    /// host whose unversioned path is empty or is some offered version's datadir.
+    ///
+    /// **Data rexenv will not open is SAID, on the engine's own row** (ledger
+    /// #979). Two hosts get here, and both were left silent when #973 landed:
+    /// one the old rule gave a second cluster of the same major (it keeps the one
+    /// it runs, so the older one is shadowed), and one whose cluster is of a major
+    /// no pin offers any more. Either way a developer saw a PostgreSQL row with
+    /// their databases missing and no sentence anywhere naming the directory that
+    /// still holds them — "nothing was deleted" is only worth something once the
+    /// user is told where it is.
+    ///
+    /// Asked of the same rule that hides the data, not of a second copy of it:
+    /// the cluster is unread exactly when no offered version's `data_dir` is the
+    /// unversioned path.
+    pub fn unread_cluster(&self, platform: &dyn Platform) -> Option<UnreadCluster> {
+        let series = self.legacy_owner_series(platform)?;
+        let legacy = postgres::data_dir(platform).ok()?;
+        let mut shadowed_by = None;
+        for v in self.versions() {
+            let dir = self.data_dir(platform, v).ok()?;
+            if dir == legacy {
+                return None;
+            }
+            if self.series_of(v) == series {
+                shadowed_by = Some(dir);
+            }
+        }
+        Some(UnreadCluster { engine: *self, series, path: legacy, shadowed_by })
+    }
+
     /// Whether this engine has a working macOS binary + lifecycle (so it can be
     /// listed/started). All four ship on macOS now; the gate stays for the
     /// windows/linux stubs era.
@@ -726,6 +758,40 @@ impl DbEngine {
     }
 }
 
+/// A cluster on disk that no offered version opens ([`DbEngine::unread_cluster`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadCluster {
+    pub engine: DbEngine,
+    /// The series that wrote it (PostgreSQL: the major in its `PG_VERSION`).
+    pub series: String,
+    /// The unversioned datadir holding it.
+    pub path: PathBuf,
+    /// The directory the SAME series runs instead — `None` when no offered
+    /// version is of this series at all.
+    pub shadowed_by: Option<PathBuf>,
+}
+
+impl UnreadCluster {
+    /// The sentence the engine's row shows. It names both directories because the
+    /// way back is a rename the rule itself honours: a series with no initialized
+    /// directory of its own opens the unversioned one ([`DbEngine::data_dir`]).
+    pub fn sentence(&self) -> String {
+        let (label, series, path) = (self.engine.label(), &self.series, self.path.display());
+        match &self.shadowed_by {
+            Some(own) => format!(
+                "Two {label} {series} data directories exist. In use: {own}. Not in use: {path} — its \
+                 databases are not listed, and nothing was deleted. To open it instead, stop {label} \
+                 and rename the one in use.",
+                own = own.display()
+            ),
+            None => format!(
+                "A {label} {series} data directory is not in use: {path}. No {label} {series} is offered \
+                 on this host, so nothing here opens it. Nothing was deleted."
+            ),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -992,6 +1058,49 @@ mod tests {
         std::fs::create_dir_all(root.join("mysql").join("data").join("mysql")).unwrap();
         assert_eq!(DbEngine::Mysql.legacy_owner_series(&plat), None);
         assert_eq!(DbEngine::Mysql.data_dir(&plat, DbEngine::Mysql.default_version()).unwrap(), root.join("mysql").join("data"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Ledger #979 — **a cluster no offered version opens is SAID, with both
+    /// directories and a way back that the datadir rule really honours.**
+    #[test]
+    fn a_postgres_cluster_nothing_opens_is_named_on_its_row() {
+        let pg = DbEngine::Postgres;
+        let (plat, root) = data_fixture("pgunread");
+        let legacy = root.join("postgres").join("data");
+        let own16 = root.join("postgres").join("16").join("data");
+
+        // Nothing on disk, and a cluster that IS some version's datadir: no note.
+        assert_eq!(pg.unread_cluster(&plat), None);
+        plant_cluster(&legacy, "16");
+        assert_eq!(pg.unread_cluster(&plat), None, "a cluster 16 opens was called unread");
+
+        // The host the old rule stranded: a second 16 cluster shadows the first.
+        plant_cluster(&own16, "16");
+        let shadowed = pg.unread_cluster(&plat).expect("the shadowed cluster went unsaid");
+        assert_eq!(shadowed.series, "16");
+        assert_eq!(shadowed.path, legacy);
+        assert_eq!(shadowed.shadowed_by.as_deref(), Some(own16.as_path()));
+        let said = shadowed.sentence();
+        for part in [legacy.display().to_string(), own16.display().to_string(), "nothing was deleted".into(), "rename the one in use".into()] {
+            assert!(said.contains(&part), "the sentence lost {part:?}: {said}");
+        }
+        // The way back it names is true: with that directory renamed away, 16
+        // runs the unversioned one and the note is gone.
+        std::fs::rename(&own16, own16.with_file_name("data.aside")).unwrap();
+        assert_eq!(pg.data_dir(&plat, "16.15.0").unwrap(), legacy);
+        assert_eq!(pg.unread_cluster(&plat), None);
+
+        // A major no pin offers: said too, with no rename to promise.
+        plant_cluster(&legacy, "15");
+        let stranger = pg.unread_cluster(&plat).expect("an unoffered major went unsaid");
+        assert_eq!((stranger.series.as_str(), &stranger.shadowed_by), ("15", &None));
+        let said = stranger.sentence();
+        assert!(said.contains("No PostgreSQL 15 is offered") && !said.contains("rename"), "{said}");
+
+        // Engines whose newer server opens the older files have nothing unread.
+        std::fs::create_dir_all(root.join("mysql").join("data").join("mysql")).unwrap();
+        assert_eq!(DbEngine::Mysql.unread_cluster(&plat), None);
         let _ = std::fs::remove_dir_all(&root);
     }
 

@@ -168,6 +168,18 @@ function DbRow({
         value={db.ramMb >= 1024 ? `${(db.ramMb / 1024).toFixed(1)} GB` : `${db.ramMb} MB`}
         pct={(db.ramMb / 1024) * 100}
       />
+      {/* Data on disk that no offered version opens (ledger #979). Core's
+          sentence, rendered as sent: it names the directories, and a row whose
+          databases are simply missing reads as data loss. Own line, under the
+          name block (`basis-full` on the wrapping row). */}
+      {db.note && (
+        <div
+          data-probe="db-row-note"
+          className="basis-full select-text break-words pl-11 text-[0.6875rem] leading-relaxed text-status-warning-bright"
+        >
+          {db.note}
+        </div>
+      )}
     </div>
   );
 }

@@ -19,6 +19,9 @@ pub struct DbStatus {
     pub pid: Option<u32>,
     pub cpu_percent: f32,
     pub ram_mb: u64,
+    /// Core's sentence for data on disk that no offered version opens
+    /// (`DbEngine::unread_cluster`, ledger #979) — the row renders it as sent.
+    pub note: Option<String>,
 }
 
 /// Per-engine status + live RAM/CPU for the Databases view (available engines).
@@ -59,6 +62,7 @@ pub async fn databases_status(state: State<'_, AppState>) -> Result<Vec<DbStatus
                 pid: i.pid,
                 cpu_percent: m.map(|m| m.cpu_percent).unwrap_or(0.0),
                 ram_mb: m.map(|m| m.ram_mb).unwrap_or(0),
+                note: i.engine.unread_cluster(state.platform.as_ref()).map(|u| u.sentence()),
             }
         })
         .collect())

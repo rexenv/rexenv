@@ -35,6 +35,7 @@ const CHECKS = [
   "tunnelhealth.js",
   "statusagree.js",
   "poolbusy.js",
+  "dbnote.js",
   "wpfocus.js",
   "frameancestors.js",
   "importbar.js",

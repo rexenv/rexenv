@@ -3608,6 +3608,18 @@ Environment: macOS 13.6 (22G120) arm64, UTM (CLT-less at first, CLT installed la
       → `16` throughout. **Open: no macOS 14 host exists.** What has run (16 Nov 2026, dev Mac):
       `postgres_tier_move_check` — the same move with the tier installed instead of the OS
       upgraded, real servers, plus the control that 18 refuses a 16 cluster.
+- [ ] **A PostgreSQL cluster nothing opens is named on its row** (ledger #979; any OS, any
+      macOS — the state is forced by hand). On a host where PostgreSQL was never started: in
+      Databases pick **16.15.0**, start it from Services, create a database in Adminer, stop it.
+      In the app-data folder copy `postgres/16/data` to `postgres/data` (`cp -R`; Windows:
+      `Copy-Item -Recurse`). Open Databases → under the PostgreSQL row, in the warning colour:
+      "Two PostgreSQL 16 data directories exist. In use: …/postgres/16/data. Not in use:
+      …/postgres/data — …" with both full paths, wrapped, not cut off; `rex db versions` prints
+      the same sentence under the `postgres` line. Do what it says — rename `postgres/16/data`
+      to `postgres/16/data.aside` — and within one poll the note is gone; start PostgreSQL → it
+      runs 16.15.0 and the database made above is listed (it is the copy). MySQL's row never
+      carries a note. **Open: never run in a packaged app on any OS.** What has run (19 Nov 2026,
+      dev Mac): the L0 on a temp app-data root and `wk-checks/dbnote.js` on the mock.
 - [ ] **PostgreSQL on 14 — an existing 16.4.0 cluster opens on 16.15.0.** On a macOS 14 host
       that ran a build before this one with PostgreSQL started (so `postgres/data` holds a
       16.4.0 cluster with a site's database in it): install this build, Start PostgreSQL → the

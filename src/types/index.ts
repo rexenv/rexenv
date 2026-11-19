@@ -963,6 +963,8 @@ export interface DbStatus {
   pid: number | null;
   cpuPercent: number;
   ramMb: number;
+  /** Core's sentence for data on disk that no offered version opens; null on every other host. */
+  note: string | null;
 }
 
 /** WordPress detection for a site's docroot (mirrors the Rust WpInfo DTO). */

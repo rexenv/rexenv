@@ -423,9 +423,29 @@ export const mockPhpSettings: PhpSetting[] = [
 ];
 
 export const mockDatabases: DbStatus[] = [
-  { key: "mysql", label: "MySQL", port: 13306, version: "8.4.6", running: true, pid: 1234, cpuPercent: 0.4, ramMb: 480 },
-  { key: "postgres", label: "PostgreSQL", port: 15432, version: "18.6.0", running: false, pid: null, cpuPercent: 0.0, ramMb: 0 },
+  { key: "mysql", label: "MySQL", port: 13306, version: "8.4.6", running: true, pid: 1234, cpuPercent: 0.4, ramMb: 480, note: null },
+  { key: "postgres", label: "PostgreSQL", port: 15432, version: "18.6.0", running: false, pid: null, cpuPercent: 0.0, ramMb: 0, note: null },
 ];
+
+/** The Databases rows as the backend sends them. `?unread=postgres` gives that
+ *  engine core's unread-cluster sentence (ledger #979) — shaped like production:
+ *  two app-data paths with a space in them, far longer than the row is wide,
+ *  which is the case a short friendly note would hide. */
+export function mockDatabasesView(): DbStatus[] {
+  const unread = new URLSearchParams(window.location.search).get("unread");
+  const root = "/Users/dev/Library/Application Support/com.rexenv.app/postgres";
+  return mockDatabases.map((d) =>
+    d.key === unread
+      ? {
+          ...d,
+          note:
+            `Two PostgreSQL 16 data directories exist. In use: ${root}/16/data. Not in use: ${root}/data — its ` +
+            `databases are not listed, and nothing was deleted. To open it instead, stop PostgreSQL ` +
+            `and rename the one in use.`,
+        }
+      : d,
+  );
+}
 
 // Derived from mockServices so the browser mock mirrors the backend's single
 // source of truth: running/total/summary reflect live SERVICES, not site rows.

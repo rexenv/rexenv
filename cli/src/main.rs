@@ -4205,6 +4205,10 @@ fn cmd_db_versions(words: &[String], json_output: bool) {
             e["version"].as_str().unwrap_or("?"),
             if e["running"] == json!(true) { "running" } else { "idle" },
         );
+        // Data on disk that no offered version opens — the app's own sentence.
+        if let Some(note) = e["note"].as_str() {
+            outln!("           ! {note}");
+        }
     }
 }
 
