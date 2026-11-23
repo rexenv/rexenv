@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toastBackendError } from "@/lib/toast";
-import { ArrowDownToLine, Play, RotateCcw, Square } from "lucide-react";
+import { ArrowDownToLine, Play, RotateCw, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { startServices, stopServices } from "@/lib/ipc";
 import { onRepoWatchGlobal, repoWatches } from "@/lib/ipc";
@@ -275,7 +275,7 @@ export function StatusFooter({ status }: { status: GlobalStatus }) {
                 title="Stop everything, then start everything"
                 className="flex h-[34px] flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded border border-rex-border-strong bg-rex-surface-2 px-2 text-[0.78125rem] font-medium text-rex-text-bright transition-[filter] hover:brightness-110 focus-visible:outline-none disabled:opacity-60"
               >
-                <RotateCcw
+                <RotateCw
                   className={cn("h-3 w-3", restartAll.isPending && "animate-rex-spin motion-reduce:animate-none")}
                   strokeWidth={2.2}
                 />
