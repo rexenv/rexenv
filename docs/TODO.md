@@ -178,10 +178,12 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   30 Nov 2026: `d83bbf43…`, `27d67eff…`, `cc457821…` against the pinned 25 Oct bytes), so a 0.9.8 Windows
   install is refused those three on a fresh download — the fix is the mirror on `rexenv/runtimes`, not a third
   re-pin. `docs/PLAN-php-86.md` §3 (Track A, tasks A1–A8).
-- [ ] **PHP 8.6 (released 19 Nov 2026) is not offered — open for the first measurement.** No released
-  static-php-cli builds it, the extension set is unknown until a build is tried, Windows needs a `vs18` URL (the
-  `vs17` one `php_windows_toolset` makes is a 404), a VC runtime answer and has no PECL imap, and Xdebug has no
-  stable release for it. `docs/PLAN-php-86.md` §4 (Track B, B0–B7); two owner decisions (O1, O2) wait on B0/B1.
+- [ ] **PHP 8.6 (released 19 Nov 2026) is not offered — open for the runtimes build (B2) and the app change (B3).**
+  Measured 30 Nov 2026 (`docs/PLAN-php-86.md` §5): it builds on macOS arm64 with the pinned static-php-cli 2.8.5
+  only WITHOUT swoole, apcu, imagick and redis (62 modules, every build gate green on the dev Mac), and WordPress
+  7.1.5 installs and serves on that binary. Owner ruling 30 Nov 2026 (O2): ship it with those gaps and a warning
+  naming them. Still owed: Linux and x86_64 builds, the publishes, Windows (`vs18` URL, VC++ runtime ≥ 14.51 from
+  `aka.ms/vs/18`, no PECL imap), the warning in the UI, Xdebug (no stable release for 8.6). Track B, B2–B7.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
   a published `manifest.json` naming a PHP patch newer than the pin — no run has met one yet (0.9.6's §M, 6 Nov 2026,
@@ -580,6 +582,9 @@ nobody can see from the list is indistinguishable from a gate nobody ran.
   still nothing to bump — and moved here from "Now": the work waits on an upstream release, not
   on anything rexenv can do. Re-check when a wp-cli release appears.
   **Re-checked 15 Nov 2026:** still v2.12.0 (2025-05-07; `gh api repos/wp-cli/wp-cli/releases/latest`).
+  **On PHP 8.6 (30 Nov 2026, `docs/PLAN-php-86.md` §5):** the same phar prints two deprecations on every
+  command — `spl_object_hash() is deprecated since 8.6` beside the `case …;` one. It works; 8.6 makes the noise
+  louder, so this row is owed a re-check before 8.6 ships (B3).
 - [ ] ⚠ **Homebrew publishes NO Intel macOS bottle for `redis` or `mariadb` any more**
   (found 23 Sep 2026 while walking ghcr for `docs/PLAN-macos-13-floor.md`: `formulae.brew.sh`
   lists only `arm64_*` + Linux for redis 8.10.2 and mariadb 13.0.2; `mariadb@11.4`,
