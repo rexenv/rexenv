@@ -64,7 +64,7 @@ App version **0.9.8** (`src-tauri/tauri.conf.json`). Open rows in `docs/TODO.md`
 | `docs/PLAN-headless-web.md` | IN PROGRESS — Phase 1a (T0–T4) shipped in 0.9.3; **T5 (macOS and Windows) shipped 6 Nov 2026** |
 | `docs/PLAN-linux-port.md` | SHIPPED — Linux builds and ships with every release since the Linux leg landed (`docs/RELEASING.md`); the one open ro… |
 | `docs/PLAN-macos-13-floor.md` | IN PROGRESS — T0–T6 landed, T7 run on the 13.6 VM and its in-place 15.8 upgrade, T8 shipped as 0.8.7 (23 Sep 2026); o… |
-| `docs/PLAN-php-86.md` | IN PROGRESS — planned 30 Nov 2026 against `a68fe72d` (v0.9.8 + 17). Nothing built yet. Track A (the security release… |
+| `docs/PLAN-php-86.md` | IN PROGRESS — planned 30 Nov 2026 against `a68fe72d` (v0.9.8 + 17). Track A: runtimes#62 open, gates-only CI green on… |
 | `docs/PLAN-sites-ux.md` | BUILT 14–15 Nov 2026 (T1–T7), run on macOS, Windows and Linux — open: the owner's review of D1–D7. |
 | `docs/PLAN-unified-updates.md` | **BUILT — T0–T7 landed 23 Oct 2026 (ledger #901–#907), every leg L0 + WebKit on the dev Mac, Windows and Linux compil… |
 | `docs/PLAN-windows-port.md` | SHIPPED — Windows builds and ships with every release since 0.8.8 (CI, `docs/RELEASING.md`); the per-OS rows still op… |

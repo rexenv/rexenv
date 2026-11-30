@@ -1,6 +1,6 @@
 # PLAN — PHP 8.6, and the 19 Nov 2026 security release that has to land first
 
-**Status:** IN PROGRESS — planned 30 Nov 2026 against `a68fe72d` (v0.9.8 + 17). Nothing built yet. Track A (the security release + the broken Windows legacy pins) goes first; Track B (8.6) starts with a measurement, not a pin.
+**Status:** IN PROGRESS — planned 30 Nov 2026 against `a68fe72d` (v0.9.8 + 17). Track A: runtimes#62 open, gates-only CI green on Linux (8.0–8.5) and the Windows mirror, 7.4 red on macOS x86_64 only; nothing published, rexenv's pins untouched. Track B: B0 measured the same day — 8.6 is not buildable with our extension set (§5); held, owner decision O2.
 
 Tracked as two rows in `docs/TODO.md` § Now. Everything in §1 was read off upstream on
 30 Nov 2026 — a URL answered, a tarball hashed, a release listed. Nothing in it was built or
@@ -109,6 +109,19 @@ Every row names the host it came from. B0 / B1 rows: none yet.
 | 30 Nov 2026 | dev Mac, arm64 | A1: `build-php.sh 8.5.13 aarch64`, first run | every gate green — and the artifact carried `redis 6.4.0RC2` (PECL: `beta`) and opentelemetry 1.5.0 for 1.4.2. spc takes five PECL extensions as "latest"; nothing pinned them. Found only because a hand diff against the shipped 8.5.12 showed one new class (`RedisBlessScanIterator`). **Not shippable.** |
 | 30 Nov 2026 | dev Mac, arm64 | A1: the same, clean work dir, after pinning redis 6.3.0 / apcu 5.1.28 / imagick 3.8.1 / opentelemetry 1.4.2 / imap 1.0.3 (runtimes `064df0e`, new gate 2b) | all four reported pinned; vs php-8x-9's 8.5.12: 2181 functions, 518 classes, 27 interfaces, 3149 constants, 66 modules, 3 PDO drivers, configure flags, `php-fpm -m` identical; `minos 12.0`; PDO connected to a real PostgreSQL 16.15. Upstream has no 8.5.13 (404), so the functions/flags gates compared nothing — the hand diff is the comparison |
 | 30 Nov 2026 | dev Mac (no Windows) | A4: `php-windows.yml`'s fetch-job gates by hand on the three 19 Nov zips | pass (§3 A4). The Windows-runner half not run here |
+
+| 30 Nov 2026 | GitHub Actions (runtimes#62, publish off) | A4: `php-windows.yml` run 46365171353 — fetch gates + the Windows runner | success: `php -m` equals php.net's on all three, memory exhaustion takes the fixed path |
+| 30 Nov 2026 | GitHub Actions (publish off) | A1/A2 Linux: `php.yml` run 46365162765 — 8.0.30, 8.1.34, 8.2.36, 8.3.37, 8.4.28, 8.5.13 × x86_64 + aarch64 | all twelve jobs success (every gate incl. the new 2b) |
+| 30 Nov 2026 | GitHub Actions (publish off) | A2 7.4: `php-74.yml` run 46365167005 | Linux x86_64 + aarch64 and macOS aarch64 success. **macOS x86_64 (Rosetta) failed before PHP was compiled**: libzip 1.12.1's cmake, `TestBigEndian.cmake:127 no suitable type found`. Not the source pin — a dependency build. Cause not established (the October run's logs have expired) |
+| 30 Nov 2026 | dev Mac, arm64 | **B0**: `build-php.sh 8.6.0` on spc 2.8.5 with the 8.5 extension set, four tries | never compiled PHP. (1) spc 2.8.5's minor table ends at 8.5, so it applies phpmicro's **8.0** patch to 8.6 and fails — avoided with `SPC_MICRO_PATCHES=""` (we build no micro). (2) then PHP 8.6's own `configure` refuses spc's hard-coded `--with-pic` ("obsolete, use --enable-pic"). Stopped there: tries 2 and 3 were lost to my own environment (GitHub's anonymous API limit; a stale PostgreSQL source left by the rate-limited try), and the upstream reading below makes a third hack pointless |
+| 30 Nov 2026 | upstream, read not run | **B0, the extensions** | **swoole: every release and `master` carry `#error "require PHP version 8.5 or earlier"` for ≥ 8.6** (`ext-src/php_swoole_private.h`; PR #6163 "Add PHP 8.6 compatibility" is unmerged). apcu: the fix is merged, 5.1.29 is not released (issue #634 open). imagick: fixes merged, no release (#804 open). phpredis: "Fix PHP 8.6 macro compatibility" (#2831) open; 6.4.0 is at RC2. opentelemetry and protobuf: fix PRs closed, release not checked. spc's own 8.6 support (v3, unreleased) appends a compat header restoring fourteen macros 8.6 removed, because third-party extensions still use them |
+
+**B0's answer to O2:** on 30 Nov 2026 PHP 8.6 cannot be built with the extension set every other
+minor ships — swoole not at all, apcu / imagick / redis only from unreleased code — and not with
+the pinned build tool. Recommendation: **hold 8.6 on every OS** (D3) and re-read when apcu 5.1.29,
+an imagick release, phpredis 6.4.0 stable and a static-php-cli release with 8.6 exist; swoole
+decides whether 8.6 ships with a named gap. The trial is parked on runtimes branch `build/php-86`
+(local, not pushed): the source pin, `docs/bulk-modules-8.6.txt`, the micro-patch note.
 
 runtimes PR #62 (`build/php-nov-2026-security`) carries A1/A2/A4's script changes. Gates-only
 CI (publish off) was started on it 30 Nov 2026: macOS 8.0–8.5, Linux 8.0–8.5, 7.4, and the
