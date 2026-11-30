@@ -1,0 +1,104 @@
+# PLAN — PHP 8.6, and the 19 Nov 2026 security release that has to land first
+
+**Status:** IN PROGRESS — planned 30 Nov 2026 against `a68fe72d` (v0.9.8 + 17). Nothing built yet. Track A (the security release + the broken Windows legacy pins) goes first; Track B (8.6) starts with a measurement, not a pin.
+
+Tracked as two rows in `docs/TODO.md` § Now. Everything in §1 was read off upstream on
+30 Nov 2026 — a URL answered, a tarball hashed, a release listed. Nothing in it was built or
+run; each task below says what turns a reading into a measurement.
+
+## 1. What was found
+
+### 1.1 PHP 8.6.0 is released (19 Nov 2026)
+
+`php.net/releases/index.php?json&version=8.6` answers `8.6.0`, `php-8.6.0.tar.xz` sha256
+`5f84beaa3d763aee1e4feed99bf54ec692c383b322e25626807b589238c3a087` (equal to our own
+download). Supported versions are now 8.2–8.6.
+
+| Piece | State on 30 Nov 2026 | Read from |
+|---|---|---|
+| macOS + Linux build (ours, `rexenv/runtimes` `scripts/build-php.sh`) | **no released toolchain.** The script pins static-php-cli `2.8.5` (18 Apr 2026). spc's 8.6 support was merged 29 Nov into its `v3` branch (PR #1302, "Some extensions still not available for PHP 8.6 though"); no release carries it | spc releases + PR |
+| The extension set | **unknown until built.** The set is DERIVED from `runtimes/docs/bulk-modules-<minor>.txt`, a listing of static-php.dev's bulk build of that minor — and static-php.dev's bulk stops at 8.5.8, so there is no 8.6 artifact to list or to run the flags/functions gates against. FrankenPHP 1.14.0's notes name apcu, imagick and redis (all three in our set) among extensions with no 8.6 release; swoole is pinned at 6.2.2 here and its 8.6 fix is in a later tag (6.2.7 / 6.3.0, 25–26 Nov — which one was not checked) | runtimes, FrankenPHP release notes |
+| `php-8.6.0.tar.xz` | carries the same stray `ext/imap/tests/oom_imap_mime_header_decode.phpt` stub as 8.4.27/8.5.12 — `build-php.sh` stops without a `PHP_SRC_SHA256` row | our download, `tar tJf` |
+| Windows | php.net publishes `php-8.6.0-nts-Win32-vs18-x64.zip` (sha256 `d4783fff…6d98` in its `sha256sum.txt`). **`php_windows_toolset` answers `vs17` for 8.6 and that URL is a 404.** Built with Visual Studio 2026; OpenSSL 4; libxml2 2.15.3 | downloads.php.net, UPGRADING |
+| Windows VC runtime | `vc_runtime_rules::MINIMUM` is `(14, 30)` and `VC_REDIST_URL` is `aka.ms/vs/17/…`. What a VS 2026 build needs registered is **not measured** | code |
+| Windows imap | PECL imap 1.0.3 has builds for 8.4 and 8.5 only — none for 8.6 (`binaries::addons`' `("php","windows")` arm has no source) | downloads.php.net pecl listing |
+| Xdebug | stable 3.5.3 does not support 8.6. Only `3.6.0alpha1` (8 Sep, "supports PHP 8.6 beta releases"; drops 8.0/8.1). shivammathur's `xdebug@8.6` bottle is an untagged commit labelled 3.5.0 with arm64 sequoia/tahoe blobs only — no sonoma, no Intel Mac | xdebug.org/docs/compat, the formula |
+| WordPress | no support label for 8.6; core's 8.6 PHPUnit jobs are allowed to fail (Trac #65904). Latest is 7.1.5 | make.wordpress.org, api.wordpress.org |
+| FrankenPHP | 1.14.0 (21 Nov) embeds 8.6; rexenv pins 1.13.3 / 8.5.12. Independent of the pools | release notes |
+| Language/ini | `session.use_strict_mode` 0→1, `session.cookie_httponly` 0→1, `session.cookie_samesite` → `Lax`; `trim()` strips `\f`; many `ValueError`s for NUL bytes; no extension removed | php-src `UPGRADING` |
+
+### 1.2 The same day shipped a security release for every minor rexenv pins
+
+8.2.36, 8.3.37, 8.4.28, 8.5.13 — all tagged `security`. From 8.5.13's changelog:
+CVE-2026-129474 (use-after-free in magic method backtraces, RCE), CVE-2026-129182,
+CVE-2026-129538 (**PHP-CGI** out-of-bounds read and write during PATH_INFO correction — the
+Windows pool IS php-cgi), CVE-2026-129496 (timezone cache use-after-free, RCE),
+CVE-2026-129501 (double free in DOM XML serialization). rexenv pins 8.2.35 / 8.3.36 / 8.4.27
+/ 8.5.12 on every OS.
+
+The EOL minors: shivammathur's `PHP-{7.4,8.0,8.1}-security-backports` branches moved on
+24 Nov. Which of the five CVEs each carries is not read yet (task A2).
+
+### 1.3 The Windows 7.4 / 8.0 / 8.1 downloads are failing their checksum right now
+
+shivammathur/php-builder-windows replaced its three zips in place again on 19 Nov 2026
+(asset `updated_at` 14:07–14:08Z). Hashed today:
+
+| Zip | Pinned in 0.9.8 (the 25 Oct bytes) | Upstream today |
+|---|---|---|
+| `php-7.4.33-nts-Win32-vc15-x64.zip` | `b57eb4c0…162b` | `d83bbf43…bd9a` |
+| `php-8.0.30-nts-Win32-vs16-x64.zip` | `47b17c93…14d9` | `27d67eff…4b6f` |
+| `php-8.1.34-nts-Win32-vs16-x64.zip` | `6fcfeb11…58a1` | `cc457821…eeb5` |
+
+So a 0.9.8 Windows install that downloads 7.4, 8.0 or 8.1 fresh has been refused since
+19 Nov — the second time (0.9.5 and the 25 Oct rebuild was the first). Re-pinning the new
+bytes buys the next break. The mechanism that already ended this for FrankenPHP (#957) is
+the fix: **the app downloads the mirror on `rexenv/runtimes`, never the replaceable asset.**
+`php-windows-legacy-2` already holds the 25 Oct bytes as a record; nothing downloads from it.
+
+## 2. Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | Track A ships before any 8.6 work reaches a release | five CVEs with an RCE among them and a live download failure outrank a new minor |
+| D2 | Windows 7.4/8.0/8.1 move to OUR mirror URL (`php-windows-legacy-3`, the 19 Nov bytes, gated by `check-php-windows.yml`) | an asset its publisher replaces in place cannot be pinned by hash twice; §1.3 |
+| D3 | 8.6 is added on macOS, Windows and Linux in ONE change, or not at all | CLAUDE.md "All three platforms"; Windows could ship today and would be a third of a feature |
+| D4 | 8.6's extension set is a written DECISION per missing extension (`DELIBERATE` in `build-php.sh`), with the 8.5 set as the reference | there is no upstream bulk 8.6 to be "never a subset" of; a silent gap is the failure the runtimes rule exists for |
+| D5 | 8.6 ships without Xdebug until a stable 3.6.0 has a bottle for every slice we pin; the toggle says `NotPinned` | the Legacy13 8.5 row is the existing shape; an alpha debugger is not a pin |
+| D6 | The default PHP stays where it is; 8.6 is offered, not promoted | WordPress has no label for it; ledger #344 guards the second-default case |
+| **O1 — owner** | Windows 8.6 without imap (no PECL build exists), or hold all of 8.6 until one does? | asked when B1 has measured the rest |
+| **O2 — owner** | If B0 shows apcu / imagick / redis / swoole cannot build on 8.6: ship 8.6 without them (named in the UI), build from their dev branches, or wait? | asked with B0's table in hand |
+
+## 3. Track A — the 19 Nov security release
+
+| Task | What | Done when |
+|---|---|---|
+| A0 | This plan, the two TODO rows | committed |
+| A1 | runtimes: `PHP_SRC_SHA256` rows for 8.4.28 (`0c8ec360…cd72`) and 8.5.13 (`607602ac…785f`) — both tarballs carry the imap stub (measured). Local aarch64 build of one minor, every gate | green locally, before any CI dispatch (owner rule 6 Oct: reproduce locally first) |
+| A2 | runtimes: read the three backports branches against the five CVEs; move `build-php74.sh` and the 8.0/8.1 source pins to the 24 Nov heads that carry them, asserting each fix symbol as the Oct build does | a table: CVE × minor × commit; local build of one |
+| A3 | runtimes CI: macOS `php-8x-12` (8.2.36, 8.3.37, 8.4.28, 8.5.13), Linux `php-8x-linux-3`, the EOL three on both; each artifact diffed against the Oct build of its minor (functions, classes, constants, modules, PDO drivers, flags) | published, immutable — **owner approves each publish** |
+| A4 | runtimes: `php-windows-legacy-3` = the 19 Nov zips + their source, through `check-php-windows.yml`'s gates; confirm the 19 Nov rebuild carries the fixes (its source commit) | published |
+| A5 | rexenv, all three OSes in one change: `PHP_VERSIONS`, `LEGACY13_PHP_VERSIONS`, `PHP_VERSION`, every sha table, `php_self_hosted_tag`, the Linux tags, licences, Windows zips (php.net's `sha256sum.txt` equal to our download) + the legacy URL → mirror (D2), `FRANKENPHP_EMBEDDED_PHP` untouched; tests; PORTS, THIRD-PARTY-NOTICES, ledger row for D2 | `verify: all green`, `manifest_sweep_check`, `legacy_pins_check` |
+| A6 | runtimes: `RELEASE_TAG_FOR` + PINS, then the three manifests | **owner approves each** |
+| A7 | Run per OS: a WordPress site and a Laravel+PostgreSQL site on each re-pinned minor — dev Mac, the Dell (php-cgi: the PATH_INFO CVE's SAPI), the Ubuntu 22.04 VM | ledger rows name the OS |
+| A8 | Release 0.9.9 (`release` skill) | published |
+
+FrankenPHP: 1.13.6 (19 Nov) presumably embeds 8.5.13 — read its notes in A5 and re-pin in
+the same change if so; its Intel Mac build is ours (`build-frankenphp.sh`).
+
+## 4. Track B — PHP 8.6
+
+| Task | What | Done when |
+|---|---|---|
+| B0 | **Measure the build.** Local aarch64: `build-php.sh` for 8.6.0 with the 8.5 extension set — first spc 2.8.5 with a `--custom-url=php-src:` (the 7.4 route), then spc `v3` if 2.8.5 cannot configure 8.6. Record per extension: builds / needs a newer release (which) / no 8.6 support | a table in §5 of this file; O2 asked if anything is missing |
+| B1 | **Measure Windows on the Dell** with the official zip, outside the app: `php-cgi` starts under the registered VC runtime (which version it needs), `php -m` against the ini model (`opcache` built in as on 8.5; no `php_imap.dll`), `curl_version()` for the resolver row, OpenSSL 4 against the local CA | the four answers in §5; O1 asked |
+| B2 | runtimes: `PHP_SRC_SHA256` row for 8.6.0, `docs/bulk-modules-8.6.txt` (from B0, header saying it is NOT an upstream listing), swoole/redis/apcu/imagick pins for 8.6, CI macOS + Linux, `php-windows.yml`'s minor filter | published (owner approves) |
+| B3 | rexenv, three OSes, one change: `PHP_VERSIONS` + `LEGACY13_PHP_VERSIONS` (if the build's `minos` is 12.0 like the rest), sha/tag/licence tables, `php_windows_toolset` → `vs18` for 8.6+, `vc_runtime_rules` per B1, `binaries::addons` (no imap arm for 8.6 — the absence stated, not silent), `php::security_end` `"8.6" => "2030-12-31"` (checked against php.net's supported-versions page first), `wp_dns::resolver_for_on` rows per measurement, `pdo_pgsql_supported_on`; no Xdebug row (D5) and the sentence the toggle shows; ports fall out of the formula (9786; 9986 once Xdebug exists) | `verify: all green`; every test that lists minors lists 8.6 |
+| B4 | runtimes manifests (three, owner-approved); `publish-manifest.sh` minor list | published |
+| B5 | Run per OS on 8.6: WordPress install + wp-admin, wp-cli 2.12.0 (already noisy on 8.5 — TODO "not PHP 8.5-clean"), Composer, Laravel + PostgreSQL through PDO, Adminer 6.1.1, phpMyAdmin 5.2.3 (pinned after runs on 8.3–8.5 only), each per-site server (nginx / Apache / OpenLiteSpeed / FrankenPHP's own PHP is separate); a session-using plugin under the new session defaults | ledger rows per OS; SMOKE-TEST rows for all three |
+| B6 | Docs in the same commits: PORTS (pins, `9780–9786`), ARCHITECTURE, PLATFORMS §3 if the VC runtime differs, INSTALL (Windows runtime), SMOKE-TEST, CLAIM-LEDGER, THIRD-PARTY-NOTICES, website sync | `doc-counts.sh` green |
+| B7 | Later, separate: Xdebug for 8.6 when 3.6.0 is stable with sonoma + ventura-era answers; FrankenPHP 1.14 (8.6 embedded) | own TODO rows |
+
+## 5. Measurements
+
+Empty until B0 / B1 run. Every row here names the host it came from.
