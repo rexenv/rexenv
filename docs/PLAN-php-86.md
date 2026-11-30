@@ -33,7 +33,8 @@ download). Supported versions are now 8.2–8.6.
 CVE-2026-129474 (use-after-free in magic method backtraces, RCE), CVE-2026-129182,
 CVE-2026-129538 (**PHP-CGI** out-of-bounds read and write during PATH_INFO correction — the
 Windows pool IS php-cgi), CVE-2026-129496 (timezone cache use-after-free, RCE),
-CVE-2026-129501 (double free in DOM XML serialization). rexenv pins 8.2.35 / 8.3.36 / 8.4.27
+CVE-2026-129501 (double free in DOM XML serialization) — five of the twelve advisories the
+8.2.35→8.2.36 diff carries (§3 A2 lists them). rexenv pins 8.2.35 / 8.3.36 / 8.4.27
 / 8.5.12 on every OS.
 
 The EOL minors: shivammathur's `PHP-{7.4,8.0,8.1}-security-backports` branches moved on
@@ -61,7 +62,7 @@ the fix: **the app downloads the mirror on `rexenv/runtimes`, never the replacea
 | # | Decision | Why |
 |---|---|---|
 | D1 | Track A ships before any 8.6 work reaches a release | five CVEs with an RCE among them and a live download failure outrank a new minor |
-| D2 | Windows 7.4/8.0/8.1 move to OUR mirror URL (`php-windows-legacy-3`, the 19 Nov bytes, gated by `check-php-windows.yml`) | an asset its publisher replaces in place cannot be pinned by hash twice; §1.3 |
+| D2 — **owner, O3** | Windows 7.4/8.0/8.1 move to OUR mirror URL (`php-windows-legacy-3`, the 19 Nov bytes, gated by `php-windows.yml`) — **this reverses a recorded decision.** `binaries::php_windows_backport_tag`'s comment pins at the publisher ON PURPOSE: served from rexenv's host, rexenv is the distributor of the OpenSSL, ICU, libpq… DLLs inside, and the zips carry no licence texts for them. So the mirror URL needs those texts riding beside the zips (the Apache Lounge / FrankenPHP mirrors' shape, `licenses_spec`) before the app may download from it. Fallback if the owner keeps the old ruling: re-pin the 19 Nov bytes at the publisher a third time | an asset its publisher replaces in place cannot be pinned by hash; it broke 0.9.5 and 0.9.8. §1.3 |
 | D3 | 8.6 is added on macOS, Windows and Linux in ONE change, or not at all | CLAUDE.md "All three platforms"; Windows could ship today and would be a third of a feature |
 | D4 | 8.6's extension set is a written DECISION per missing extension (`DELIBERATE` in `build-php.sh`), with the 8.5 set as the reference | there is no upstream bulk 8.6 to be "never a subset" of; a silent gap is the failure the runtimes rule exists for |
 | D5 | 8.6 ships without Xdebug until a stable 3.6.0 has a bottle for every slice we pin; the toggle says `NotPinned` | the Legacy13 8.5 row is the existing shape; an alpha debugger is not a pin |
@@ -75,9 +76,9 @@ the fix: **the app downloads the mirror on `rexenv/runtimes`, never the replacea
 |---|---|---|
 | A0 | This plan, the two TODO rows | committed |
 | A1 | runtimes: `PHP_SRC_SHA256` rows for 8.4.28 (`0c8ec360…cd72`) and 8.5.13 (`607602ac…785f`) — both tarballs carry the imap stub (measured). Local aarch64 build of one minor, every gate | green locally, before any CI dispatch (owner rule 6 Oct: reproduce locally first) |
-| A2 | runtimes: read the three backports branches against the five CVEs; move `build-php74.sh` and the 8.0/8.1 source pins to the 24 Nov heads that carry them, asserting each fix symbol as the Oct build does | a table: CVE × minor × commit; local build of one |
+| A2 | runtimes: move `build-php74.sh` and the 8.0/8.1 source pins to the 24 Nov backport heads. **Read 30 Nov 2026:** php.net's 8.2.35→8.2.36 is twelve advisories (GHSA-q23r, -68fq, -5j3f, -3mg3, -qc49, -4646, -gr4f, -fm2m, -658j, -f6gg, -mmf9, -jm4m), and each is a titled commit on all three branches — heads 7.4 `9608f3152844`, 8.0 `5d85325de4b7`, 8.1 `585c0ef8e836`, tarballs hashed, version strings unchanged, the Oct fix still present, both 7.4 patches apply with `--fuzz=0`. The build asserts the PATH_INFO guard of GHSA-5j3f | a local build of one EOL minor, every gate |
 | A3 | runtimes CI: macOS `php-8x-12` (8.2.36, 8.3.37, 8.4.28, 8.5.13), Linux `php-8x-linux-3`, the EOL three on both; each artifact diffed against the Oct build of its minor (functions, classes, constants, modules, PDO drivers, flags) | published, immutable — **owner approves each publish** |
-| A4 | runtimes: `php-windows-legacy-3` = the 19 Nov zips + their source, through `check-php-windows.yml`'s gates; confirm the 19 Nov rebuild carries the fixes (its source commit) | published |
+| A4 | runtimes: `php-windows-legacy-3` = the 19 Nov zips + their source through `php-windows.yml`'s gates, plus (if O3 says mirror) a licence bundle for the DLLs inside. **Fetch-job gates run locally 30 Nov 2026 on all three:** version string, `zend_mm_safe_error_ex` exported by the DLL and absent from php.net's, the `src.zip` beside each carries GHSA-5j3f-64r7-f564's PATH_INFO guard, file set = php.net's minus the Oracle bindings (plus `extras/sbom/*`). The Windows-runner half (`php -m`, the memory-exhaustion path) is CI's | published |
 | A5 | rexenv, all three OSes in one change: `PHP_VERSIONS`, `LEGACY13_PHP_VERSIONS`, `PHP_VERSION`, every sha table, `php_self_hosted_tag`, the Linux tags, licences, Windows zips (php.net's `sha256sum.txt` equal to our download) + the legacy URL → mirror (D2), `FRANKENPHP_EMBEDDED_PHP` untouched; tests; PORTS, THIRD-PARTY-NOTICES, ledger row for D2 | `verify: all green`, `manifest_sweep_check`, `legacy_pins_check` |
 | A6 | runtimes: `RELEASE_TAG_FOR` + PINS, then the three manifests | **owner approves each** |
 | A7 | Run per OS: a WordPress site and a Laravel+PostgreSQL site on each re-pinned minor — dev Mac, the Dell (php-cgi: the PATH_INFO CVE's SAPI), the Ubuntu 22.04 VM | ledger rows name the OS |
