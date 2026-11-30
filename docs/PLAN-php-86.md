@@ -102,4 +102,19 @@ the same change if so; its Intel Mac build is ours (`build-frankenphp.sh`).
 
 ## 5. Measurements
 
-Empty until B0 / B1 run. Every row here names the host it came from.
+Every row names the host it came from. B0 / B1 rows: none yet.
+
+| When | Host | What | Result |
+|---|---|---|---|
+| 30 Nov 2026 | dev Mac, arm64 | A1: `build-php.sh 8.5.13 aarch64`, first run | every gate green — and the artifact carried `redis 6.4.0RC2` (PECL: `beta`) and opentelemetry 1.5.0 for 1.4.2. spc takes five PECL extensions as "latest"; nothing pinned them. Found only because a hand diff against the shipped 8.5.12 showed one new class (`RedisBlessScanIterator`). **Not shippable.** |
+| 30 Nov 2026 | dev Mac, arm64 | A1: the same, clean work dir, after pinning redis 6.3.0 / apcu 5.1.28 / imagick 3.8.1 / opentelemetry 1.4.2 / imap 1.0.3 (runtimes `064df0e`, new gate 2b) | all four reported pinned; vs php-8x-9's 8.5.12: 2181 functions, 518 classes, 27 interfaces, 3149 constants, 66 modules, 3 PDO drivers, configure flags, `php-fpm -m` identical; `minos 12.0`; PDO connected to a real PostgreSQL 16.15. Upstream has no 8.5.13 (404), so the functions/flags gates compared nothing — the hand diff is the comparison |
+| 30 Nov 2026 | dev Mac (no Windows) | A4: `php-windows.yml`'s fetch-job gates by hand on the three 19 Nov zips | pass (§3 A4). The Windows-runner half not run here |
+
+runtimes PR #62 (`build/php-nov-2026-security`) carries A1/A2/A4's script changes. Gates-only
+CI (publish off) was started on it 30 Nov 2026: macOS 8.0–8.5, Linux 8.0–8.5, 7.4, and the
+Windows mirror gates. A lesson that cost one 14-minute build: `build-php.sh` was edited while
+it ran, and bash, which reads a script as it goes, died at a shifted offset with a syntax
+error — never edit a script a build is executing.
+
+**Not run, and why:** the Dell answered neither on the LAN nor through `w10.rex.bd`
+(30 Nov 2026), so no Windows run and no B1.
