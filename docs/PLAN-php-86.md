@@ -62,13 +62,17 @@ the fix: **the app downloads the mirror on `rexenv/runtimes`, never the replacea
 | # | Decision | Why |
 |---|---|---|
 | D1 | Track A ships before any 8.6 work reaches a release | five CVEs with an RCE among them and a live download failure outrank a new minor |
-| D2 — **owner, O3** | Windows 7.4/8.0/8.1 move to OUR mirror URL (`php-windows-legacy-3`, the 19 Nov bytes, gated by `php-windows.yml`) — **this reverses a recorded decision.** `binaries::php_windows_backport_tag`'s comment pins at the publisher ON PURPOSE: served from rexenv's host, rexenv is the distributor of the OpenSSL, ICU, libpq… DLLs inside, and the zips carry no licence texts for them. So the mirror URL needs those texts riding beside the zips (the Apache Lounge / FrankenPHP mirrors' shape, `licenses_spec`) before the app may download from it. Fallback if the owner keeps the old ruling: re-pin the 19 Nov bytes at the publisher a third time | an asset its publisher replaces in place cannot be pinned by hash; it broke 0.9.5 and 0.9.8. §1.3 |
+| D2 — **owner, O3: APPROVED 30 Nov 2026** (the mirror URL, with the licence bundle) | Windows 7.4/8.0/8.1 move to OUR mirror URL (`php-windows-legacy-3`, the 19 Nov bytes, gated by `php-windows.yml`) — **this reverses a recorded decision.** `binaries::php_windows_backport_tag`'s comment pins at the publisher ON PURPOSE: served from rexenv's host, rexenv is the distributor of the OpenSSL, ICU, libpq… DLLs inside, and the zips carry no licence texts for them. So the mirror URL needs those texts riding beside the zips (the Apache Lounge / FrankenPHP mirrors' shape, `licenses_spec`) before the app may download from it. Fallback if the owner keeps the old ruling: re-pin the 19 Nov bytes at the publisher a third time | an asset its publisher replaces in place cannot be pinned by hash; it broke 0.9.5 and 0.9.8. §1.3 |
 | D3 | 8.6 is added on macOS, Windows and Linux in ONE change, or not at all | CLAUDE.md "All three platforms"; Windows could ship today and would be a third of a feature |
 | D4 | 8.6's extension set is a written DECISION per missing extension (`DELIBERATE` in `build-php.sh`), with the 8.5 set as the reference | there is no upstream bulk 8.6 to be "never a subset" of; a silent gap is the failure the runtimes rule exists for |
 | D5 | 8.6 ships without Xdebug until a stable 3.6.0 has a bottle for every slice we pin; the toggle says `NotPinned` | the Legacy13 8.5 row is the existing shape; an alpha debugger is not a pin |
 | D6 | The default PHP stays where it is; 8.6 is offered, not promoted | WordPress has no label for it; ledger #344 guards the second-default case |
-| **O1 — owner** | Windows 8.6 without imap (no PECL build exists), or hold all of 8.6 until one does? | asked when B1 has measured the rest |
-| **O2 — owner** | If B0 shows apcu / imagick / redis / swoole cannot build on 8.6: ship 8.6 without them (named in the UI), build from their dev branches, or wait? | asked with B0's table in hand |
+| **O1 — owner** | Windows 8.6 without imap (no PECL build exists), or hold all of 8.6 until one does? | open — O2's ruling (below) covers it in spirit; confirmed with B1's measurement in hand |
+| **O2 — owner** | If B0 shows apcu / imagick / redis / swoole cannot build on 8.6: ship 8.6 without them (named in the UI), build from their dev branches, or wait? | **RULED 30 Nov 2026: ship 8.6 without what cannot be built**, so that at least a WordPress site runs on it, and show the user a warning naming what is missing on 8.6. Not built from dev branches. The recommendation had been to hold |
+
+**Owner approvals, 30 Nov 2026:** merge runtimes#62 and publish `php-8x-12`, `php-8x-linux-3`,
+`php-7.4.33-9` (A3) and `php-windows-legacy-3` (A4). The manifests (A6) are separate publishes
+and still need theirs.
 
 ## 3. Track A — the 19 Nov security release
 
