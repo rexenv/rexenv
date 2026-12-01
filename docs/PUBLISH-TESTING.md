@@ -103,7 +103,7 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
-## A) 🔨 0.9.9 — DRAFTED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender · Publish, the six descriptors, cask and apt are the owner's
+## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · §M, winget and the cask audit open
 
 **Run 46643884031, source `b9ead3f2` (tag `v0.9.9`), every lane green first time, 16 assets.**
 setup.exe `4a01e669…`, zip `c99dc8fc…`, arm64 deb `bee7b8a1…`, amd64 deb `f9517273…`, dmg `d9be16bc…`, app.tar.gz
@@ -117,15 +117,24 @@ refused-token message.
 **What an update does to running PHP, seen on all three:** at its first launch 0.9.9 fetches each running minor's new
 build and THEN restarts that pool — the old pool serves until the bytes are there. On the two VMs that took seconds;
 on the Dell, behind a ~28 KB/s uplink that day, the three groups were still on 8.2.35 / 8.3.36 / 8.4.27 minutes after
-the install with 8.2.36 downloading, every site answering meanwhile.
+the install with 8.2.36 downloading, the sites answering meanwhile; about 80 minutes later the three groups ran
+8.2.36, 8.3.37 and 8.4.28 (read off the php-cgi processes' paths) with nobody touching the machine.
 **Defender ✅ on the Dell, signatures `1.463.555.0`:** "found no threats" for the setup.exe AND the zip, exit 0.
 **Windows ✅ on the Dell (through the tunnel), over the installed 0.9.8 with its stack started first:** `setup.exe /S`
 from the desktop session → the exe 0.9.9; `rex 0.9.9 (b9ead3f) · app rexenv 0.9.9 (b9ead3f)`; **every pid `rex status`
 names is the one it named before the install** (MySQL, three PHP-CGI groups, both FrankenPHP sites, Nginx, Caddy,
-Mailpit); `apw`, `fpw`, `smoke1w`, `gitw`, `w7check`, `l14w` 200. `conv71w` 503 — **not read before the install** (the
-SSH session dropped mid-script and took the "before" line with it), so this run cannot say whether 0.9.9 changed it.
-The installer's exit code was not read. **Not run there:** a site on PHP 8.6 through the app (only the 8.6 php-cgi
-group, by `windows_php_pool_check`, earlier that day), and the VC++ banner on a PC with 14.44 (the Dell has 14.52).
+Mailpit); `apw`, `fpw`, `smoke1w`, `gitw`, `w7check`, `l14w` 200. `conv71w` 503 right after the relaunch and 200 an hour later, with `apw`,
+`smoke1w`, `w7check` and `l14w` — **it was not read before the install** (the SSH session dropped mid-script and took
+the "before" line with it), so what the 503 was is not known.
+The installer's exit code was not read. **PHP 8.6 through the app, after the publish, over the LAN (192.168.0.107,
+the uplink back to ~435 KB/s):** `rex php install 8.6`; `w86w.rex` (WordPress, MySQL) and `lv86w.rex` (Laravel,
+PostgreSQL) → both 200, `X-Powered-By: PHP/8.6.0`, `wp-login.php` 200, the php-cgi group on 9786, `php -m` with
+pdo_pgsql and without imap. The first `lv86w.rex` create failed, and not on PHP: the Dell's GLOBAL Composer config
+carries `dealerdirect/phpcodesniffer-composer-installer`, a plugin Composer blocks until it is allowed or refused —
+rexenv named it; it was set to `false` there (`composer global config --no-plugins allow-plugins.… false`) and the
+site created. **By eye:** the site page's Environment card carries "imap is not available on PHP 8.6 yet — it has no
+release that works on it. …" and its PHP select reads `8.6 — no imap`. **Not run there:** the VC++ banner on a PC with
+14.44 (the Dell has 14.52).
 **§A0 ✅ by hand on the dmg:** `rexenv` and `rex` both `x86_64 arm64`; `Dist_Archive_Command` ×5 in EACH slice of
 `rexenv`; `minos 13.0` both; `codesign --verify --deep --strict` valid; Info.plist `0.9.9`.
 **§A ✅ on the 15.8 VM, from the PUBLISHED 0.9.8 (put back over the dev build it carried), stack started first:**
@@ -153,7 +162,16 @@ showed only Adminer 6.3.1 — its PHP rows were not looked into.
 **Not run on this draft:** the AppImage, the x86_64 Linux lane's artefacts, §M (the in-app update — it needs the
 published descriptors), the 24.04 server through apt, the Settings chip and the site page's Environment card by eye.
 **Left on the machines:** `w86m.rex` / `lv86m.rex` on the 15.8 VM, `w86.rex` / `lv86.rex` on the 22.04 VM; both VMs and
-the Dell now run the drafted 0.9.9.
+the Dell now run 0.9.9 (the draft's bytes are the published ones).
+**Published by the owner 1 Dec 2026 13:34 UTC.** `Release published` green; the tap's Update cask, Install scripts and
+Notify the website green; cask `0.9.9`, sha256 `d9be16bc…` equal to the dmg's digest. The six descriptors (runtimes
+runs 46658224253, 46658329436, 46658402437, 46658487261, 46658590451, 46658678817, each approved) →
+`check-app-manifest.sh` all green, the words passed as separate arguments: macOS serial 30, Windows 25, Linux deb /
+AppImage × x86_64 / aarch64 16. **apt failed first:** run 46658856591 died at `build-site.sh` line 75, `apt-ftparchive:
+command not found` — `ubuntu-latest` no longer carries apt-utils, and `check-apt-repo.sh` said the repository lagged
+at 0.9.8. rexenv/apt#1 installs it when the command is missing; run 46659219536 → `check-apt-repo.sh` all green, amd64
+and arm64 0.9.9. runtimes' `PINS` moved to 0.9.9's patches afterwards.
+**Open:** §M (the in-app update from 0.9.8, now that the descriptors exist), winget, `brew audit --cask --online`.
 
 ## A) ✅ 0.9.8 — PUBLISHED 15 Nov 2026 — §A0, §A (15.8 VM), the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
 

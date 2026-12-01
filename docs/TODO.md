@@ -178,11 +178,14 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
-- [ ] **PHP's 19 Nov 2026 security release — pinned on all three OSes and offered to installed apps by the
-  three signed manifests (1 Dec 2026); open for the release (A8) and the Windows half of A7.** ✓ A6: runtimes#67,
+- [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
+  the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
+  downloads all eight pinned versions (7.4.33 / 8.0.30 / 8.1.34 from the mirror) and each runs WP-CLI 2.12.0
+  and Composer 2.10.2; the upgraded install's three php-cgi groups moved to 8.2.36 / 8.3.37 / 8.4.28 by
+  themselves. FrankenPHP's move to 1.13.6 has its own row. ✓ A6: runtimes#67,
   then `manifest.json` serial 14, `manifest-linux.json` 14, `manifest-windows.json` 15 — each carries 8.2.36,
   8.3.37, 8.4.28 and 8.5.13 beside what it had; the rebuilt 7.4 / 8.0 / 8.1 (same version numbers) reach an
-  install only through 0.9.9's pins. After 0.9.9: runtimes `PINS` follows `PHP_VERSIONS`. 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs
+  install only through 0.9.9's pins. ✓ A8: 0.9.9 published, `docs/PUBLISH-TESTING.md`; runtimes `PINS` follows. 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs
   (CVE-2026-129474 and -129496 are RCE; -129538 is php-cgi, the Windows pool's SAPI). ✓ pinned: macOS
   `php-8x-12`, Linux `php-8x-linux-3`, 7.4.33 `php-7.4.33-9`, php.net's four Windows zips, and Windows
   7.4.33 / 8.0.30 / 8.1.34 from our mirror `php-windows-legacy-4` with a licence archive each (ledger #980) —
@@ -195,8 +198,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   0.9.8 Windows install is still refused 7.4, 8.0 and 8.1 on a fresh download. **FrankenPHP is NOT moved:**
   1.13.6 embeds 8.5.13, but its Intel Mac build fails in the build tool's curl against OpenSSL 4.1 (runtimes
   PR #65, draft), so FrankenPHP sites stay on 1.13.3 / PHP 8.5.12. `docs/PLAN-php-86.md` §3 (Track A).
-- [ ] **PHP 8.6 — pinned on all three OSes (1 Dec 2026); open for the release and the rest of the per-OS runs
-  (B5).** ✓ B4: runtimes' publisher knows the minor (`php-8x-13`, `php-8x-linux-4`, `vs18`; runtimes#67) — no
+- [ ] **PHP 8.6 — shipped in 0.9.9 (1 Dec 2026) and serving sites on all three OSes; open for what was not
+  looked at by eye (below) and the VC++ 14.44 banner on a Windows PC that has it.** ✓ B4: runtimes' publisher knows the minor (`php-8x-13`, `php-8x-linux-4`, `vs18`; runtimes#67) — no
   document carries an 8.6 row until php.net ships 8.6.1, because a new minor only ever arrives in a release. macOS `php-8x-13`, Linux `php-8x-linux-4`, php.net's `vs18` zip on Windows, port 9786. It is offered
   WITHOUT swoole, apcu and redis (macOS, Linux) and without imap (Windows), and says so wherever it is chosen
   (ledger #981); Windows warns when the VC++ runtime is older than the 14.51 it needs (#982); no Xdebug. Measured
@@ -208,8 +211,9 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   with all 25 extensions (`windows_php_pool_check`, `POOL_MINOR=8.6`). **Through the drafted 0.9.9 itself:** a WordPress site and a
   Laravel + PostgreSQL site on 8.6 answer 200 as `PHP/8.6.0` behind the edge, nginx and the 9786 pool, on the
   15.8 VM and the 22.04 VM; New Site's tag and sentence seen on the 15.8 VM (`docs/PUBLISH-TESTING.md`).
-  **Not run:** a site, WP-CLI or Composer on 8.6 on Windows (the Dell's uplink was ~28 KB/s that day); the
-  Settings chip and the site page's card by eye; the three UI places by eye on any OS (`docs/SMOKE-TEST.md`'s "PHP 8.6"
+  On the Dell, 0.9.9: the same two sites 200 as `PHP/8.6.0` through the php-cgi group, and the site page's
+  card reads "imap is not available on PHP 8.6 yet …". **Not run:** the Settings chip by eye on any OS, the
+  site card on macOS and Linux, New Site's sentence on Windows and Linux; the three UI places by eye on any OS (`docs/SMOKE-TEST.md`'s "PHP 8.6"
   rows), an x86_64 host of either OS, and a site behind nginx + the 8.6 pool on :9786 (the matrix serves
   through PHP's built-in server). `docs/PLAN-php-86.md` §4.
 - [ ] **PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release

@@ -4399,6 +4399,8 @@ stall is recorded here, not as a defect.**
   lists `imap` on 8.4 and 8.5 (the PECL addon is per minor, not per patch).
 
 ### PHP 8.6 on Windows (1 Dec 2026, ledger #981, #982)
+<!-- Run on the Dell, 0.9.9, 1 Dec 2026 (runtime 14.52, so NOT the banner row below): 8.6 installs, a WordPress and a
+     Laravel + PostgreSQL site answer 200 as PHP/8.6.0, the site card names imap. The 14.44 row stays open. -->
 - [ ] **With the VC++ runtime `aka.ms/vs/17` installs (14.44):** Services shows the amber banner
   "…version 14.44.x; PHP 8.6 needs 14.51 or later and may not start", its button opens
   `aka.ms/vs/18/release/vc_redist.x64.exe`, and it names no other PHP. A site on 8.6 does not serve
