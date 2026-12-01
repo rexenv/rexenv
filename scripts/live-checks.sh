@@ -408,7 +408,7 @@ esac
 stack_ports_up() {
   local up=""
   local p
-  for p in 18088 18025 13306 13307 9774 9780 9781 9782 9783 9784 9785; do
+  for p in 18088 18025 13306 13307 9774 9780 9781 9782 9783 9784 9785 9786; do
     if nc -z 127.0.0.1 "$p" >/dev/null 2>&1; then up="$up $p"; fi
   done
   echo "$up"

@@ -67,7 +67,7 @@ AllowSkipFiles off
 ; the redistributable's own registry entry (64-bit view), else its DLL in the REAL System32
 ; ($WINDIR\Sysnative when this installer runs as a 32-bit process, System32 otherwise).
 !define REXENV_VC_KEY "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64"
-!define REXENV_VC_URL "https://aka.ms/vs/17/release/vc_redist.x64.exe"
+!define REXENV_VC_URL "https://aka.ms/vs/18/release/vc_redist.x64.exe"
 
 !macro REXENV_OFFER_VC_RUNTIME
   SetRegView 64

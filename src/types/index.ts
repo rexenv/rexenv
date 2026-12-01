@@ -687,6 +687,13 @@ export interface PhpUpdateOutcome {
  *  set and sent down — never re-decided here. The UI used to disable the Xdebug
  *  toggle on a literal `minor === "8.0"`, i.e. a second copy of
  *  `binaries::xdebug_supported` that could silently disagree with it. */
+/** What a PHP minor's build is missing — names as `php -m` lists them, and the
+ *  sentence core built for it. */
+export interface ExtensionGap {
+  names: string[];
+  note: string;
+}
+
 export interface PhpVersion {
   minor: string; // "8.3" — the key + what Site.phpVersion references
   /** Why this minor cannot be installed on THIS Mac, when the reason is its macOS — the
@@ -741,6 +748,10 @@ export interface PhpVersion {
    *  still supported. Computed in core against today, so it becomes true on the
    *  day it becomes true — never a stored flag someone has to remember to flip. */
   eolSince: string | null;
+  /** The extensions this minor's build lacks that the minor before it has, with
+   *  the sentence to show — or null. Core's answer per OS (`php::extension_gap_on`):
+   *  PHP 8.6 shipped before swoole, apcu and redis had a release for it. */
+  extensionGap: ExtensionGap | null;
   /** Can a site on this minor pick PostgreSQL? Derived in core
    *  (`php::pdo_pgsql_supported`) and carried for the same reason
    *  `xdebugSupported` is: a list of minors written here would be a second copy

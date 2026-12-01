@@ -760,6 +760,19 @@ accepts and then dies on, and that path used to persist the value anyway.
   turned the ordinary path into a no-op.
   ✓ 18 Sep 2026 (clean UTM VM, macOS 15.6.1 arm64, build 39610cc7 + self-update to 0.7.2).
 
+## PHP 8.6 — offered with its missing extensions named (1 Dec 2026, ledger #981)
+- [ ] Settings → PHP versions lists **8.6** (pool port 9786) with a `no swoole, apcu, redis` chip
+  whose hover is the full sentence; no EOL chip. Install it. **New Site**: the PHP select reads
+  `8.6 — no swoole, apcu, redis`, and choosing it puts the sentence under the fields ("swoole, apcu
+  and redis are not available on PHP 8.6 yet … should stay on PHP 8.5 for now") before Create.
+  Create a WordPress site on it: it installs, `wp-admin` loads, Site Health reports **8.6.0**, a
+  media upload makes its thumbnails (imagick IS in 8.6). The site's Environment card shows the same
+  sentence; its PHP select tags 8.6 the same way while the site is still on 8.5. A Laravel site on
+  PostgreSQL migrates on 8.6 (`pdo_pgsql`). The Xdebug toggle is off with "Xdebug has no stable
+  release that supports it". **Tell:** 8.6 offered with the same face as 8.5; the chip naming an
+  extension `php -m` in the site's Terminal does list; `wp` printing deprecations on every command
+  (wp-cli 2.12.0 on 8.6 — a known TODO row, not this one).
+
 ## PHP versions — the read-only "exists" row and the serving/pinned line (17 Aug 2026)
 
 Both shipped after 0.2.0's DMG was built; the first recorded run is the 18 Sep 2026 VM.
@@ -4382,6 +4395,21 @@ stall is recorded here, not as a defect.**
   `/8.3.37`, `/8.4.28`, `/8.5.13` from php.net's archive zips; `php -m` in the site's Terminal still
   lists `imap` on 8.4 and 8.5 (the PECL addon is per minor, not per patch).
 
+### PHP 8.6 on Windows (1 Dec 2026, ledger #981, #982)
+- [ ] **With the VC++ runtime `aka.ms/vs/17` installs (14.44):** Services shows the amber banner
+  "…version 14.44.x; PHP 8.6 needs 14.51 or later and may not start", its button opens
+  `aka.ms/vs/18/release/vc_redist.x64.exe`, and it names no other PHP. A site on 8.6 does not serve
+  and the group's log carries PHP's own line (`VCRUNTIME140.dll 14.44 is not compatible with this
+  PHP build linked with 14.51`); sites on 8.5 and older are untouched. Install Microsoft's
+  redistributable (UAC), Start all: the banner is gone and the 8.6 site answers `PHP/8.6.0`.
+  To get back to 14.44 for this row: `vc_redist.x64.exe /uninstall` of the 14.5x one, then the
+  `vs/17` installer.
+- [ ] Settings → PHP versions: 8.6 carries a `no imap` chip (hover: the sentence, "stay on PHP
+  8.5"); New Site's PHP select reads `8.6 — no imap`. A WordPress site on 8.6 installs and serves;
+  `php -m` in its Terminal lists no `imap` and prints no startup warning (the ini has no
+  `extension=imap` line for 8.6). The download is php.net's `…-vs18-x64.zip`. **Tell:** "Unable to
+  load dynamic library 'imap'" ahead of every `wp` command's output; a `vs17` URL in the log (a 404).
+
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
 - [x] **New Site** offers Nginx only; its note says *"OpenLiteSpeed has no Windows build — it
@@ -4890,6 +4918,12 @@ rexenv0 <name>` and read `Current Scopes:`.
       were running is still installed and untouched." — `rexenv --print-version` 0.8.8, `rex
       --version` app 0.8.8 still running, `dpkg -l` 0.8.8. (A toast, not a dialog: it stays a
       few seconds and the offer returns beneath it.)
+
+### PHP 8.6 on Linux (1 Dec 2026, `php-8x-linux-4`, ledger #981)
+- [ ] The main body's "PHP 8.6" row on the 22.04 VM: 8.6 installs from `php-8x-linux-4`, its chip and
+  the New Site sentence name swoole, apcu and redis, a WordPress site serves `PHP/8.6.0` through
+  php-fpm on 9786, and `php -m` lists `imagick` and `pdo_pgsql` and none of the three. Xdebug is
+  refused on Linux for every minor anyway (a static ELF exports no Zend symbols).
 
 ### PHP 7.4 on Linux (L8, `php-7.4.33-7`)
 - [x] ✓ 25 Sep 2026 (VM, the rebuilt deb): `rex php install 7.4` → "✓ PHP 7.4 installed", `rex php

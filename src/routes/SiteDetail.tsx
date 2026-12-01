@@ -53,7 +53,7 @@ import { ResolverConsentFor } from "@/routes/Import";
 import { isScratch, siteTypeMeta } from "@/lib/siteType";
 import { SITE_SHORTLIST_KEY, usePinSite, useSiteShortlist } from "@/lib/useSiteShortlist";
 import { cn, TECH_INPUT } from "@/lib/utils";
-import { eolNote, eolTag } from "@/lib/php";
+import { eolNote, eolTag, gapTag } from "@/lib/php";
 import {
   addSiteDomain,
   changeSiteDomain,
@@ -284,10 +284,10 @@ export function SiteDetail() {
   // tell exists to stop, and the current version may itself be the dead one.
   const options = versions
     .filter((v) => v.installed)
-    .map((v) => ({ minor: v.minor, eolSince: v.eolSince }));
+    .map((v) => ({ minor: v.minor, eolSince: v.eolSince, extensionGap: v.extensionGap }));
   if (!options.some((o) => o.minor === site.phpVersion)) {
     const row = versions.find((v) => v.minor === site.phpVersion);
-    options.unshift({ minor: site.phpVersion, eolSince: row?.eolSince ?? null });
+    options.unshift({ minor: site.phpVersion, eolSince: row?.eolSince ?? null, extensionGap: row?.extensionGap ?? null });
   }
 
   return (
@@ -716,7 +716,7 @@ function Overview({
   isWordpress: boolean;
   /** Whether the stack answers this site's URL right now (the header's pill). */
   isServing: boolean;
-  options: { minor: string; eolSince: string | null }[];
+  options: { minor: string; eolSince: string | null; extensionGap: import("@/types").ExtensionGap | null }[];
   switchPhpPending: boolean;
   switchServerPending: boolean;
   onPhp: (v: string) => void;
@@ -759,6 +759,9 @@ function Overview({
   // same option rows the select renders, so the badge and the list can never
   // disagree about which runtimes are dead.
   const sitesEol = options.find((o) => o.minor === site.phpVersion)?.eolSince ?? null;
+  // What the site's OWN minor lacks (PHP 8.6: swoole, apcu, redis) — the select's
+  // options carry the same tag, so the loss is visible before the switch too.
+  const sitesGap = options.find((o) => o.minor === site.phpVersion)?.extensionGap ?? null;
   return (
     <>
       <div className="rounded-xl border border-rex-border-subtle bg-rex-surface-1 p-[18px]">
@@ -771,6 +774,11 @@ function Overview({
         {sitesEol && (
           <div className="mb-[14px] rounded-md border border-status-warning-border bg-status-warning-bg px-2.5 py-1.5 text-[0.6875rem] leading-[1.5] text-status-warning-bright">
             {eolNote(site.phpVersion, sitesEol, { wordpress: site.type === "wordpress" })}
+          </div>
+        )}
+        {sitesGap && (
+          <div className="mb-[14px] rounded-md border border-status-warning-border bg-status-warning-bg px-2.5 py-1.5 text-[0.6875rem] leading-[1.5] text-status-warning-bright">
+            {sitesGap.note}
           </div>
         )}
         {isWordpress && <CoreFilesBanner siteId={site.id} />}
@@ -806,6 +814,7 @@ function Overview({
                   <option key={o.minor} value={o.minor}>
                     {o.minor}
                     {eolTag(o.eolSince)}
+                    {gapTag(o.extensionGap)}
                   </option>
                 ))}
               </select>

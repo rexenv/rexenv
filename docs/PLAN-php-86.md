@@ -135,6 +135,11 @@ Every row names the host it came from. B0 / B1 rows: none yet.
 | 1 Dec 2026 | dev Mac, arm64 | **B0, tries 12–13**: redis and imagick put back, then imagick alone | redis 6.3.0 does not compile (`library.c:879: use of undeclared identifier 'php_hash_bin2hex'`, zend_string type errors in `redis_session.c`). **imagick 3.8.1 does**: try 13, the whole script exit 0 with every gate, 63 extensions; by hand on the binary — ImageMagick 7.1.2-36, 271 formats (PNG, JPEG, WEBP, AVIF, HEIC, GIF, TIFF, JXL, SVG, PDF), a drawn 800×600 PNG resized to 300×225 and written as jpeg / webp / avif / gif, a pixel read back, `cropThumbnailImage` 150×150. **8.6's gaps on macOS and Linux are swoole, apcu and redis.** runtimes PR #66; gates-only CI started for macOS (both arches) and Linux |
 | 1 Dec 2026 | GitHub Actions, published | **A3 done**: macOS `php-8x-12` (immutable, 89 assets) — the cancelled `build (8.5.13, x86_64)` passed on its rerun | all 36 pinned artifacts (cli, fpm, licences × six versions × two arches) hashed from our own download, equal to the release's `SHA256SUMS`; with Linux, 7.4 and the Windows mirror that is 90 of 90 |
 | 1 Dec 2026 | rexenv | **A5**: the pins on macOS, Windows and Linux in one change | see the commit; `manifest_sweep_check` and `verify.sh` results are in its message |
+| 1 Dec 2026 | the Dell, outside the app | **B1, the resolver row**: `curl_version()` on php.net's 8.6.0 zip | curl 8.23.0, `AsynchDNS` on, no c-ares — the threaded resolver, as 8.5's zip. `wp_dns` gets a `Threaded` row for 8.6 on the php-cgi group and on fpm |
+| 1 Dec 2026 | php.net, read | **B3's date**: the supported-versions page | 8.6's security support ends 31 Dec 2030 — `php::security_end`'s row |
+| 1 Dec 2026 | GitHub Actions (runtimes#66, publish off) | **B2 gates**: `php.yml` runs 46583386309 and 46583391577, 8.6.0 on macOS aarch64 + x86_64 (Rosetta) and Linux x86_64 + aarch64, without swoole, apcu and redis (imagick 3.8.1 in) | all four success. Linux aarch64's first attempt died on the runner's network (`musl.libc.org` unreachable) and passed on its rerun, nothing changed |
+| 1 Dec 2026 | GitHub Actions, published | **B2 done**: runtimes#66 merged (`3517b08`); from main, macOS run 46596255486 → **`php-8x-13`** and Linux run 46596261236 → **`php-8x-linux-4`**, both immutable, 15 assets each (cli, fpm, licences × two arches, their `.sha256`, `SHA256SUMS`) | all twelve tarballs hashed from our own download, equal to each release's `SHA256SUMS` |
+| 1 Dec 2026 | rexenv | **B3**: PHP 8.6.0 on macOS, Windows and Linux in one change, with the missing-extension sentence (`php::extension_gap`, ledger #981) and the VC++ 14.51 rule (#982) | see the commit; it was written against placeholder digests while the publishes ran, and the pins went in from the hash files above |
 
 **B0's FIRST answer to O2 (superseded by the two rows above, after the owner ruled to ship with gaps):** on 30 Nov 2026 PHP 8.6 cannot be built with the extension set every other
 minor ships — swoole not at all, apcu / imagick / redis only from unreleased code — and not with
@@ -149,5 +154,8 @@ Windows mirror gates. A lesson that cost one 14-minute build: `build-php.sh` was
 it ran, and bash, which reads a script as it goes, died at a shifted offset with a syntax
 error — never edit a script a build is executing.
 
-**Not run, and why:** the Dell answered neither on the LAN nor through `w10.rex.bd`
-(30 Nov 2026), so no Windows run and no B1.
+**Not run yet (1 Dec 2026):** B5 and A7 — no site has been served by the app itself on the
+new pins on any OS. What exists is narrower: the dev Mac's `php_versions_check` on A5's pins,
+the WordPress run on a hand-built 8.6 (above), and B1's outside-the-app run on the Dell. The
+signed manifests (A6, B4) and release 0.9.9 (A8) wait for the owner. (The Dell did not answer
+on 30 Nov morning; it did later that day, which is where B1 comes from.)

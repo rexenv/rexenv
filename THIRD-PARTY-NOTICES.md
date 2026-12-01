@@ -11,7 +11,7 @@ from their own distributors, checksum-pinned, and carry their own licences; the
 pinned versions and sources are listed in `docs/PORTS.md`.
 
 **Windows (shipped since 0.8.x; this paragraph dated 13 Sep 2026, corrected 9 Oct and 30 Nov 2026).** The
-Windows build downloads from distributors too, with the exceptions named here: PHP 8.2–8.5 from the
+Windows build downloads from distributors too, with the exceptions named here: PHP 8.2–8.6 from the
 PHP project's own Windows builds (`downloads.php.net/~windows`) — **the end-of-life 7.4.33, 8.0.30
 and 8.1.34 are MIRRORED by rexenv since 30 Nov 2026** (the section below): Shivam Mathur's builds of
 the PHP security backports, which php.net never built for them — for PHP 8.4 and 8.5 also the PECL `imap` 1.0.3
@@ -344,7 +344,7 @@ ncurses' libtinfo (X11) and the GCC runtime (GPL-3.0 with the runtime library ex
 httpd, apr and apr-util (Apache-2.0), PCRE2 (BSD-3) and expat (MIT). The same refusal as nginx's
 applies: no pinned licence archive, no resolve.
 
-## PHP 8.0-8.5 — rexenv's own builds (downloaded at runtime, distributed BY US)
+## PHP 8.0-8.6 — rexenv's own builds (downloaded at runtime, distributed BY US)
 
 Same standing as the 7.4 row below, for a different reason: these versions ARE
 published upstream, and the upstream build has a hole. `pdo_pgsql` is absent
@@ -353,10 +353,10 @@ connects to nothing and stalls until the server times it out.
 
 | | |
 |---|---|
-| Artifacts | `php-{8.0.30,8.1.34,8.2.36,8.3.37,8.4.28,8.5.13}-{cli,fpm}-macos-{aarch64,x86_64}.tar.gz`; since 23 Oct 2026 also `php-{…}-{cli,fpm}-linux-{aarch64,x86_64}.tar.gz` (fully static musl ELFs, same script and gates on Ubuntu runners — static-php.dev's Linux builds have the same `pdo_pgsql` hole and had no build of the CVE-2026-109618/109619 patches) |
+| Artifacts | `php-{8.0.30,8.1.34,8.2.36,8.3.37,8.4.28,8.5.13,8.6.0}-{cli,fpm}-macos-{aarch64,x86_64}.tar.gz`; since 23 Oct 2026 also `php-{…}-{cli,fpm}-linux-{aarch64,x86_64}.tar.gz` (fully static musl ELFs, same script and gates on Ubuntu runners — static-php.dev's Linux builds have the same `pdo_pgsql` hole and had no build of the CVE-2026-109618/109619 patches) |
 | Built by | `rexenv/runtimes` (public), static-php-cli 2.8.5, GitHub Actions |
 | Source | php.net release tarballs, fetched and pinned by static-php-cli; 8.1.34: `shivammathur/php-src-backports` @ `585c0ef8e836` (8.1 is EOL and php.net ships it no patches; the head of 24 Nov 2026, carrying the 19 Nov security release — was `ae65ef4b9ede` in `php-8x-10`), mirrored as an asset in the same release; 8.0.30: the same repository @ `5d85325de4b7` (was `190a0202b460` in `php-8x-11`), mirrored the same way |
-| Release | **Since 30 Nov 2026: macOS 8.0–8.5 `php-8x-12`, Linux 8.0–8.5 `php-8x-linux-3`** — php.net's 19 Nov 2026 security release (8.2.36/8.3.37/8.4.28/8.5.13) and the two backports rebuilt at the commits above. Before them — macOS 8.2–8.5: `php-8x-9` (23 Oct 2026, php.net's CVE-2026-109618/109619 patches 8.2.35/8.3.36/8.4.27/8.5.12). macOS 8.1.34: `php-8x-10` (23 Oct 2026, the backport — same version, new bytes). Linux 8.1–8.5: `php-8x-linux-1` (23 Oct 2026, its own tag series). 8.0.30: `php-8x-11` (macOS) and `php-8x-linux-2` (Linux), 24 Oct 2026, the backport. Before them, `php-8x-8` (7 Oct 2026) — all five versions in one rebuild whose libcurl has no c-ares, so a site's own curl resolves `.rex` names — immutable, never re-uploaded; a rebuild is the next build number. `php-8x-3`…`php-8x-7` (one per version, libcurl linked to c-ares) are superseded and still published, as are `php-8x-1` and `php-8x-2`, whose builds lacked mbstring's regex half and gd's avif, which a module list cannot see |
+| Release | **8.6.0 (1 Dec 2026): macOS `php-8x-13`, Linux `php-8x-linux-4`** — php.net's 8.6.0 tarball, built without swoole, apcu and redis (no release of them compiles on 8.6), so its licence archive is that much shorter. **Since 30 Nov 2026: macOS 8.0–8.5 `php-8x-12`, Linux 8.0–8.5 `php-8x-linux-3`** — php.net's 19 Nov 2026 security release (8.2.36/8.3.37/8.4.28/8.5.13) and the two backports rebuilt at the commits above. Before them — macOS 8.2–8.5: `php-8x-9` (23 Oct 2026, php.net's CVE-2026-109618/109619 patches 8.2.35/8.3.36/8.4.27/8.5.12). macOS 8.1.34: `php-8x-10` (23 Oct 2026, the backport — same version, new bytes). Linux 8.1–8.5: `php-8x-linux-1` (23 Oct 2026, its own tag series). 8.0.30: `php-8x-11` (macOS) and `php-8x-linux-2` (Linux), 24 Oct 2026, the backport. Before them, `php-8x-8` (7 Oct 2026) — all five versions in one rebuild whose libcurl has no c-ares, so a site's own curl resolves `.rex` names — immutable, never re-uploaded; a rebuild is the next build number. `php-8x-3`…`php-8x-7` (one per version, libcurl linked to c-ares) are superseded and still published, as are `php-8x-1` and `php-8x-2`, whose builds lacked mbstring's regex half and gd's avif, which a module list cannot see |
 | Pinned in | `core/binaries.rs` (`PHP_8_*_SHA256`, `php_self_hosted_tag`; Linux: `php_linux_sha256`, `php_linux_licenses_sha256`, `php_linux_tag`) |
 | Licence | **PHP License 3.01** (`licenses/PHP-3.01.txt`) |
 

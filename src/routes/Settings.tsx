@@ -544,6 +544,16 @@ function PhpVersionRow({
               EOL {eolWhen(v.eolSince)}
             </span>
           )}
+          {/* A minor whose build lacks extensions names them where it is installed
+              and defaulted; the sentence is core's (`php::extension_gap_on`). */}
+          {v.extensionGap && (
+            <span
+              className="whitespace-nowrap rounded border border-status-warning-border bg-status-warning-bg px-1.5 py-0.5 text-[0.625rem] font-medium text-status-warning-bright"
+              title={v.extensionGap.note}
+            >
+              no {v.extensionGap.names.join(", ")}
+            </span>
+          )}
           {/* An update that TAKES SOMETHING AWAY gets a visible tell, not just a
               tooltip: the offer beside it is a version number, which looks
               identical whether it is strictly better or not. The sentence comes

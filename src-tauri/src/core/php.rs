@@ -64,6 +64,72 @@ pub fn pdo_pgsql_supported_on(model: &crate::platform::traits::PoolModel, patch:
     }
 }
 
+/// What `minor`'s build on this platform lacks that the minor before it has, or `None`
+/// (ledger #981).
+pub fn extension_gap(minor: &str) -> Option<crate::state::models::ExtensionGap> {
+    extension_gap_on(&crate::platform::current().supervisor().php_pool_model(), minor)
+}
+
+/// [`extension_gap`] for a given pool model — pure, so a test states each platform's answer
+/// on any host.
+///
+/// Two sources, one per model, and neither is a second list: a php-cgi group answers from
+/// its own `per_version` table (the rule that already keeps a dropped extension's line out
+/// of the ini), the php-fpm platforms from the table beside the build's pin
+/// (`binaries::php_fpm_extension_gaps`, which mirrors rexenv/runtimes'
+/// `docs/bulk-modules-<minor>.txt`).
+pub fn extension_gap_on(
+    model: &crate::platform::traits::PoolModel,
+    minor: &str,
+) -> Option<crate::state::models::ExtensionGap> {
+    let names: Vec<&str> = match model {
+        crate::platform::traits::PoolModel::CgiGroup(g) => {
+            // Only what THIS minor newly lacks: an extension dropped minors ago is not news.
+            let before = previous_minor(minor).map(|p| g.dropped(&p)).unwrap_or_default();
+            g.dropped(minor).into_iter().filter(|e| !before.contains(e)).collect()
+        }
+        crate::platform::traits::PoolModel::Fpm => binaries::php_fpm_extension_gaps(minor).to_vec(),
+    };
+    if names.is_empty() {
+        return None;
+    }
+    let list = match names.as_slice() {
+        [one] => one.to_string(),
+        [init @ .., last] => format!("{} and {last}", init.join(", ")),
+        [] => String::new(),
+    };
+    let (verb, has, one) = if names.len() == 1 {
+        ("is", "it has no release", "it")
+    } else {
+        ("are", "none of them has a release", "one of them")
+    };
+    let stay = previous_minor(minor)
+        .map(|p| format!(" A site that needs {one} should stay on PHP {p} for now."))
+        .unwrap_or_default();
+    Some(crate::state::models::ExtensionGap {
+        note: format!(
+            "{list} {verb} not available on PHP {minor} yet — {has} that works on it. \
+             Everything else, WordPress included, runs.{stay}"
+        ),
+        names: names.into_iter().map(String::from).collect(),
+    })
+}
+
+/// The pinned minor just below `minor`, numerically — the one a site would stay on.
+fn previous_minor(minor: &str) -> Option<String> {
+    let key = |m: &str| {
+        let mut it = m.split('.');
+        Some((it.next()?.parse::<u32>().ok()?, it.next()?.parse::<u32>().ok()?))
+    };
+    let at = key(minor)?;
+    binaries::standard_pins()
+        .php_versions
+        .iter()
+        .map(|p| minor_of(p))
+        .filter(|m| key(m).is_some_and(|k| k < at))
+        .max_by_key(|m| key(m))
+}
+
 /// The oldest PHP minor rexenv can currently run with a PostgreSQL driver — for
 /// the sentence a refusal shows someone whose site is on an older one.
 ///
@@ -199,6 +265,7 @@ fn security_end(minor: &str) -> Option<&'static str> {
         "8.3" => "2027-12-31",
         "8.4" => "2028-12-31",
         "8.5" => "2029-12-31",
+        "8.6" => "2030-12-31",
         _ => return None,
     })
 }
@@ -606,6 +673,7 @@ pub fn list_versions(
         xdebug_unavailable_reason: binaries::xdebug_unavailable_reason(&minor),
         xdebug_version: None,
         eol_since: eol_since(&minor),
+        extension_gap: extension_gap(&minor),
         postgres_supported: false,
         serving: None,
         upstream: None,
@@ -644,6 +712,7 @@ pub fn list_versions(
                 xdebug_unavailable_reason: binaries::xdebug_unavailable_reason(&v.minor),
                 xdebug_version: binaries::xdebug_version_for(&v.minor),
                 eol_since: eol_since(&v.minor),
+                extension_gap: extension_gap(&v.minor),
                 // The EFFECTIVE patch, not the minor: this row's whole point is
                 // to answer for what will actually run (ledger #550).
                 postgres_supported: pdo_pgsql_supported(&effective),
@@ -1630,6 +1699,36 @@ mod tests {
             per_version: &[],
         });
         assert_eq!(update_cost_on(&group, "8.3.37", Some("8.3.38"), &none), None, "the group never loses the driver");
+    }
+
+    /// PHP 8.6 ships without the extensions that have no release for it, and says so — per
+    /// platform, from that platform's own table, as one sentence built here.
+    #[test]
+    fn a_minor_missing_extensions_says_which_and_where_to_stay() {
+        use crate::platform::traits::{CgiGroup, ExtChange, PoolModel};
+        let fpm = PoolModel::Fpm;
+        let gap = extension_gap_on(&fpm, "8.6").expect("the php-fpm 8.6 build has gaps");
+        assert_eq!(gap.names, ["swoole", "apcu", "redis"]);
+        assert!(gap.note.starts_with("swoole, apcu and redis are not available on PHP 8.6 yet"), "{}", gap.note);
+        assert!(gap.note.contains("— none of them has a release that works on it."), "{}", gap.note);
+        assert!(gap.note.contains("stay on PHP 8.5"), "names the minor to stay on: {}", gap.note);
+        assert!(gap.note.contains("WordPress"), "says what does run: {}", gap.note);
+        for whole in ["7.4", "8.0", "8.3", "8.5"] {
+            assert_eq!(extension_gap_on(&fpm, whole), None, "{whole} is complete");
+        }
+        // A php-cgi group answers from its own per-version table, and only with what the
+        // minor NEWLY lacks: an extension dropped two minors ago is not this minor's news.
+        let group = PoolModel::CgiGroup(CgiGroup {
+            extensions: &["curl", "imap", "old"],
+            zend_extensions: &[],
+            per_version: &[("imap", ExtChange::DroppedFrom("8.6")), ("old", ExtChange::DroppedFrom("8.4"))],
+        });
+        let gap = extension_gap_on(&group, "8.6").expect("imap is gone from 8.6");
+        assert_eq!(gap.names, ["imap"]);
+        assert!(gap.note.starts_with("imap is not available on PHP 8.6 yet — it has no release that works on it."), "{}", gap.note);
+        assert!(gap.note.contains("needs it should stay on PHP 8.5"), "{}", gap.note);
+        assert_eq!(extension_gap_on(&group, "8.5"), None, "`old` left in 8.4, not 8.5");
+        assert_eq!(extension_gap_on(&group, "8.4").map(|g| g.names), Some(vec!["old".to_string()]));
     }
 
     #[test]

@@ -243,13 +243,13 @@ pub const WINDOWS: PlatformWords = PlatformWords {
         (
             0xC000_0135_u32 as i32,
             "Windows could not start it: a DLL it needs is missing — almost always the Microsoft Visual C++ \
-             Redistributable (x64). Install it from Microsoft (https://aka.ms/vs/17/release/vc_redist.x64.exe), then try again",
+             Redistributable (x64). Install it from Microsoft (https://aka.ms/vs/18/release/vc_redist.x64.exe), then try again",
         ),
         // STATUS_ENTRYPOINT_NOT_FOUND: a runtime is there, but older than the program needs.
         (
             0xC000_0139_u32 as i32,
             "Windows could not start it: the Microsoft Visual C++ Redistributable on this PC is older than it needs. \
-             Install the current one from Microsoft (https://aka.ms/vs/17/release/vc_redist.x64.exe), then try again",
+             Install the current one from Microsoft (https://aka.ms/vs/18/release/vc_redist.x64.exe), then try again",
         ),
     ],
     mod_key: "Ctrl+",

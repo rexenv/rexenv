@@ -94,6 +94,9 @@ pub fn resolver_for_on(model: &crate::platform::traits::PoolModel, minor: &str) 
             // php.net's zips and the backport builds, each pinned one measured on the Dell
             // (5 Nov 2026): no c-ares linked, curl's threaded resolver.
             "7.4" | "8.0" | "8.1" | "8.2" | "8.3" | "8.4" | "8.5" => Some(CurlResolver::Threaded),
+            // php.net's 8.6.0 (`vs18`), measured on the Dell 1 Dec 2026: curl 8.23.0,
+            // `curl_version()["ares"]` empty, AsynchDNS on, no ares DLL in the zip.
+            "8.6" => Some(CurlResolver::Threaded),
             _ => None,
         };
     }
@@ -111,6 +114,10 @@ pub fn resolver_for_on(model: &crate::platform::traits::PoolModel, minor: &str) 
         // `curl_version()["ares"]` is empty (the `c-ares 1.34.6` in `php -i` is
         // swoole's own). static-php.dev's 8.0.30 before it was `--enable-cares`.
         "8.0" => Some(CurlResolver::Threaded),
+        // OURS from its first build (1 Dec 2026): the same pre-built libcurl and gate 9
+        // ("threaded resolver (no c-ares)" on the build that carried it). It has no swoole,
+        // so not even swoole's own c-ares is in the binary.
+        "8.6" => Some(CurlResolver::Threaded),
         _ => None,
     }
 }

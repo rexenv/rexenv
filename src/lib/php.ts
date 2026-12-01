@@ -22,6 +22,12 @@ export function eolTag(eolSince: string | null): string {
   return eolSince ? " — end of life" : "";
 }
 
+/** The short tag for a minor whose build lacks extensions — the names are core's
+ *  (`PhpVersion.extensionGap`), so the tag lists them rather than counting them. */
+export function gapTag(gap: { names: string[] } | null | undefined): string {
+  return gap && gap.names.length > 0 ? ` — no ${gap.names.join(", ")}` : "";
+}
+
 /** The sentence in front of the button that starts it (docs/DESIGN.md).
  *
  *  `wordpress` adds what the user WILL see and would otherwise report as a

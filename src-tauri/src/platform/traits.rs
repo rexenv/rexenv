@@ -584,6 +584,16 @@ impl CgiGroup {
             .collect()
     }
 
+    /// The extensions of the group's list that `version`'s build does NOT have — what a site
+    /// moved onto that minor loses (`core::php::extension_gap_on` says it to the user).
+    pub fn dropped(&self, version: &str) -> Vec<&'static str> {
+        self.extensions
+            .iter()
+            .copied()
+            .filter(|&ext| matches!(self.change_for(ext, version), Some(ExtChange::DroppedFrom(_))))
+            .collect()
+    }
+
     /// The change that applies to `ext` at `version`, if any. A version that does not parse
     /// takes none, so the preflight names what is missing rather than this guessing.
     fn change_for(&self, ext: &str, version: &str) -> Option<ExtChange> {

@@ -423,6 +423,11 @@ impl ProcessSupervisor for WindowsSupervisor {
                 ("gd", ExtChange::NamedBefore("8.0", "gd2")),
                 // 8.5 compiles OPcache in; its zip has no php_opcache.dll (the Dell, 5 Nov 2026).
                 ("opcache", ExtChange::BuiltInFrom("8.5")),
+                // 8.6 has no IMAP at all: php.net's zip carries none (as since 8.4) and PECL
+                // has no imap build for the 8.6 ABI (`vs18`), so `binaries::addons` has
+                // nothing to put back — no line, not expected, and `core::php::extension_gap`
+                // tells the user (the Dell, 30 Nov 2026: 8.6's ext\ is 8.5.13's 36 DLLs).
+                ("imap", ExtChange::DroppedFrom("8.6")),
             ],
         })
     }

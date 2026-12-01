@@ -407,6 +407,7 @@ mod tests {
             xdebug_unavailable_reason: None,
             xdebug_version: None,
             eol_since: None,
+            extension_gap: None,
             postgres_supported: true,
         }
     }

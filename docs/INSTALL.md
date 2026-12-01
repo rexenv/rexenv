@@ -380,7 +380,9 @@ which told a user who had quit that the app was still open; the words now live i
   software installed it). Without it the first MySQL or PHP start fails with
   `exit -1073741515 = 0xC0000135: Windows could not start it: a DLL it needs is missing …`
   and Microsoft's link; install
-  [vc_redist.x64.exe](https://aka.ms/vs/17/release/vc_redist.x64.exe) and Retry. **Since
+  [vc_redist.x64.exe](https://aka.ms/vs/18/release/vc_redist.x64.exe) and Retry. **PHP 8.6
+  needs version 14.51 or later** — the runtime Visual Studio 2022's installer leaves (14.44 at
+  most) runs every other PHP but not 8.6, and the Services screen says so with the same link. **Since
   8 Oct 2026 (#798) you are told before that:** the installer (interactive only) offers to open
   Microsoft's download when the runtime is missing — installing it asks for administrator
   permission, so it is an offer, never done for you; the Services screen shows the same as a

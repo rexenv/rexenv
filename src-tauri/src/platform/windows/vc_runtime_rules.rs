@@ -7,7 +7,13 @@ use crate::platform::traits::RuntimeProblem;
 
 /// Microsoft's own permanent link to the current x64 redistributable. `words.rs`' loader-failure
 /// sentences name the same link (`the_words_name_the_same_download`).
-pub const VC_REDIST_URL: &str = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
+///
+/// `vs/18`, not `vs/17`, since PHP 8.6: the newest runtime `vs/17` installs is 14.44, and
+/// php.net's 8.6 (`vs18`) refuses it by name — "VCRUNTIME140.dll 14.44 is not compatible with
+/// this PHP build linked with 14.51" (the Dell, Windows 10 22H2, 30 Nov 2026). `vs/18` installed
+/// 14.52 there, and every older pinned build runs on it: the runtime is binary-compatible
+/// backwards, which is why one link can serve them all.
+pub const VC_REDIST_URL: &str = "https://aka.ms/vs/18/release/vc_redist.x64.exe";
 
 /// The redistributable's own registry entry (HKLM, 64-bit view): `Installed`, `Major`, `Minor`, `Bld`.
 pub const KEY: &str = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64";
@@ -15,9 +21,17 @@ pub const KEY: &str = r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64";
 /// The banner's button.
 pub const ACTION: &str = "Download from Microsoft";
 
-/// The oldest runtime every pinned build runs on: 14.30, the first of the Visual Studio 2022
-/// toolset that PHP 8.4 and 8.5 (`vs17`) are built with. MySQL and the `vs16` PHPs need less.
-pub const MINIMUM: (u32, u32) = (14, 30);
+/// The runtimes the pinned builds need, oldest first, each with who needs it (ledger #982): 14.30 is the first
+/// of the Visual Studio 2022 toolset PHP 8.4 and 8.5 (`vs17`) are built with; 14.51 is what
+/// PHP 8.6 (`vs18`) is linked with and checks for itself at startup. MySQL and the `vs16` PHPs
+/// need less than either.
+pub const NEEDS: [((u32, u32), &str); 2] = [
+    ((14, 30), "PHP 8.4 and newer need"),
+    ((14, 51), "PHP 8.6 needs"),
+];
+
+/// The runtime every pinned build runs on — the newest of [`NEEDS`].
+pub const MINIMUM: (u32, u32) = NEEDS[NEEDS.len() - 1].0;
 
 /// What the redistributable's own registry entry says (`VC\Runtimes\X64`): `Installed = 1` and
 /// its version.
@@ -32,7 +46,9 @@ pub struct Registered {
 /// not 1) and whether its DLLs are in System32.
 ///
 /// - registered at [`MINIMUM`] or later → fine;
-/// - registered but older → a WARNING: MySQL and PHP ≤ 8.3 run, PHP 8.4+ may not;
+/// - registered but older → a WARNING naming the OLDEST need it misses ([`NEEDS`]): below 14.30
+///   MySQL and PHP ≤ 8.3 run and PHP 8.4+ may not; from 14.30 up to 14.51 everything runs but
+///   PHP 8.6, which refuses to start;
 /// - not registered, but the DLLs are in System32 → fine: another installer can drop them without
 ///   the entry, and a version this cannot read is not a reason to block (a real failure is still
 ///   named by `core::proc::exit_text`);
@@ -42,11 +58,18 @@ pub fn judge(registered: Option<Registered>, dlls_present: bool) -> Option<Runti
         Some(r) if (r.major, r.minor) >= MINIMUM => None,
         Some(r) => Some(RuntimeProblem {
             blocking: false,
-            message: format!(
-                "The Microsoft Visual C++ Redistributable on this PC is version {}.{}.{}; PHP 8.4 and newer \
-                 need {}.{} or later and may not start. Install the current one from Microsoft.",
-                r.major, r.minor, r.build, MINIMUM.0, MINIMUM.1
-            ),
+            message: {
+                let (need, who) = NEEDS
+                    .iter()
+                    .find(|(need, _)| (r.major, r.minor) < *need)
+                    .copied()
+                    .unwrap_or(NEEDS[NEEDS.len() - 1]);
+                format!(
+                    "The Microsoft Visual C++ Redistributable on this PC is version {}.{}.{}; {who} \
+                     {}.{} or later and may not start. Install the current one from Microsoft.",
+                    r.major, r.minor, r.build, need.0, need.1
+                )
+            },
             url: VC_REDIST_URL.to_string(),
             action: ACTION.to_string(),
         }),
@@ -76,10 +99,20 @@ mod tests {
 
     #[test]
     fn a_current_runtime_is_fine_an_older_one_warns_and_none_blocks() {
-        assert_eq!(judge(v(14, 44), false), None);
-        assert_eq!(judge(v(14, 30), false), None, "the minimum itself is enough");
-        let old = judge(v(14, 29), true).expect("older than the minimum");
+        assert_eq!(judge(v(14, 52), false), None);
+        assert_eq!(judge(v(14, 51), false), None, "the minimum itself is enough");
+        let old = judge(v(14, 29), true).expect("older than every need");
         assert!(!old.blocking && old.message.contains("14.29.1") && old.message.contains("14.30"), "{old:?}");
+        assert!(old.message.contains("PHP 8.4 and newer"), "the oldest need it misses: {old:?}");
+        // The runtime `aka.ms/vs/17` installs: everything runs but PHP 8.6, and the warning says
+        // exactly that — measured on the Dell, where 8.6 refused 14.44 by name.
+        for have in [(14, 30), (14, 44), (14, 50)] {
+            let mid = judge(v(have.0, have.1), true).expect("older than PHP 8.6's runtime");
+            assert!(!mid.blocking && mid.message.contains("PHP 8.6 needs 14.51"), "{mid:?}");
+            assert!(!mid.message.contains("8.4"), "8.4 and 8.5 run on it: {mid:?}");
+            assert_eq!(mid.url, VC_REDIST_URL);
+        }
+        assert!(VC_REDIST_URL.contains("/vs/18/"), "vs/17's newest runtime is 14.44, which PHP 8.6 refuses");
         assert_eq!(judge(None, true), None, "DLLs without the entry: not a reason to block");
         let missing = judge(None, false).expect("nothing at all");
         assert!(missing.blocking && missing.message.contains("no database or PHP can start"), "{missing:?}");

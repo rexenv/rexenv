@@ -684,7 +684,11 @@ Live-proven end to end by `site_stop_start_check`.
   and Linux). `start_stack`'s first step, so the refusal names the runtime and Microsoft's link
   before any download or spawn, rather than MySQL's exit code half-way through. The same verdict
   is the Services screen's banner (re-asked every 30 s — the fix happens outside rexenv) and
-  `rex doctor`'s Runtime line. An OLDER runtime is a warning, never a block.
+  `rex doctor`'s Runtime line. An OLDER runtime is a warning, never a block — and the
+  warning names the oldest need it misses (`vc_runtime_rules::NEEDS`): below 14.30, PHP 8.4
+  and newer; from 14.30 up to 14.51, PHP 8.6 alone, which is linked with 14.51 and refuses
+  an older runtime by name. The link is Microsoft's `vs/18` since 8.6 — `vs/17`'s newest
+  runtime is 14.44.
 - **Stop all is refused while a site is being provisioned** (`stack_guard::stop_refusal`, ledger
   #795, 8 Oct 2026). Every Stop all — footer, tray, `rex stop`, `rex restart`, the MCP stack tool —
   goes through `stop_services`, which asks `ProvisionJobs::running_domains` first and stops nothing
@@ -2935,6 +2939,18 @@ IPC surface — which is how a reader ends up designing against a system with on
   decides nothing. For WordPress the note names WP's own outdated-PHP notice in
   advance, because the same sentence met first from us is information and met first
   from WordPress is a bug report. A new minor without a date fails the build.
+- **An offered PHP that lacks extensions the minor before it has says which, where it is
+  chosen.** PHP 8.6 was released before swoole, apcu and redis had a release that compiles
+  on it, and the owner ruled (30 Nov 2026) to offer 8.6 anyway — WordPress runs — rather
+  than hold the minor. `core::php::extension_gap` answers per platform from that platform's
+  own table (the php-fpm builds: `binaries::php_fpm_extension_gaps`, mirroring the list
+  rexenv/runtimes gates the build on; a php-cgi group: its `per_version` `DroppedFrom`
+  rows — on Windows that is imap alone) and builds the sentence, which names the minor to
+  stay on. It rides `PhpVersionView.extension_gap` into the same three places as the EOL
+  note, plus a tag in each PHP `<select>` option, so the loss is visible BEFORE a site is
+  moved: the alternative is a fatal `Class "Redis" not found` on a site that worked a
+  minute earlier. A row leaves the table in the change that pins a build with the
+  extension back.
 - Provision (`core/sites.rs`): docroot + cert + DB + config gen + WP core install via
   WP-CLI. WP-CLI always runs PHP with `-d memory_limit=512M` (core extraction OOMs at
   PHP's 128M; the pools run rexenv's own defaults — 1G / 5G uploads / 8G post / 5000

@@ -4,7 +4,7 @@ import { toastBackendError } from "@/lib/toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, RefreshCw, X as XIcon } from "lucide-react";
 import { cn, TECH_INPUT } from "@/lib/utils";
-import { eolNote, eolTag } from "@/lib/php";
+import { eolNote, eolTag, gapTag } from "@/lib/php";
 import { Button } from "@/components/ui/button";
 import { StartStopToggle } from "@/components/common/StartStopToggle";
 import { dbEngineRefusals, defaultTld, inspectLinkedFolder, listBlueprints, listPhpVersions, listSites, liveSyncCreateFromLive, liveSyncPreview, offeredDbEngines, offeredWebServers, pickFolder, repoProbe, siteProvisionCancel, siteProvisionJob, wpMultisiteConvert } from "@/lib/ipc";
@@ -1024,6 +1024,9 @@ function Step2(p: {
   const eolChoice = p.installed.find((v) => v.minor === p.phpVersion && v.eolSince) as
     | (import("@/types").PhpVersion & { eolSince: string })
     | undefined;
+  // What the chosen minor's build lacks, as core's own sentence (PHP 8.6 without
+  // swoole, apcu, redis): said here, before the site exists, not by a fatal later.
+  const gapChoice = p.installed.find((v) => v.minor === p.phpVersion)?.extensionGap ?? null;
   return (
     <div className="flex flex-col gap-3">
       {/* Blueprints are a WORDPRESS preset (plugins, themes, multisite mode,
@@ -1167,6 +1170,7 @@ function Step2(p: {
               <option key={v.minor} value={v.minor}>
                 {v.minor}
                 {eolTag(v.eolSince)}
+                {gapTag(v.extensionGap)}
               </option>
             ))}
           </select>
@@ -1273,6 +1277,12 @@ function Step2(p: {
       {eolChoice && (
         <div className="-mt-1 rounded-md border border-status-warning-border bg-status-warning-bg px-2.5 py-1.5 text-[0.6875rem] leading-[1.5] text-status-warning-bright">
           {eolNote(eolChoice.minor, eolChoice.eolSince, { wordpress: p.isWordpress })}
+        </div>
+      )}
+
+      {gapChoice && (
+        <div className="-mt-1 rounded-md border border-status-warning-border bg-status-warning-bg px-2.5 py-1.5 text-[0.6875rem] leading-[1.5] text-status-warning-bright">
+          {gapChoice.note}
         </div>
       )}
 

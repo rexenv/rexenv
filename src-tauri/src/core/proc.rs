@@ -158,7 +158,7 @@ mod tests {
         use crate::platform::words::{LINUX, MACOS, WINDOWS};
         let missing = exit_text_with(&WINDOWS, Some(-1073741515));
         assert!(missing.starts_with("-1073741515 = 0xC0000135: "), "{missing}");
-        assert!(missing.contains("Visual C++ Redistributable") && missing.contains("https://aka.ms/vs/17/release/vc_redist.x64.exe"), "{missing}");
+        assert!(missing.contains("Visual C++ Redistributable") && missing.contains("https://aka.ms/vs/18/release/vc_redist.x64.exe"), "{missing}");
         let old = exit_text_with(&WINDOWS, Some(0xC000_0139_u32 as i32));
         assert!(old.contains("0xC0000139") && old.contains("older"), "{old}");
         assert_eq!(exit_text_with(&WINDOWS, Some(1)), "1");

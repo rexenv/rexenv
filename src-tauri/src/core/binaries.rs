@@ -39,7 +39,7 @@ const PHP_VERSION: &str = "8.3.37";
 /// machine get the driver too. The digests differ from upstream's for the same
 /// version string, which is exactly what `cache_matches_pin` exists to notice.
 const PHP_VERSIONS: &[&str] =
-    &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13"];
+    &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13", "8.6.0"];
 /// PHP minor used for the **debug build** (Xdebug compiled in) that backs the §8.2
 /// per-site Xdebug debug pool. The stock static-php "bulk" builds ship NO Xdebug
 /// and a static PHP can't `dlopen` an external `xdebug.so` (§8.1), so this is a
@@ -810,6 +810,13 @@ const PHP_8_5_13_CLI_MAC_ARM64_SHA256: &str = "f7e0ce6e93d3ffd7f31b1100729e5eccc
 const PHP_8_5_13_CLI_MAC_AMD64_SHA256: &str = "89912bff18b590f80c4b19b269a7bde7d9f484194e5f358337741b9db3acd22e";
 const PHP_8_5_13_FPM_MAC_ARM64_SHA256: &str = "633db7efa162ce5354c606efa7d7eb70e6f8ca8da7c1b57cc383f267e316e9f6";
 const PHP_8_5_13_FPM_MAC_AMD64_SHA256: &str = "7bd90c61aa012c302722ba2c0195563068b8496ca2554a654ecdd36c622f1d52";
+// 8.6.0 — `php-8x-13` (1 Dec 2026), the first 8.6: built WITHOUT swoole, apcu and redis
+// (`php_fpm_extension_gaps`), every other gate of the rows above; no upstream 8.6 exists to
+// hold function and flag parity against. Hashed from full downloads, equal to its SHA256SUMS.
+const PHP_8_6_0_CLI_MAC_ARM64_SHA256: &str = "be2e0408ac5308f23a773c4045cb5a3074cf26c2f43813573b1b9bc2659d422b";
+const PHP_8_6_0_CLI_MAC_AMD64_SHA256: &str = "82c8f19b7357e24c68a8d65bee8adfafd478630b04d2306414457ffe92b18891";
+const PHP_8_6_0_FPM_MAC_ARM64_SHA256: &str = "27eb980a7e3310240af5aea43392aa577d0d3dd0da4451e9c5783b1609c468ba";
+const PHP_8_6_0_FPM_MAC_AMD64_SHA256: &str = "598865fac9b750a4ccb46b541437e381ca5ea3903a2a083fd632fdb45596e9dc";
 
 // nginx — OURS since 30 Aug 2026 (`rexenv/runtimes`, release `nginx-1.30.4-2`,
 // immutable), and the reason is the macOS FLOOR, not the version.
@@ -1306,7 +1313,7 @@ const XDEBUG_PHP84_VENTURA_BOTTLE_AMD64_SHA256: &str = "e6a028aa2b5feaaad579ea5c
 /// Every Standard PHP. 8.0.30 was left out while it was static-php.dev's build
 /// (`minos 14.0` on arm64); ours (`php-8x-11`) is `minos 12.0` on both arches,
 /// read off the artifacts 24 Oct 2026, so a 13 host is offered it again.
-const LEGACY13_PHP_VERSIONS: &[&str] = &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13"];
+const LEGACY13_PHP_VERSIONS: &[&str] = &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13", "8.6.0"];
 
 /// One PHP minor's Xdebug row: the version pinned FOR THAT MINOR, the tap
 /// formula, and the two arch digests. Kept as one struct so the four facts can
@@ -1362,6 +1369,10 @@ enum XdebugStatus {
     /// facts, and the advice differs — there is nothing to wait for here, and
     /// no newer PHP to switch to (W10, ledger #642).
     NotOnThisOs,
+    /// Xdebug itself has no stable release for this PHP minor — an upstream fact with a
+    /// date, chosen for the minor on purpose, which is what separates it from
+    /// [`Self::NotPinned`] (a gap nobody decided). PHP 8.6 shipped before Xdebug 3.6.
+    NoStableRelease { checked: &'static str },
 }
 
 /// The Xdebug status for a PHP minor on a NAMED os: a pinned row, or the REASON
@@ -1402,6 +1413,9 @@ fn xdebug_absence(minor: &str) -> XdebugStatus {
         },
         // 8.0 was here while static-php.dev's 8.0.30 (Nov 2024) was pinned. Ours
         // (`php-8x-11`) exports `_OnUpdateBool` and the rest, and has a bottle row.
+        // Xdebug 3.5.x stops at PHP 8.5; 3.6.0, the first with 8.6 support, is not released
+        // (`docs/PLAN-php-86.md` B7).
+        "8.6" => XdebugStatus::NoStableRelease { checked: "30 Nov 2026" },
         _ => XdebugStatus::NotPinned,
     }
 }
@@ -1501,6 +1515,11 @@ pub(crate) fn xdebug_unavailable_reason_on(minor: &str, os: &str) -> Option<Stri
             "Xdebug isn't available for PHP {minor} yet — rexenv has no Xdebug build \
              pinned for this version. Nothing is wrong with your site; the toggle will \
              work once one ships."
+        )),
+        XdebugStatus::NoStableRelease { checked } => Some(format!(
+            "Xdebug isn't available for PHP {minor} yet — Xdebug has no stable release that \
+             supports it (checked {checked}). Nothing is wrong with your site; to debug it \
+             now, switch the site to an older PHP version."
         )),
         // No way out is offered on purpose: unlike the two above, this is not about the
         // site's PHP at all, so "switch to a newer PHP" would send the user to change
@@ -1646,6 +1665,11 @@ fn php_windows_sha256(version: &str) -> Option<&'static str> {
         "8.3.37" => Some("38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6"),
         "8.4.28" => Some("c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed"),
         "8.5.13" => Some("4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97"),
+        // 8.6.0 (`vs18`): hashed on the Dell from its own download, 30 Nov 2026, equal to
+        // php.net's `sha256sum.txt`. Linked with
+        // the VC++ runtime 14.51 and refuses an older one by name
+        // (`platform/windows/vc_runtime_rules.rs`).
+        "8.6.0" => Some("d4783fffe1f4ab072600daff1622a7a2df936957a787a338c59e3dbd4d846d98"),
         _ => None,
     }
 }
@@ -1713,14 +1737,23 @@ fn php_windows_url(version: &str) -> String {
 }
 
 /// The MSVC toolset a php.net Windows file name carries: `vc15` for 7.4, `vs16`
-/// for 8.0–8.3, `vs17` from 8.4 on.
+/// for 8.0–8.3, `vs17` for 8.4 and 8.5, `vs18` for 8.6.
+///
+/// An unknown minor falls to the NEWEST toolset, and that default was wrong once: 8.6
+/// took `vs17` from the old `else` and the URL it made is a 404 on php.net (30 Nov
+/// 2026). A new minor still needs its row read off php.net's file name — the default
+/// only decides which wrong URL an unpinned version gets, and no unpinned version
+/// reaches a download (`php_windows_sha256` is `None` for it).
 fn php_windows_toolset(version: &str) -> &'static str {
+    let is = |minors: &[&str]| minors.iter().any(|p| version.starts_with(p));
     if version.starts_with("7.") {
         "vc15"
-    } else if ["8.0.", "8.1.", "8.2.", "8.3."].iter().any(|p| version.starts_with(p)) {
+    } else if is(&["8.0.", "8.1.", "8.2.", "8.3."]) {
         "vs16"
-    } else {
+    } else if is(&["8.4.", "8.5."]) {
         "vs17"
+    } else {
+        "vs18"
     }
 }
 
@@ -1883,12 +1916,14 @@ fn php_linux_sha256(kind: &str, version: &str, arch: Arch) -> Option<&'static st
         ("cli", "8.3.37") => ("9f37142da3efda6dc19dd7b8deccd8c3f53f3bc6c6bcc8b2cc23e6d4c8d789bb", "95c5a47db732ffa2aadf94b04c81d6527bcb71b2142e4bcbd22f8d817bf30eb5"),
         ("cli", "8.4.28") => ("01bc3e04856b88031500f30dbb2b1fc92bd52c3a2c234db6c8c788ff7f26b0d2", "d3039d496824e547ea25a6968be795e6a57a7008b7ec5fbc39bb4abd2cfb5cbb"),
         ("cli", "8.5.13") => ("f947124cd763ba64b2d42e08297c9a2b32e9aec68dd5a762657a1dbb7557268a", "bb3e10097ea652f28f605be58388bd156d072f6fa6d689f954b5ef5a21c3f082"),
+        ("cli", "8.6.0") => ("fd429e74af9430166235dd0076a8f88a4afca6c7aa51dc272bcc4e114485cdcd", "2ad5fa36ee03ad9c67468106dbdc899a57b0cd3e2bc99b2fc8e9b634beeb7c74"),
         ("fpm", "8.0.30") => ("d851ac4219c6b20ad104c7a82fc6615467465e5da7e8778e84095169a393f934", "a88091186f64f9d7bdf434002f74110b2ac6625e3b2483eb64c32b23abbb0df6"),
         ("fpm", "8.1.34") => ("d153a48f5d0f5f82f052de7aa18e53f4317c860386a435da73961229fbc42451", "0a44607a89265188041392ccff0fd43b28b62863254ac551c8ed75e98415c007"),
         ("fpm", "8.2.36") => ("b5bc5528f64ba5b43f720ff5a2a50e4aa96c66e19e07d49b8c7098fe79cdab13", "6bfe822ddf904b2f7480af590c97b3218d5f79ab6ba308354984f8ab197ef78c"),
         ("fpm", "8.3.37") => ("ba3943a47d271bbe1d888fe5eaea82e7d0a820085c438548e152ee5f6485da5e", "1cbafa33537d66497a362a7c9f1ae65253f0abc5f89f46babc9f46e257bc8632"),
         ("fpm", "8.4.28") => ("ae8a5a8f09e29d075822199656aef38ac7ed4a5c6330c6d57956658100b7ccf6", "f9c64239ec702b2775c7aa94f7657d9a12049fb08f99ee80628866b655bf7715"),
         ("fpm", "8.5.13") => ("2de0210621967e8492b1e865d87780d309e4707e425a6dcb859c7368091fdcf6", "3bfa44aadaa1c39852142a4eea667e11f3551e00a6f4412b39621017d7cfc798"),
+        ("fpm", "8.6.0") => ("54633ca5a742f7782f3ad0bb2c2ff5ce70c05043778d762ebcaf65b2d47960e8", "fc2d92ce1326d92c99267fe08a84c589298f90ddf7dd33d549347c0983b2d736"),
         _ => return None,
     };
     Some(match arch {
@@ -2056,8 +2091,32 @@ fn php_self_hosted_tag(version: &str) -> Option<&'static str> {
         "8.3.37" => Some("php-8x-12"),
         "8.4.28" => Some("php-8x-12"),
         "8.5.13" => Some("php-8x-12"),
+        //
+        // -13 (1 Dec 2026) is PHP 8.6.0 alone, the first 8.6 — released 19 Nov 2026, before
+        // static-php-cli or three of the extensions had caught up. Built on the pinned spc
+        // 2.8.5 with a configure wrapper, spc v3's removed-macro block and two libraries
+        // named by hand (runtimes `build-php.sh`), WITHOUT swoole, apcu and redis: none has
+        // a release that compiles on 8.6 (`php_fpm_extension_gaps`, owner ruling 30 Nov
+        // 2026). It has `pdo_pgsql`, proven by the same live connection.
+        "8.6.0" => Some("php-8x-13"),
 
         _ => None,
+    }
+}
+
+/// The extensions rexenv's php-fpm build of `minor` (macOS, Linux) does NOT carry although
+/// the minor before it does — in the order a user would miss them.
+///
+/// **8.6: swoole, apcu, redis.** None has a release that compiles on PHP 8.6 (1 Dec 2026):
+/// every swoole release and its master refuse >= 8.6 with an `#error`; apcu 5.1.28 and redis
+/// 6.3.0 fail on API changes, fixed upstream and not released. The owner ruled (30 Nov 2026)
+/// to offer 8.6 without them and say so, rather than hold the minor. This mirrors
+/// rexenv/runtimes' `docs/bulk-modules-8.6.txt`, the list that build is gated on; a row leaves
+/// here in the change that pins a build carrying the extension again.
+pub fn php_fpm_extension_gaps(minor: &str) -> &'static [&'static str] {
+    match minor {
+        "8.6" => &["swoole", "apcu", "redis"],
+        _ => &[],
     }
 }
 
@@ -2474,10 +2533,17 @@ const PHP_7_4_33_LICENSES_LINUX_AARCH64_SHA256: &str = "e11ee04e5ccf2c4c3f73c19f
 /// versions in one release again (`-1` held 8.1-8.5, `-2` 8.0.30 alone).
 pub(crate) const PHP_8X_LINUX_TAG: &str = "php-8x-linux-3";
 
+/// 8.6.0's Linux release (1 Dec 2026): the first 8.6, one version alone, so the next number
+/// of the series — the same build as macOS `php-8x-13`, without swoole, apcu and redis.
+const PHP_8_6_0_LINUX_TAG: &str = "php-8x-linux-4";
+
 /// Which Linux release holds `version`'s artifacts. Asked per version, because a rebuild is
 /// a new tag and one version rebuilt alone sits on its own release (8.0.30 did, on `-2`).
-fn php_linux_tag(_version: &str) -> &'static str {
-    PHP_8X_LINUX_TAG
+fn php_linux_tag(version: &str) -> &'static str {
+    match version {
+        "8.6.0" => PHP_8_6_0_LINUX_TAG,
+        _ => PHP_8X_LINUX_TAG,
+    }
 }
 
 /// `licenses-php-<version>-linux-<arch>.tar.gz` of [`php_linux_tag`]: `(aarch64, x86_64)`.
@@ -2490,6 +2556,7 @@ fn php_linux_licenses_sha256(version: &str) -> Option<(&'static str, &'static st
         "8.3.37" => Some(("7d3e02005b30e583bc69a0429ec1ea0dd08157642f56cfcdf3f14e9e7d987945", "b1734dcfcc264d3277dd665962c48998c4578a569bcb28eef078fb64f71603fc")),
         "8.4.28" => Some(("0683543a6ba62a4669d76cf416ecde9fa621ef9180e54a974288dc13e6b2d5a7", "ff97fb7dbf76fa96b85f5d84ee5f340abdc88f8e6e83d8af3e571d0efca1ca95")),
         "8.5.13" => Some(("578bcbff205aed5a5e5fb40fe704eeef638eb72f4c52141c1b247908a656dd4a", "ca17f7f6c0a83ad39ac4002aadcd2318f8c68f738aa4daa7e7a9c9aa63c8f20f")),
+        "8.6.0" => Some(("6e35fcd0934b6b854d54a97d126eef16089338cee3ad255839c7b6155add26c5", "73b816ffaad60921820c77767c4350c48735b8532f6d91f90ebc03fd08129108")),
         _ => None,
     }
 }
@@ -2521,6 +2588,8 @@ const PHP_8_4_28_LICENSES_MAC_ARM64_SHA256: &str = "33f619ec268a8871e47936d20241
 const PHP_8_4_28_LICENSES_MAC_AMD64_SHA256: &str = "8949cef8e10ffa93f3fd2f01c0ab6f94225317836cc9f047d7bf7d80921fe6e1";
 const PHP_8_5_13_LICENSES_MAC_ARM64_SHA256: &str = "32ca6658fde12d870d5ff89c81f975c4f6d0fc59a95199fbeef0f75254346eb3";
 const PHP_8_5_13_LICENSES_MAC_AMD64_SHA256: &str = "6e2e8151dee70671d5b274f9f8bf3e51a4ec074809b1647702dc9b15135a051f";
+const PHP_8_6_0_LICENSES_MAC_ARM64_SHA256: &str = "e6db18697af90b9b96e3819acf16f398df522394556055862db99bd5d06edd8d";
+const PHP_8_6_0_LICENSES_MAC_AMD64_SHA256: &str = "9e878d6aba085c721fc56aed7a0021e34ae99d1a92d85984a478c08433103401";
 
 /// Directory inside a published cache dir holding the artifact's licence texts.
 /// Matches the tarball's own top-level dir, so extraction is `strip = 0`.
@@ -2702,6 +2771,11 @@ fn licenses_spec(url: &str, name: &str, version: &str, arch: Arch) -> Result<Opt
             PHP_8_5_13_LICENSES_MAC_AMD64_SHA256,
             format!("licenses-php-8.5.13-{}.tar.gz", php_arch(arch)),
         ),
+        ("php", "8.6.0") | ("php-fpm", "8.6.0") => (
+            PHP_8_6_0_LICENSES_MAC_ARM64_SHA256,
+            PHP_8_6_0_LICENSES_MAC_AMD64_SHA256,
+            format!("licenses-php-8.6.0-{}.tar.gz", php_arch(arch)),
+        ),
         // One release, four targets: the file name carries os AND arch, and the os is read
         // from the artifact's own URL (the sweep resolves every OS from one host).
         ("openlitespeed", "1.9.3") => {
@@ -2879,6 +2953,8 @@ fn php_sha256(kind: &str, version: &str, arch: Arch) -> Option<&'static str> {
         ("fpm", "8.4.28") => (PHP_8_4_28_FPM_MAC_ARM64_SHA256, PHP_8_4_28_FPM_MAC_AMD64_SHA256),
         ("cli", "8.5.13") => (PHP_8_5_13_CLI_MAC_ARM64_SHA256, PHP_8_5_13_CLI_MAC_AMD64_SHA256),
         ("fpm", "8.5.13") => (PHP_8_5_13_FPM_MAC_ARM64_SHA256, PHP_8_5_13_FPM_MAC_AMD64_SHA256),
+        ("cli", "8.6.0") => (PHP_8_6_0_CLI_MAC_ARM64_SHA256, PHP_8_6_0_CLI_MAC_AMD64_SHA256),
+        ("fpm", "8.6.0") => (PHP_8_6_0_FPM_MAC_ARM64_SHA256, PHP_8_6_0_FPM_MAC_AMD64_SHA256),
         _ => return None,
     };
     let v = match arch {
@@ -6446,6 +6522,7 @@ mod tests {
         // The table's own verdicts, asked of macOS explicitly — so this half reads the same
         // on any host that runs it.
         let mut not_here = 0;
+        let mut no_release = 0;
         for v in PHP_VERSIONS {
             let minor = v.rsplit_once('.').map(|(m, _)| m).unwrap_or(v);
             match xdebug_status_on(minor, "macos") {
@@ -6476,8 +6553,14 @@ mod tests {
                 // (D4/W10, #642). Counted, not panicked: on a host where Xdebug does not
                 // ship this is the right answer for every offered minor.
                 XdebugStatus::NotOnThisOs => not_here += 1,
+                // A chosen verdict too, and it must say when upstream was read.
+                XdebugStatus::NoStableRelease { checked } => {
+                    no_release += 1;
+                    assert!(checked.contains("20"), "{minor}: NoStableRelease with no date");
+                }
             }
         }
+        assert_eq!(no_release, 1, "expected exactly 8.6 to wait for an Xdebug release");
         // Landmarks. A table gutted to one arm would satisfy every assertion above by
         // having nothing to iterate.
         //
@@ -6498,6 +6581,7 @@ mod tests {
             match (xdebug_status_on(minor, "macos"), xdebug_status_on(minor, "windows")) {
                 (XdebugStatus::Available(_), XdebugStatus::NotOnThisOs) => windows_not_here += 1,
                 (XdebugStatus::CannotLoadExtensions { .. }, XdebugStatus::CannotLoadExtensions { .. }) => {}
+                (XdebugStatus::NoStableRelease { .. }, XdebugStatus::NoStableRelease { .. }) => {}
                 (mac, win) => panic!("{minor}: macOS {mac:?} but Windows {win:?}"),
             }
         }
@@ -6852,7 +6936,12 @@ mod tests {
                 (it.next().unwrap(), it.next().unwrap())
             };
             let windows = addons("php", v, "windows");
-            if (major, m) >= (8, 4) {
+            if (major, m) >= (8, 6) {
+                // PECL has no imap build for 8.6's ABI (`vs18`): nothing to add, and the
+                // Windows group says so instead (`ExtChange::DroppedFrom("8.6")` →
+                // `php::extension_gap`). A row here the day PECL publishes one.
+                assert!(windows.is_empty(), "PHP {v}: an imap addon appeared — drop the gap with it");
+            } else if (major, m) >= (8, 4) {
                 let imap = windows.iter().find(|a| a.member == "php_imap.dll").unwrap_or_else(|| panic!("PHP {v}: no imap addon"));
                 assert_eq!(imap.dest, "ext/php_imap.dll");
                 assert!(imap.url.starts_with("https://downloads.php.net/~windows/pecl/releases/imap/"), "{}", imap.url);
@@ -7603,7 +7692,7 @@ mod tests {
         assert!(!is_outdated_php_cache(".staging-php-8.3.31-123-0", &keep));
         assert!(!is_outdated_php_cache("php-8.3", &keep));
         assert!(!is_outdated_php_cache("php-8.3.31.1", &keep));
-        assert!(!is_outdated_php_cache("php-8.6.1", &keep)); // unpinned minor (newer app)
+        assert!(!is_outdated_php_cache("php-9.9.1", &keep)); // unpinned minor (newer app)
         // …and an unpinned minor OLDER than the set. This was `php-7.4.33`, and
         // that literal would keep this assert GREEN the day 7.4 gains a pin —
         // for the opposite reason (7.4.33 becomes the pinned patch, so "not

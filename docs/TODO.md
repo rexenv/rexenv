@@ -180,13 +180,24 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   0.9.8 Windows install is still refused 7.4, 8.0 and 8.1 on a fresh download. **FrankenPHP is NOT moved:**
   1.13.6 embeds 8.5.13, but its Intel Mac build fails in the build tool's curl against OpenSSL 4.1 (runtimes
   PR #65, draft), so FrankenPHP sites stay on 1.13.3 / PHP 8.5.12. `docs/PLAN-php-86.md` §3 (Track A).
-- [ ] **PHP 8.6 (released 19 Nov 2026) is not offered — open for the runtimes publishes (B2) and the app change (B3).**
-  Measured 30 Nov–1 Dec 2026 (`docs/PLAN-php-86.md` §5): it builds on macOS arm64 with the pinned static-php-cli
-  2.8.5 WITHOUT swoole, apcu and redis — none has a release that compiles on 8.6 — and with imagick (run by hand);
-  every build gate green on the dev Mac, and WordPress 7.1.5 installs and serves on it. Owner ruling 30 Nov 2026
-  (O2): ship it with those gaps and a warning naming them. runtimes PR #66; gates-only CI for macOS x86_64 and
-  Linux started 1 Dec. Still owed: the publishes, Windows (`vs18` URL, VC++ runtime ≥ 14.51 from `aka.ms/vs/18`,
-  no PECL imap), the warning in the UI, Xdebug (no stable release for 8.6). Track B, B2–B7.
+- [ ] **PHP 8.6 — pinned on all three OSes (1 Dec 2026); open for the signed manifests (B4) and the per-OS runs
+  (B5).** macOS `php-8x-13`, Linux `php-8x-linux-4`, php.net's `vs18` zip on Windows, port 9786. It is offered
+  WITHOUT swoole, apcu and redis (macOS, Linux) and without imap (Windows), and says so wherever it is chosen
+  (ledger #981); Windows warns when the VC++ runtime is older than the 14.51 it needs (#982); no Xdebug. Measured
+  outside the app: the build's gates, WordPress 7.1.5 installing and serving on the macOS arm64 binary, the
+  Windows zip on the Dell. **Not run:** a site on 8.6 through the app on any OS — `docs/SMOKE-TEST.md`'s three
+  "PHP 8.6" rows. `docs/PLAN-php-86.md` §4.
+- [ ] **PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release
+  for 8.6.** Re-check: apcu 5.1.29, redis 6.4.0 stable, a swoole release without the `>= 8.6` `#error`, a PECL
+  imap build for `vs18`. Each comes back in runtimes' `docs/bulk-modules-8.6.txt` (a rebuild, new tag) and
+  leaves `binaries::php_fpm_extension_gaps` / the Windows group's `DroppedFrom("8.6")` in the change that pins it.
+- [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
+  30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
+- [ ] **FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release.** Its Intel
+  Mac build fails in the build tool: the static-php-cli v3 nightly builds OpenSSL 4.1.0 and its curl 8.23.0
+  still references the removed ENGINE API (runtimes run 46571577222, PR #65 draft; the Windows mirror's gates
+  are green). One FrankenPHP version serves all four targets, so none moves until the Intel build exists —
+  reproduce locally before another dispatch.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
   a published `manifest.json` naming a PHP patch newer than the pin — no run has met one yet (0.9.6's §M, 6 Nov 2026,

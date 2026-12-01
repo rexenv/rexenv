@@ -95,7 +95,7 @@ mod windows {
         let said = proc::exit_text(Some(-1073741515));
         check.is(
             "the exit is named: the Visual C++ runtime and Microsoft's link",
-            said.contains("Visual C++ Redistributable") && said.contains("https://aka.ms/vs/17/release/vc_redist.x64.exe"),
+            said.contains("Visual C++ Redistributable") && said.contains("https://aka.ms/vs/18/release/vc_redist.x64.exe"),
             &said,
         );
 

@@ -305,7 +305,10 @@ back it up first, with its `-wal` and `-shm`.
   proceed because VCRUNTIME140.dll was not found" and the child waits behind it, unstarted, while
   its parent waits on the child — a user's provisioning hung there (8 Oct 2026). php.net's PHP and
   Oracle's MySQL need the Visual C++ runtime, which a fresh Windows may lack; every test machine
-  already had it. `main.rs` sets `SEM_FAILCRITICALERRORS` before boot (inherited, so the child
+  already had it. **PHP 8.6 needs a NEWER one than everything before it** (14.51; `vs/17`'s
+  redistributable stops at 14.44 and PHP 8.6 exits 1 naming the two versions — the Dell,
+  30 Nov 2026), so the link everywhere is `aka.ms/vs/18` and an older registered runtime
+  is a warning that says which PHP it stops (`vc_runtime_rules::NEEDS`). `main.rs` sets `SEM_FAILCRITICALERRORS` before boot (inherited, so the child
   exits `0xC0000135` at once), and `core::proc::exit_text` turns the code into the fix
   (`PlatformWords::loader_failures`). Over SSH no dialog can appear at all — prove a dialog claim
   in the desktop session (a `schtasks /IT` task). And it is asked BEFORE any start
