@@ -12,51 +12,51 @@ App version **0.9.9** (`src-tauri/tauri.conf.json`). Open rows in `docs/TODO.md`
 - `TODO.md:228` Did 0.9.8 on Windows offer the 19 Nov PHP patches from the signed manifest? Not established
 - `TODO.md:234` New Site's closed PHP select cuts 8.6's tag: it reads `8.6 — no swoo`
 - `TODO.md:237` No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable
-- `TODO.md:239` FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release
-- `TODO.md:244` One update channel — open for the three SMOKE rows live per OS
-- `TODO.md:254` Windows Defender flags the PUBLISHED 0.8.11 `setup.exe` as `Trojan:Win32/Bearfoos.B!ml`
-- `TODO.md:271` macOS 13 floor — open: the macOS 14 VM run
-- `TODO.md:277` Start all probes the edge's port ONCE, right after its admin socket answers
-- `TODO.md:282` The edge daemon's log opens every start with two harmless errors
-- `TODO.md:287` A user's Mac refused `127.0.0.1:443` beside a healthy edge
-- `TODO.md:299` Windows: PHP's own curl has no CA bundle
-- `TODO.md:302` Windows: WebView2's `downloadBootstrapper` on a PC without WebView2
-- `TODO.md:305` A public tunnel for `mstest.rex` was running that this session never started
-- `TODO.md:338` Private-window flags for Arc, ChatGPT Atlas, Orion
-- `TODO.md:349` Radicle-hosted repos are unverified
-- `TODO.md:354` Why that `rex` instance went deaf was never diagnosed
-- `TODO.md:357` Windows `setup.exe /S` over a running app + agent sometimes exits 2
+- `TODO.md:239` FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release. The Intel Mac bui…
+- `TODO.md:254` One update channel — open for the three SMOKE rows live per OS
+- `TODO.md:264` Windows Defender flags the PUBLISHED 0.8.11 `setup.exe` as `Trojan:Win32/Bearfoos.B!ml`
+- `TODO.md:281` macOS 13 floor — open: the macOS 14 VM run
+- `TODO.md:287` Start all probes the edge's port ONCE, right after its admin socket answers
+- `TODO.md:292` The edge daemon's log opens every start with two harmless errors
+- `TODO.md:297` A user's Mac refused `127.0.0.1:443` beside a healthy edge
+- `TODO.md:309` Windows: PHP's own curl has no CA bundle
+- `TODO.md:312` Windows: WebView2's `downloadBootstrapper` on a PC without WebView2
+- `TODO.md:315` A public tunnel for `mstest.rex` was running that this session never started
+- `TODO.md:348` Private-window flags for Arc, ChatGPT Atlas, Orion
+- `TODO.md:359` Radicle-hosted repos are unverified
+- `TODO.md:364` Why that `rex` instance went deaf was never diagnosed
+- `TODO.md:367` Windows `setup.exe /S` over a running app + agent sometimes exits 2
 
 ### Ledger-driven proof backlog — 1
 
-- `TODO.md:380` `wp_plugins_check` failed its deactivate assertion once and has not reproduced — the product-bug flag raise…
+- `TODO.md:390` `wp_plugins_check` failed its deactivate assertion once and has not reproduced — the product-bug flag raise…
 
 ### Release gates (human, scripted — see the docs named) — 9
 
-- `TODO.md:453` The in-app update's remaining human rows (macOS)
-- `TODO.md:463` Release 5.4 — clean-Mac smoke test
-- `TODO.md:470` Tunnel probe session
-- `TODO.md:474` In-app verifies owed
-- `TODO.md:493` Windows: the Sites takeback banner names Valet/Herd and a "resolver file"
-- `TODO.md:505` The live pool swap is still L3
-- `TODO.md:509` SMOKE §M1/§M2a/§M2b — the MCP human gates, PARTLY RUN
-- `TODO.md:517` Install WordPress into an empty LINKED folder
-- `TODO.md:524` `rex` design-first set — ONE item left: raw `wp` passthrough
+- `TODO.md:463` The in-app update's remaining human rows (macOS)
+- `TODO.md:473` Release 5.4 — clean-Mac smoke test
+- `TODO.md:480` Tunnel probe session
+- `TODO.md:484` In-app verifies owed
+- `TODO.md:503` Windows: the Sites takeback banner names Valet/Herd and a "resolver file"
+- `TODO.md:515` The live pool swap is still L3
+- `TODO.md:519` SMOKE §M1/§M2a/§M2b — the MCP human gates, PARTLY RUN
+- `TODO.md:527` Install WordPress into an empty LINKED folder
+- `TODO.md:534` `rex` design-first set — ONE item left: raw `wp` passthrough
 
 ### Blocked on external work — 5
 
-- `TODO.md:531` The pinned wp-cli phar (2.12.0) is not PHP 8.5-clean
-- `TODO.md:574` Homebrew publishes NO Intel macOS bottle for `redis` or `mariadb` any more
-- `TODO.md:585` Xdebug on PHP 8.0
-- `TODO.md:590` SMAppService privileged helper
-- `TODO.md:592` Developer ID signing + notarization
+- `TODO.md:541` The pinned wp-cli phar (2.12.0) is not PHP 8.5-clean
+- `TODO.md:584` Homebrew publishes NO Intel macOS bottle for `redis` or `mariadb` any more
+- `TODO.md:595` Xdebug on PHP 8.0
+- `TODO.md:600` SMAppService privileged helper
+- `TODO.md:602` Developer ID signing + notarization
 
 ### Phase 4+ (next era) — 4
 
-- `TODO.md:597` The web UI's sign-in — one hardening item owed before Phase 1b is called done: (3) the stack is open to eve…
-- `TODO.md:610` Headless rexenv on a VPS — open: the rest of Phase 1b
-- `TODO.md:624` Headless mode on macOS and Windows — open: a fresh Windows PC's first headless setup
-- `TODO.md:631` WordPress live ↔ local sync — open: the owner's read of L13's agent pass; the GUI presses of the 16 Oct row…
+- `TODO.md:607` The web UI's sign-in — one hardening item owed before Phase 1b is called done: (3) the stack is open to eve…
+- `TODO.md:620` Headless rexenv on a VPS — open: the rest of Phase 1b
+- `TODO.md:634` Headless mode on macOS and Windows — open: a fresh Windows PC's first headless setup
+- `TODO.md:641` WordPress live ↔ local sync — open: the owner's read of L13's agent pass; the GUI presses of the 16 Oct row…
 
 ## Claim ledger (`scripts/ledger-tally.sh`)
 
