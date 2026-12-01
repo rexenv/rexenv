@@ -103,6 +103,58 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
+## A) 🔨 0.9.9 — DRAFTED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender · Publish, the six descriptors, cask and apt are the owner's
+
+**Run 46643884031, source `b9ead3f2` (tag `v0.9.9`), every lane green first time, 16 assets.**
+setup.exe `4a01e669…`, zip `c99dc8fc…`, arm64 deb `bee7b8a1…`, amd64 deb `f9517273…`, dmg `d9be16bc…`, app.tar.gz
+`d563c472…`; each passed its `.sha256`. `verify-full` on the bump: verify green (windows-check and linux-check ran), the
+sandbox tier green, wk-checks ALL PASS, first run.
+What 0.9.9 changes: php.net's 19 Nov 2026 security release on every OS (8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, and 7.4.33 /
+8.0.30 / 8.1.34 rebuilt with the backports); Windows 7.4 / 8.0 / 8.1 from our own mirror (#980); PHP 8.6.0 with its
+missing extensions named (#981) and the VC++ 14.51 rule (#982); the PostgreSQL self-build for macOS 13/14 and the
+datadir across a tier move (#979); the edge-wire fixes (#975–#978); the edge service's log in the Logs tab; Composer's
+refused-token message.
+**What an update does to running PHP, seen on all three:** at its first launch 0.9.9 fetches each running minor's new
+build and THEN restarts that pool — the old pool serves until the bytes are there. On the two VMs that took seconds;
+on the Dell, behind a ~28 KB/s uplink that day, the three groups were still on 8.2.35 / 8.3.36 / 8.4.27 minutes after
+the install with 8.2.36 downloading, every site answering meanwhile.
+**Defender ✅ on the Dell, signatures `1.463.555.0`:** "found no threats" for the setup.exe AND the zip, exit 0.
+**Windows ✅ on the Dell (through the tunnel), over the installed 0.9.8 with its stack started first:** `setup.exe /S`
+from the desktop session → the exe 0.9.9; `rex 0.9.9 (b9ead3f) · app rexenv 0.9.9 (b9ead3f)`; **every pid `rex status`
+names is the one it named before the install** (MySQL, three PHP-CGI groups, both FrankenPHP sites, Nginx, Caddy,
+Mailpit); `apw`, `fpw`, `smoke1w`, `gitw`, `w7check`, `l14w` 200. `conv71w` 503 — **not read before the install** (the
+SSH session dropped mid-script and took the "before" line with it), so this run cannot say whether 0.9.9 changed it.
+The installer's exit code was not read. **Not run there:** a site on PHP 8.6 through the app (only the 8.6 php-cgi
+group, by `windows_php_pool_check`, earlier that day), and the VC++ banner on a PC with 14.44 (the Dell has 14.52).
+**§A0 ✅ by hand on the dmg:** `rexenv` and `rex` both `x86_64 arm64`; `Dist_Archive_Command` ×5 in EACH slice of
+`rexenv`; `minos 13.0` both; `codesign --verify --deep --strict` valid; Info.plist `0.9.9`.
+**§A ✅ on the 15.8 VM, from the PUBLISHED 0.9.8 (put back over the dev build it carried), stack started first:**
+`conv71`, `gitp`, `wtp`, `l14vm`, `sm763`, `php74`, `smoke-pg`, `smoke1` 200 (`smoke-lv` 503 — "Stopped by you", before
+and after); app quit; the new app over `/Applications` (ditto to a temp, `mv`) with a synthetic quarantine (`spctl`:
+rejected) → `xattr -rd` → `rex 0.9.9 (b9ead3f) · app rexenv 0.9.9 (b9ead3f)`; MySQL, PostgreSQL, Nginx and Mailpit
+keep their pids; the 7.4, 8.3 and 8.4 pools come back on the new builds (8.3.37, 8.4.28 read off the masters'
+executables); the same eight sites 200; `rex doctor` "Edge answering as rexenv on :443". **The Gatekeeper sheet itself
+was not clicked through this time** (the quarantine was removed by `xattr`, as a user is told to). **PHP 8.6 through
+the app:** `rex php install 8.6`; `w86m.rex` (WordPress, MySQL) and `lv86m.rex` (Laravel, PostgreSQL) created by `rex
+site create --php 8.6` → both 200 over HTTPS, `x-powered-by: PHP/8.6.0`, `wp-login.php` 200, the pool on 9786; `php -m`
+has imagick and pdo_pgsql and none of swoole, apcu, redis. **By eye:** New Site's PHP select lists `8.6 — no swoole,
+apcu, redis`, and choosing it puts the full sentence in an amber box under the row. The CLOSED select cuts the tag to
+`8.6 — no swoo` at that width (TODO row).
+**Linux ✅ on the 22.04 arm64 VM (192.168.64.7), over 0.9.8 (the 0.9.8 binaries put back over the dev build), stack
+running:** `dpkg -i` → 0.9.9, **21/21 service pids KEPT**; the 0.9.8 app ended by exact pid, 0.9.9 relaunched from the
+GNOME shell → `rex 0.9.9 (b9ead3f) · app rexenv 0.9.9 (b9ead3f)`, 18/21 — the three that changed are the 7.4 pool,
+restarted on the rebuilt 7.4.33 (`built: Nov 30 2026`); `conv71l`, `l16lx`, `gitl` 200 before and after (`wtl`,
+`feature-x.wtl` 403 and `lv`, `lm` 404 before and after — the fixture rot 0.9.8's run named). **PHP 8.6 through the
+app:** `w86.rex` (WordPress, MySQL) and `lv86.rex` (Laravel, PostgreSQL) → both 200, `x-powered-by: PHP/8.6.0`, the pool
+on 9786, the same `php -m` answer.
+**The signed PHP manifests, read by the PUBLISHED 0.9.8 before the upgrade:** `rex status` on the 15.8 VM "3 pending —
+PHP 8.3.37, PHP 8.4.28, Adminer 6.3.1", on the 22.04 VM "2 pending — PHP 8.3.37, Adminer 6.3.1"; the Dell's 0.9.8
+showed only Adminer 6.3.1 — its PHP rows were not looked into.
+**Not run on this draft:** the AppImage, the x86_64 Linux lane's artefacts, §M (the in-app update — it needs the
+published descriptors), the 24.04 server through apt, the Settings chip and the site page's Environment card by eye.
+**Left on the machines:** `w86m.rex` / `lv86m.rex` on the 15.8 VM, `w86.rex` / `lv86.rex` on the 22.04 VM; both VMs and
+the Dell now run the drafted 0.9.9.
+
 ## A) ✅ 0.9.8 — PUBLISHED 15 Nov 2026 — §A0, §A (15.8 VM), the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
 
 **Run 43713376367, source `a1312cd1` (tag `v0.9.8`), every lane green first time, 16 assets.**

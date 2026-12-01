@@ -761,6 +761,9 @@ accepts and then dies on, and that path used to persist the value anyway.
   ✓ 18 Sep 2026 (clean UTM VM, macOS 15.6.1 arm64, build 39610cc7 + self-update to 0.7.2).
 
 ## PHP 8.6 — offered with its missing extensions named (1 Dec 2026, ledger #981)
+<!-- Partly run on the drafted 0.9.9, 15.8 VM, 1 Dec 2026: 8.6 installs; New Site's select tag and the sentence
+     seen; a WordPress site and a Laravel + PostgreSQL site answer 200 as PHP/8.6.0. NOT seen: the Settings chip,
+     Site Health, the upload's thumbnails, the Environment card, the Xdebug toggle — the box stays open. -->
 - [ ] Settings → PHP versions lists **8.6** (pool port 9786) with a `no swoole, apcu, redis` chip
   whose hover is the full sentence; no EOL chip. Install it. **New Site**: the PHP select reads
   `8.6 — no swoole, apcu, redis`, and choosing it puts the sentence under the fields ("swoole, apcu
@@ -4920,6 +4923,8 @@ rexenv0 <name>` and read `Current Scopes:`.
       few seconds and the offer returns beneath it.)
 
 ### PHP 8.6 on Linux (1 Dec 2026, `php-8x-linux-4`, ledger #981)
+<!-- Partly run on the drafted 0.9.9 deb, 22.04 arm64 VM, 1 Dec 2026: installs, WordPress and Laravel + PostgreSQL
+     sites 200 as PHP/8.6.0 on 9786, `php -m` as written. NOT seen: the chip and the New Site sentence. -->
 - [ ] The main body's "PHP 8.6" row on the 22.04 VM: 8.6 installs from `php-8x-linux-4`, its chip and
   the New Site sentence name swoole, apcu and redis, a WordPress site serves `PHP/8.6.0` through
   php-fpm on 9786, and `php -m` lists `imagick` and `pdo_pgsql` and none of the three. Xdebug is

@@ -205,8 +205,11 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   Blank PHP, WordPress and Laravel on MySQL, MariaDB and PostgreSQL, created, served and deleted on 8.6.0 —
   on the dev Mac (arm64) and on the Ubuntu 22.04 VM (aarch64); WP-CLI 2.12.0 and Composer 2.10.2 run on it on
   both (`php_tools_check`); on the Dell (Windows 10) the 8.6 php-cgi group starts and answers FastCGI on 9786
-  with all 25 extensions (`windows_php_pool_check`, `POOL_MINOR=8.6`). **Not run:** a site, WP-CLI or Composer on
-  8.6 on Windows (the Dell's uplink was ~28 KB/s that day); the three UI places by eye on any OS (`docs/SMOKE-TEST.md`'s "PHP 8.6"
+  with all 25 extensions (`windows_php_pool_check`, `POOL_MINOR=8.6`). **Through the drafted 0.9.9 itself:** a WordPress site and a
+  Laravel + PostgreSQL site on 8.6 answer 200 as `PHP/8.6.0` behind the edge, nginx and the 9786 pool, on the
+  15.8 VM and the 22.04 VM; New Site's tag and sentence seen on the 15.8 VM (`docs/PUBLISH-TESTING.md`).
+  **Not run:** a site, WP-CLI or Composer on 8.6 on Windows (the Dell's uplink was ~28 KB/s that day); the
+  Settings chip and the site page's card by eye; the three UI places by eye on any OS (`docs/SMOKE-TEST.md`'s "PHP 8.6"
   rows), an x86_64 host of either OS, and a site behind nginx + the 8.6 pool on :9786 (the matrix serves
   through PHP's built-in server). `docs/PLAN-php-86.md` §4.
 - [ ] **PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release
@@ -218,6 +221,15 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `cargo test --lib` run another test took the port in between, and the reading was `Unreadable`, not
   `NoAnswer`. One red in the runs of that day, three greens alone, green on the rerun. The fix is a port nothing
   else can be handed (hold a second, non-listening socket on it), not a retry.
+- [ ] **Did 0.9.8 on Windows offer the 19 Nov PHP patches from the signed manifest? Not established.** On 1 Dec
+  2026, minutes after `manifest-windows.json` serial 15 went out (8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, each row
+  `"os":"windows"`), the Dell's published 0.9.8 — 8.2, 8.3 and 8.4 installed — said only "Adminer 6.3.1 can be
+  installed", while the 15.8 VM and the 22.04 VM named their PHP patches. Adminer 6.3.1 is new in that same
+  document, so it was read. The Dell was then upgraded to 0.9.9 and the question went with it. Re-ask on a
+  Windows 0.9.8: `rex status`, Settings → Updates, and why a row is dropped (`updates.rs`).
+- [ ] **New Site's closed PHP select cuts 8.6's tag: it reads `8.6 — no swoo`** (15.8 VM, 0.9.9, 1 Dec 2026). The
+  open list and the amber sentence under the row are whole; the closed control is as wide as "8.3" needs. Three
+  columns share that row, so the fix is the tag's length or the grid, not a wider select.
 - [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
   30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
 - [ ] **FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release.** Its Intel
