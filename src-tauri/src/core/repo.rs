@@ -2599,6 +2599,20 @@ pub fn map_composer_error(tail: &[String]) -> Error {
             last_lines(tail, 3)
         ));
     }
+    // GitHub refused the token Composer has SAVED for it. Checked before the dropped-download
+    // arm because Composer words it as a download failure too ("Failed to download … from
+    // dist: Could not authenticate against github.com"), and that arm's "Retry; it usually
+    // succeeds" is false here: every retry fails until the token is renewed or removed. Found
+    // 1 Dec 2026 on the dev Mac — an expired `github-oauth` entry failed all 24 Laravel rows of
+    // the site matrix, each one reported as a dropped connection.
+    if joined.contains("Could not authenticate against github.com") {
+        return Error::Other(format!(
+            "GitHub refused the token Composer has saved for it — it has expired or was \
+             revoked, so retrying will not help. Remove it (`composer config --global --unset \
+             github-oauth.github.com`) or save a new one, then retry.\n{}",
+            last_lines(tail, 3)
+        ));
+    }
     // A transfer that STARTED and then died. Told apart from the case above
     // because the advice is different and the old message was actively
     // misleading: a real run resolved 72 packages and downloaded 24 of 25
@@ -2812,6 +2826,25 @@ mod tests {
         "In CurlDownloader.php line 407:",
         "  curl error 56 while downloading https://downloads.w.org/release/wordpress-7.0.3-no-content.zip: ngtcp2_conn_writev_stream returned error: ERR_DRAINING",
     ];
+
+    /// The REAL tail of a `composer create-project` whose saved GitHub token had expired
+    /// (the dev Mac, 1 Dec 2026). Composer says "Failed to download" for it, which is the
+    /// dropped-connection arm's own phrase — and that arm told the user to retry.
+    const REAL_REFUSED_TOKEN_TAIL: [&str; 4] = [
+        "    Failed to download nunomaduro/collision from dist: Could not authenticate against github.com",
+        "    Source fallback is disabled. Not trying alternative sources.",
+        "In AuthHelper.php line 152:",
+        "  Could not authenticate against github.com",
+    ];
+
+    #[test]
+    fn a_refused_github_token_is_not_reported_as_a_dropped_connection() {
+        let tail: Vec<String> = REAL_REFUSED_TOKEN_TAIL.iter().map(|s| s.to_string()).collect();
+        let msg = super::map_composer_error(&tail).to_string();
+        assert!(!msg.contains("part-way") && !msg.contains("usually"), "the wrong cause and the wrong advice: {msg}");
+        assert!(msg.contains("token") && msg.contains("github-oauth.github.com"), "name the token and how to drop it: {msg}");
+        assert!(msg.contains("Could not authenticate"), "the tail survives: {msg}");
+    }
 
     #[test]
     fn a_download_that_died_mid_stream_is_not_reported_as_being_offline() {

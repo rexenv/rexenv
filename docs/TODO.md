@@ -171,26 +171,46 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
-- [ ] **PHP's 19 Nov 2026 security release — pinned on all three OSes (1 Dec 2026); open for the signed
-  manifests (A6), the per-OS runs (A7) and the release (A8).** 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs
+- [ ] **PHP's 19 Nov 2026 security release — pinned on all three OSes and offered to installed apps by the
+  three signed manifests (1 Dec 2026); open for the release (A8) and the Windows half of A7.** ✓ A6: runtimes#67,
+  then `manifest.json` serial 14, `manifest-linux.json` 14, `manifest-windows.json` 15 — each carries 8.2.36,
+  8.3.37, 8.4.28 and 8.5.13 beside what it had; the rebuilt 7.4 / 8.0 / 8.1 (same version numbers) reach an
+  install only through 0.9.9's pins. After 0.9.9: runtimes `PINS` follows `PHP_VERSIONS`. 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs
   (CVE-2026-129474 and -129496 are RCE; -129538 is php-cgi, the Windows pool's SAPI). ✓ pinned: macOS
   `php-8x-12`, Linux `php-8x-linux-3`, 7.4.33 `php-7.4.33-9`, php.net's four Windows zips, and Windows
   7.4.33 / 8.0.30 / 8.1.34 from our mirror `php-windows-legacy-4` with a licence archive each (ledger #980) —
-  every artifact hashed from our own download and equal to its release's `SHA256SUMS`. Until 0.9.9 ships, a
+  every artifact hashed from our own download and equal to its release's `SHA256SUMS`. ✓ A7 on macOS and
+  Linux (1 Dec 2026): `site_matrix_check` — every site type on every engine, created, served, deleted — on all
+  eight pinned versions on the dev Mac (arm64, 72 combinations) and on 7.4.33, 8.3.37, 8.5.13 and 8.6.0 on the
+  Ubuntu 22.04 VM (aarch64, 36). Windows: only the 8.3.37 and 8.6.0 php-cgi groups ran on the Dell
+  (`windows_php_pool_check`) — 8.2.36, 8.4.28, 8.5.13 and the three mirrored versions were not downloaded
+  there (a ~28 KB/s uplink that day); their URLs and digests are `manifest_sweep_check`'s. Until 0.9.9 ships, a
   0.9.8 Windows install is still refused 7.4, 8.0 and 8.1 on a fresh download. **FrankenPHP is NOT moved:**
   1.13.6 embeds 8.5.13, but its Intel Mac build fails in the build tool's curl against OpenSSL 4.1 (runtimes
   PR #65, draft), so FrankenPHP sites stay on 1.13.3 / PHP 8.5.12. `docs/PLAN-php-86.md` §3 (Track A).
-- [ ] **PHP 8.6 — pinned on all three OSes (1 Dec 2026); open for the signed manifests (B4) and the per-OS runs
-  (B5).** macOS `php-8x-13`, Linux `php-8x-linux-4`, php.net's `vs18` zip on Windows, port 9786. It is offered
+- [ ] **PHP 8.6 — pinned on all three OSes (1 Dec 2026); open for the release and the rest of the per-OS runs
+  (B5).** ✓ B4: runtimes' publisher knows the minor (`php-8x-13`, `php-8x-linux-4`, `vs18`; runtimes#67) — no
+  document carries an 8.6 row until php.net ships 8.6.1, because a new minor only ever arrives in a release. macOS `php-8x-13`, Linux `php-8x-linux-4`, php.net's `vs18` zip on Windows, port 9786. It is offered
   WITHOUT swoole, apcu and redis (macOS, Linux) and without imap (Windows), and says so wherever it is chosen
   (ledger #981); Windows warns when the VC++ runtime is older than the 14.51 it needs (#982); no Xdebug. Measured
   outside the app: the build's gates, WordPress 7.1.5 installing and serving on the macOS arm64 binary, the
-  Windows zip on the Dell. **Not run:** a site on 8.6 through the app on any OS — `docs/SMOKE-TEST.md`'s three
-  "PHP 8.6" rows. `docs/PLAN-php-86.md` §4.
+  Windows zip on the Dell. **Run through the app's own provisioning (1 Dec 2026, `site_matrix_check`):**
+  Blank PHP, WordPress and Laravel on MySQL, MariaDB and PostgreSQL, created, served and deleted on 8.6.0 —
+  on the dev Mac (arm64) and on the Ubuntu 22.04 VM (aarch64); WP-CLI 2.12.0 and Composer 2.10.2 run on it on
+  both (`php_tools_check`); on the Dell (Windows 10) the 8.6 php-cgi group starts and answers FastCGI on 9786
+  with all 25 extensions (`windows_php_pool_check`, `POOL_MINOR=8.6`). **Not run:** a site, WP-CLI or Composer on
+  8.6 on Windows (the Dell's uplink was ~28 KB/s that day); the three UI places by eye on any OS (`docs/SMOKE-TEST.md`'s "PHP 8.6"
+  rows), an x86_64 host of either OS, and a site behind nginx + the 8.6 pool on :9786 (the matrix serves
+  through PHP's built-in server). `docs/PLAN-php-86.md` §4.
 - [ ] **PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release
   for 8.6.** Re-check: apcu 5.1.29, redis 6.4.0 stable, a swoole release without the `>= 8.6` `#error`, a PECL
   imap build for `vs18`. Each comes back in runtimes' `docs/bulk-modules-8.6.txt` (a rebuild, new tag) and
   leaves `binaries::php_fpm_extension_gaps` / the Windows group's `DroppedFrom("8.6")` in the change that pins it.
+- [ ] **`a_refused_v4_wire_alone_is_an_edge_that_is_not_up` failed once in the bar (1 Dec 2026) and passes alone.**
+  Its fixture binds `127.0.0.1:0`, drops the listener and expects nothing to answer that port; in a parallel
+  `cargo test --lib` run another test took the port in between, and the reading was `Unreadable`, not
+  `NoAnswer`. One red in the runs of that day, three greens alone, green on the rerun. The fix is a port nothing
+  else can be handed (hold a second, non-listening socket on it), not a retry.
 - [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
   30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
 - [ ] **FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release.** Its Intel

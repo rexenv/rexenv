@@ -206,7 +206,7 @@ seed_and_list                  system  all
 server_switch_serve            service macos
 service_manager_demo           system  macos
 site_cert_gen                  system  all
-site_matrix_check              network macos
+site_matrix_check              network macos,linux
 site_provision_check           network all
 site_resources_check           stack   all
 site_restart_refusal_check     sandbox macos

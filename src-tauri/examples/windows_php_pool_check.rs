@@ -43,9 +43,11 @@ mod windows {
     use std::process::ExitCode;
     use std::time::Duration;
 
-    const MINOR: &str = "8.3";
-
     pub async fn main() -> ExitCode {
+        // `POOL_MINOR=8.6` runs the same proof on another pinned minor (8.6 is the first on the
+        // `vs18` toolset, with no imap DLL — 1 Dec 2026); 8.3 stays the default.
+        let minor_owned = std::env::var("POOL_MINOR").unwrap_or_else(|_| "8.3".to_string());
+        let minor: &str = &minor_owned;
         common::require_stack_stopped();
         rexenv_lib::core::stack_guard::allow_real_stack_control();
         let mut check = Check::new("windows_php_pool_check");
@@ -57,7 +59,7 @@ mod windows {
             check.is("this platform names the php-cgi group model", false, "Fpm");
             return check.verdict();
         };
-        let port = fpm_port(MINOR).expect("pool port");
+        let port = fpm_port(minor).expect("pool port");
         let www = root.join("www");
         std::fs::create_dir_all(&www).unwrap();
         let probe = www.join("probe.php");
@@ -74,10 +76,10 @@ mod windows {
         let mut pools = PhpFpmPools::default();
         pools.set_mail_catch(mail::catch_for(Some(std::path::Path::new("mailpit-unused")), true));
         let mut settings = std::collections::HashMap::new();
-        settings.insert(MINOR.to_string(), vec![("memory_limit".to_string(), "384M".to_string())]);
+        settings.insert(minor.to_string(), vec![("memory_limit".to_string(), "384M".to_string())]);
         pools.set_settings(settings);
-        let started = pools.ensure(&*plat, MINOR).await;
-        check.is("ensure(8.3) starts the group", started.is_ok(), &format!("{started:?}"));
+        let started = pools.ensure(&*plat, minor).await;
+        check.is(&format!("ensure({minor}) starts the group"), started.is_ok(), &format!("{started:?}"));
         if started.is_err() {
             let _ = std::fs::remove_dir_all(&root);
             return check.verdict();
@@ -87,7 +89,7 @@ mod windows {
 
         // The group's shape, from the process table.
         let marker = root.display().to_string();
-        let members = sup.owned_pids(&format!("php-cgi-{MINOR}.ini"));
+        let members = sup.owned_pids(&format!("php-cgi-{minor}.ini"));
         check.is(
             "one parent and 10 children, all carrying the ini path",
             members.len() == 11 && members.contains(&parent),
@@ -107,26 +109,26 @@ mod windows {
         check.is("a child answered, not the parent", json["pid"].as_u64().is_some_and(|p| p as u32 != parent && members.contains(&(p as u32))), &body);
         let loaded: Vec<String> = json["ext"].as_array().into_iter().flatten().chain(json["zend"].as_array().into_iter().flatten())
             .filter_map(|v| v.as_str().map(str::to_ascii_lowercase)).collect();
-        let missing: Vec<&str> = group.modules(MINOR).into_iter()
+        let missing: Vec<&str> = group.modules(minor).into_iter()
             .filter(|e| !loaded.contains(&e.to_string()))
             .chain(group.zend_extensions.iter().copied().filter(|_| !loaded.contains(&"zend opcache".to_string())))
             .collect();
-        check.is(&format!("all {} extensions the model names are loaded", group.modules(MINOR).len() + group.zend_extensions.len()), missing.is_empty(), &format!("missing {missing:?}"));
+        check.is(&format!("all {} extensions the model names are loaded", group.modules(minor).len() + group.zend_extensions.len()), missing.is_empty(), &format!("missing {missing:?}"));
         check.is("the SMTP keys point at Mailpit", json["smtp"] == "127.0.0.1" && json["smtp_port"].as_str().and_then(|s| s.parse::<u16>().ok()) == Some(mail::MAILPIT_SMTP_PORT), &body);
         check.is("the Laravel mail env reached the request", json["mail_host"] == "127.0.0.1", &body);
         check.is("the user's setting is live", json["memory_limit"] == "384M", &body);
-        check.is("no php.ini was loaded besides ours (-n -c)", json["ini"].as_str().is_some_and(|p| p.ends_with(&format!("php-cgi-{MINOR}.ini"))) && json["scanned"] == false, &body);
+        check.is("no php.ini was loaded besides ours (-n -c)", json["ini"].as_str().is_some_and(|p| p.ends_with(&format!("php-cgi-{minor}.ini"))) && json["scanned"] == false, &body);
 
         // The preflight refuses what php-cgi itself exits 0 on.
-        let php_dir = binaries::cached_path(&*plat, "php", binaries::pins().php).expect("php cached");
+        let php_dir = binaries::cached_path(&*plat, "php", rexenv_lib::core::php::patch_for_minor(minor).expect("a pinned minor")).expect("php cached");
         let bad = root.join("bad.ini");
         std::fs::write(&bad, format!("extension_dir = \"{}\"\nextension = does_not_exist\n", php_dir.join("ext").display())).unwrap();
-        let refused = php_cgi::preflight(&*plat, &group, MINOR, &php_dir, &bad).map_err(|e| e.to_string());
+        let refused = php_cgi::preflight(&*plat, &group, minor, &php_dir, &bad).map_err(|e| e.to_string());
         check.is("the preflight refuses an extension that cannot load, quoting PHP", refused.as_ref().is_err_and(|e| e.contains("Unable to load")), &format!("{refused:?}"));
 
         pools.stop_all(&*plat);
         std::thread::sleep(Duration::from_millis(1500));
-        let left = sup.owned_pids(&format!("php-cgi-{MINOR}.ini"));
+        let left = sup.owned_pids(&format!("php-cgi-{minor}.ini"));
         check.is("stop_all leaves no php-cgi of the group", left.is_empty(), &format!("{left:?}"));
         check.is("the pool port is free", ports::wait_free(&*plat, port, Proto::Tcp, 30, Duration::from_millis(100)), "held");
         let _ = std::fs::remove_dir_all(&root);

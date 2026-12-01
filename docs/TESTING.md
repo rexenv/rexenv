@@ -245,7 +245,11 @@ it can:
 
   **`site_matrix_check` (network tier, 11 Sep 2026, ledger #555-#557) walks the
   whole space instead of sampling it**: every pinned PHP × {Blank PHP, WordPress,
-  Laravel} × {MySQL, MariaDB, PostgreSQL} — 63 combinations in about five minutes —
+  Laravel} × {MySQL, MariaDB, PostgreSQL} — 63 combinations in about five minutes
+  (72 with PHP 8.6; it runs on Linux as built in the `linux-check` container — the 22.04 VM
+  walked 7.4, 8.3, 8.5 and 8.6, 36 combinations, on 1 Dec 2026. Its Laravel rows use the
+  machine's own Composer home: an expired GitHub token there fails every one of them, which
+  is the machine and not the PHP — `COMPOSER_HOME=<an empty dir>` takes it out) —
   through `site_provision_job`, a front-page request on the site's own PHP build,
   the site's database asked of the CLUSTER, and `delete_site`. Refused combinations
   are asserted refused, fast, and leaving no folder. Its first run found three
@@ -2011,7 +2015,10 @@ bloating the fast path:
   `windows_files_check` (#597/#598) is driven by `scripts/probes/windows-files-check.sh`, because
   "owner-only" is a claim about OTHER accounts: the runner reads the files back as
   `NT AUTHORITY\LOCAL SERVICE` through a scheduled task, and cleans task, folder and exe on exit.
-  `windows_php_pool_check` (#601) starts a PHP minor through `PhpFpmPools` and speaks FastCGI to it
+  `windows_php_pool_check` (#601; `POOL_MINOR=8.6` runs it on another pinned minor — 8.3 is the
+  default, and 8.6, the first `vs18` build, ran on the Dell on 1 Dec 2026. Run it from the SSH
+  session, not a scheduled task: Task Scheduler's job forbids the group's own job and the pool
+  refuses to start, correctly) starts a PHP minor through `PhpFpmPools` and speaks FastCGI to it
   itself — a child's answer, not a port probe, is what shows the group serves.
   `windows_nginx_check` (#602) puts the shared nginx in front of that group under a sandbox root
   with a space in it, and proves stop by the process table (master AND worker gone), not the port.

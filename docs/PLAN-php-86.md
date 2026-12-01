@@ -154,8 +154,29 @@ Windows mirror gates. A lesson that cost one 14-minute build: `build-php.sh` was
 it ran, and bash, which reads a script as it goes, died at a shifted offset with a syntax
 error — never edit a script a build is executing.
 
-**Not run yet (1 Dec 2026):** B5 and A7 — no site has been served by the app itself on the
-new pins on any OS. What exists is narrower: the dev Mac's `php_versions_check` on A5's pins,
-the WordPress run on a hand-built 8.6 (above), and B1's outside-the-app run on the Dell. The
-signed manifests (A6, B4) and release 0.9.9 (A8) wait for the owner. (The Dell did not answer
-on 30 Nov morning; it did later that day, which is where B1 comes from.)
+**B5 / A7, run 1 Dec 2026 — what each OS has and has not:**
+
+| OS, host | Run | Result |
+|---|---|---|
+| macOS, dev Mac (arm64) | `php_versions_check`; `php_tools_check`; `site_matrix_check`, all eight versions × {Blank PHP, WordPress, Laravel} × {MySQL, MariaDB, PostgreSQL} through the app's own provisioning job and delete | all eight resolve and report their pin; WP-CLI 2.12.0 and Composer 2.10.2 run on each; 72 combinations pass. **The first matrix run failed all 23 Laravel rows, on every version** — the machine's own Composer home held an expired GitHub token (GitHub answered it 401), and the app reported each as "a package download failed part-way through … Retry; it usually succeeds". Not PHP: with `COMPOSER_HOME` pointing at an empty directory the same 24 rows pass. The message was wrong and is fixed in the same commit (`map_composer_error`'s refused-token arm) |
+| Linux, Ubuntu 22.04 VM (aarch64), examples built in the `linux-check` container | the same three; the matrix on 7.4.33, 8.3.37, 8.5.13, 8.6.0; `php_pools_serve` | all eight resolve; the tools run on each; 36 combinations pass; one php-fpm master per pinned minor listens on its port — 8.6 on `127.0.0.1:9786` — and frees it |
+| Windows, the Dell (Windows 10 22H2, VC++ runtime 14.52), example built on the Dell from `2d3894cb` | `windows_php_pool_check` with `POOL_MINOR=8.6`, then with the default 8.3 | 8.6.0: `PhpFpmPools::ensure` downloads php.net's `vs18` zip, the group starts — one parent, ten children — a child answers FastCGI on 9786 with all 25 extensions of the model loaded and rexenv's ini the only one read, the preflight refuses a bad extension, `stop_all` frees the port. 8.3.37 the same. **Narrow on purpose:** the Dell sat behind a ~28 KB/s uplink that day (measured against php.net and GitHub alike), so the eight-version runs (`php_tools_check`, the site matrix) were not done there — a 100 MB example could not even be copied, which is why it was built on the Dell from a git bundle. First attempt through a scheduled task failed with the app's own "started inside a job that forbids its services" refusal: Task Scheduler's job, not PHP — run from the SSH session it passes. The example had two 8.3 leftovers (the preflight leg read the DEFAULT pin's tree; a label said 8.3), fixed with the `POOL_MINOR` switch |
+
+**A6 / B4, 1 Dec 2026:** runtimes#67 (`7d5de79`) added the release rows for 8.2.36 / 8.3.37 /
+8.4.28 / 8.5.13 and taught the publisher the 8.6 minor; `PINS` stayed at 0.9.8's patches so
+discovery would find the four new ones. Dry runs first (local, nothing published), then the
+three publishes through the `manifest-signing` environment: `manifest.json` 13 → 14 (run
+46633139044), `manifest-linux.json` 13 → 14 (46633155700), `manifest-windows.json` 14 → 15
+(46633613624). Each also picked up Adminer 6.3.1, which discovery found on the way. No document
+has an 8.6 row: 8.6.0 is the app's own pin from 0.9.9, and the app refuses a minor it does not
+ship. Owed after 0.9.9: `PINS` to 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13.
+Checked as an install would see it: `php_update_check 8.3` built from 0.9.8's pins
+(`3c5dd0fc~1`, dev Mac arm64, sandboxed) fetched the live `manifest.json`, verified it against
+the compiled-in key, resolved 8.3.37 by the manifest's digest and served FastCGI from it — PASS.
+The Linux and Windows documents were not read by an app of theirs; their rows are the same
+script's, and `manifest-guard` passed on each.
+
+Not run on any OS: the three UI places by eye, an x86_64 macOS or Linux host, and a site
+behind the shared nginx on the 8.6 pool (the matrix serves through PHP's built-in server;
+`php_pools_serve` proves the pool, not a request through it). The VM's `rex stop` (an older
+dev build) hung and was killed; its services were stopped by name instead — not looked into.
