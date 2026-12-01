@@ -171,19 +171,22 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
-- [ ] **PHP's 19 Nov 2026 security release is not pinned, and the Windows 7.4/8.0/8.1 downloads fail their
-  checksum.** 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs (CVE-2026-129474 and -129496 are RCE; -129538 is
-  php-cgi, the Windows pool's SAPI); rexenv pins the patch before each on every OS. Separately,
-  shivammathur/php-builder-windows replaced its 7.4.33 / 8.0.30 / 8.1.34 zips in place on 19 Nov (hashed
-  30 Nov 2026: `d83bbf43…`, `27d67eff…`, `cc457821…` against the pinned 25 Oct bytes), so a 0.9.8 Windows
-  install is refused those three on a fresh download — the fix is the mirror on `rexenv/runtimes`, not a third
-  re-pin. `docs/PLAN-php-86.md` §3 (Track A, tasks A1–A8).
-- [ ] **PHP 8.6 (released 19 Nov 2026) is not offered — open for the runtimes build (B2) and the app change (B3).**
-  Measured 30 Nov 2026 (`docs/PLAN-php-86.md` §5): it builds on macOS arm64 with the pinned static-php-cli 2.8.5
-  only WITHOUT swoole, apcu, imagick and redis (62 modules, every build gate green on the dev Mac), and WordPress
-  7.1.5 installs and serves on that binary. Owner ruling 30 Nov 2026 (O2): ship it with those gaps and a warning
-  naming them. Still owed: Linux and x86_64 builds, the publishes, Windows (`vs18` URL, VC++ runtime ≥ 14.51 from
-  `aka.ms/vs/18`, no PECL imap), the warning in the UI, Xdebug (no stable release for 8.6). Track B, B2–B7.
+- [ ] **PHP's 19 Nov 2026 security release — pinned on all three OSes (1 Dec 2026); open for the signed
+  manifests (A6), the per-OS runs (A7) and the release (A8).** 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13 fix five CVEs
+  (CVE-2026-129474 and -129496 are RCE; -129538 is php-cgi, the Windows pool's SAPI). ✓ pinned: macOS
+  `php-8x-12`, Linux `php-8x-linux-3`, 7.4.33 `php-7.4.33-9`, php.net's four Windows zips, and Windows
+  7.4.33 / 8.0.30 / 8.1.34 from our mirror `php-windows-legacy-4` with a licence archive each (ledger #980) —
+  every artifact hashed from our own download and equal to its release's `SHA256SUMS`. Until 0.9.9 ships, a
+  0.9.8 Windows install is still refused 7.4, 8.0 and 8.1 on a fresh download. **FrankenPHP is NOT moved:**
+  1.13.6 embeds 8.5.13, but its Intel Mac build fails in the build tool's curl against OpenSSL 4.1 (runtimes
+  PR #65, draft), so FrankenPHP sites stay on 1.13.3 / PHP 8.5.12. `docs/PLAN-php-86.md` §3 (Track A).
+- [ ] **PHP 8.6 (released 19 Nov 2026) is not offered — open for the runtimes publishes (B2) and the app change (B3).**
+  Measured 30 Nov–1 Dec 2026 (`docs/PLAN-php-86.md` §5): it builds on macOS arm64 with the pinned static-php-cli
+  2.8.5 WITHOUT swoole, apcu and redis — none has a release that compiles on 8.6 — and with imagick (run by hand);
+  every build gate green on the dev Mac, and WordPress 7.1.5 installs and serves on it. Owner ruling 30 Nov 2026
+  (O2): ship it with those gaps and a warning naming them. runtimes PR #66; gates-only CI for macOS x86_64 and
+  Linux started 1 Dec. Still owed: the publishes, Windows (`vs18` URL, VC++ runtime ≥ 14.51 from `aka.ms/vs/18`,
+  no PECL imap), the warning in the UI, Xdebug (no stable release for 8.6). Track B, B2–B7.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
   a published `manifest.json` naming a PHP patch newer than the pin — no run has met one yet (0.9.6's §M, 6 Nov 2026,

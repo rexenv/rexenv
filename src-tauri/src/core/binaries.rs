@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 const CADDY_VERSION: &str = "2.11.4";
 /// Default PHP version (static-php build; provides `php` cli and `php-fpm`).
 /// Used where a single version is implied (Phase 1 paths). Must be in [`PHP_VERSIONS`].
-const PHP_VERSION: &str = "8.3.36";
+const PHP_VERSION: &str = "8.3.37";
 /// All PHP versions with pinned static-php "bulk" builds (one minor each, newest
 /// last). The per-version FPM pool manager + UI (Phase 2 §1.2/§1.5) install from
 /// this set; each caches independently under `bin_dir/php-<version>/`.
@@ -25,7 +25,9 @@ const PHP_VERSION: &str = "8.3.36";
 /// release assets) — 7.4 because nobody publishes a portable one, the 8.x rows
 /// because the bulk builds' `pdo_pgsql` does not connect, and 8.0.30 since
 /// `php-8x-11` because its CVE-2026-109618/109619 fix exists only as a source
-/// backport. `php_url` picks the source; this list only says which versions exist.
+/// backport. **The patches are the 19 Nov 2026 security release** (twelve advisories):
+/// php.net's 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, and 7.4.33 / 8.0.30 / 8.1.34 rebuilt from
+/// the backports that carry the same fixes under an unchanged version string. `php_url` picks the source; this list only says which versions exist.
 /// 7.4 and 8.0 are both upstream-EOL and say so in the UI (`php::eol_since`).
 ///
 /// **8.2 and 8.3 pin `.32` rather than `.31`, and that is a fix rather than a
@@ -37,7 +39,7 @@ const PHP_VERSION: &str = "8.3.36";
 /// machine get the driver too. The digests differ from upstream's for the same
 /// version string, which is exactly what `cache_matches_pin` exists to notice.
 const PHP_VERSIONS: &[&str] =
-    &["7.4.33", "8.0.30", "8.1.34", "8.2.35", "8.3.36", "8.4.27", "8.5.12"];
+    &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13"];
 /// PHP minor used for the **debug build** (Xdebug compiled in) that backs the §8.2
 /// per-site Xdebug debug pool. The stock static-php "bulk" builds ship NO Xdebug
 /// and a static PHP can't `dlopen` an external `xdebug.so` (§8.1), so this is a
@@ -780,30 +782,34 @@ const CADDY_2_11_4_MAC_AMD64_SHA512: &str = "e04eb10f9ce7e2e079bc9bff1bd5d3a3164
 // minor, a live PostgreSQL connection through PDO, and a libcurl with no c-ares.
 // 8.0.30's are `php-8x-11`'s (24 Oct 2026), hashed from full downloads, equal to its
 // SHA256SUMS.
-const PHP_8_0_30_CLI_MAC_ARM64_SHA256: &str = "cb33c9880028389c9756f633f4316de090a03356157c29da0beff00ef194e2ff";
-const PHP_8_0_30_CLI_MAC_AMD64_SHA256: &str = "e56ac0412edf8247a803a7b8c2ef4e5c1c55d0cb5ab69bccfd4a217008ee4769";
-const PHP_8_0_30_FPM_MAC_ARM64_SHA256: &str = "b801a22018a865da7e44dd54fa28d41f3594e15eb78754086f6e89120d146f30";
-const PHP_8_0_30_FPM_MAC_AMD64_SHA256: &str = "bd3025d6c9a6fb2757fa2f0dc1e29149b13c14bf4a2614314a5f1edf39a4c759";
-const PHP_8_1_34_CLI_MAC_ARM64_SHA256: &str = "bb44afd78d7dcc7087adaa6808069c3b9f4afcc0e8cf0ea56c0ece505c83eb16";
-const PHP_8_1_34_CLI_MAC_AMD64_SHA256: &str = "b267d8cf7076dc40b9cb0dffeac04f13e35623c6dd184fe69c5e7462bebd1cce";
-const PHP_8_1_34_FPM_MAC_ARM64_SHA256: &str = "8532d8d041e448499c0604f67cc3153731db19e51fcd27bc6ce11c4aa5834d64";
-const PHP_8_1_34_FPM_MAC_AMD64_SHA256: &str = "3c407d3a83e22ab319161448149e4b85b8723d77c591b1b4f2ebf426a43ea7c9";
-const PHP_8_2_35_CLI_MAC_ARM64_SHA256: &str = "56630a8210355cd0a90852f75615e45b5934f9be9ba77e3338a2d38fdf9b5a93";
-const PHP_8_2_35_CLI_MAC_AMD64_SHA256: &str = "ab7ef453c7909b877837940139c2196669b6872b68500add928a446cf4a55cb6";
-const PHP_8_2_35_FPM_MAC_ARM64_SHA256: &str = "a09376fc622afc63c26e1106db94d5bafbf279224ab75230964a14dfbb1af84c";
-const PHP_8_2_35_FPM_MAC_AMD64_SHA256: &str = "c7182b4d868973263fb37b11dc3be04d3767c4af235ca910d48edc52ff300631";
-const PHP_8_3_36_CLI_MAC_ARM64_SHA256: &str = "189281cbd160b226839ce0005667b77b2126556a9e5c5090dc54226e8c21cff2";
-const PHP_8_3_36_CLI_MAC_AMD64_SHA256: &str = "aa296e2ddf135c72e2988f47ba8fe34b2628f20095c6f87fd5f2f55dc54466d1";
-const PHP_8_3_36_FPM_MAC_ARM64_SHA256: &str = "40e705f868cb57ea0414ea29bbcc97235b95876db74193d74aecf719222e29fd";
-const PHP_8_3_36_FPM_MAC_AMD64_SHA256: &str = "c9556821162555b7010ab28464df2fff8e285304de358b5945eadf9e1d9bf669";
-const PHP_8_4_27_CLI_MAC_ARM64_SHA256: &str = "349951db3f0807ab9019e916932badbceb3af75971d589bbb4f1785f1d6dfa6d";
-const PHP_8_4_27_CLI_MAC_AMD64_SHA256: &str = "6bd860f985817b2928cc470127b2d0a53540ed0d1f8a4fd6770bfa608ae57b88";
-const PHP_8_4_27_FPM_MAC_ARM64_SHA256: &str = "fd9240ee3ff847b58279885a03574eb9152bacc694247a45e63af3042c7d8b82";
-const PHP_8_4_27_FPM_MAC_AMD64_SHA256: &str = "4d0f8a301bff662efeffc531f16035b91e471e8ef52f5c776623dfb549166faa";
-const PHP_8_5_12_CLI_MAC_ARM64_SHA256: &str = "a667e1d7caed6aa2763e57666b63fe5adbeeb1c88dc57d4355249c873107d4df";
-const PHP_8_5_12_CLI_MAC_AMD64_SHA256: &str = "dd94bb62947bd3c77bbc4751fe9cc088c0550e63c8009f3067f04b9fdb785078";
-const PHP_8_5_12_FPM_MAC_ARM64_SHA256: &str = "927f0aae32afcc83d95cd7a4a3ea9653bd13dd42cf7fc1f6bdccc9f08c1c277f";
-const PHP_8_5_12_FPM_MAC_AMD64_SHA256: &str = "ad4d36b21ca3c9ef9e760fe15183e4b964f9001647e04d6c898d601d8d830156";
+//
+// **All twenty-four rows below are `php-8x-12`'s** (30 Nov 2026, the 19 Nov 2026 security
+// release — `php_self_hosted_tag`), hashed from full downloads over the real
+// `releases/download` URLs and equal to that release's `SHA256SUMS`.
+const PHP_8_0_30_CLI_MAC_ARM64_SHA256: &str = "c803e118dd42ced03286956739f8a12a0a19bf53ed36851b752edc6f822b8fb6";
+const PHP_8_0_30_CLI_MAC_AMD64_SHA256: &str = "d4130ca2ed1651b33ca5841efb480f7063170cc695c7d7057e2d7b18f6491cd8";
+const PHP_8_0_30_FPM_MAC_ARM64_SHA256: &str = "bbd953c358ef728fb6125b9f5796f0179bf48e862f4f606bae1a7c9bc06bd67b";
+const PHP_8_0_30_FPM_MAC_AMD64_SHA256: &str = "e740819f961a2e9ca6f0429cfb514f9fddc96aabf53f8f529519a0b17adec45f";
+const PHP_8_1_34_CLI_MAC_ARM64_SHA256: &str = "222aa08405e65516e9c5d1beba819ddc573f5eab764aabda72639fa73c89a552";
+const PHP_8_1_34_CLI_MAC_AMD64_SHA256: &str = "ee85f703fa3d6944138d31b0eae43798c2aa57b9dbed944218a3027fabb743ca";
+const PHP_8_1_34_FPM_MAC_ARM64_SHA256: &str = "c488c310abe561a4d72fb8bfd7893f57775cb997576c83e54e4e0828244e3508";
+const PHP_8_1_34_FPM_MAC_AMD64_SHA256: &str = "3ac1a5fde4eff87669cc504ad3f0fbef64145757654bbdea05167f6061454529";
+const PHP_8_2_36_CLI_MAC_ARM64_SHA256: &str = "a334ef3596733a0450eb41c4e96559b7f1c29851b779104bdb11d2f5becd7de9";
+const PHP_8_2_36_CLI_MAC_AMD64_SHA256: &str = "4d81b61b4564ecfe6050419b01754cb8471fe4a8a027d0076a868cadd389e654";
+const PHP_8_2_36_FPM_MAC_ARM64_SHA256: &str = "8247a00654711db1150a00df7dd8c63fdd858fdd7f6ec33413c623f203041a45";
+const PHP_8_2_36_FPM_MAC_AMD64_SHA256: &str = "bcb1c2da5a1aee7ad17115aa44ce535a873039a797f6e22710125fcdf543be15";
+const PHP_8_3_37_CLI_MAC_ARM64_SHA256: &str = "3790c494991ef0e026f17b91373da181de135e448fc2326f855246cd3f1283c6";
+const PHP_8_3_37_CLI_MAC_AMD64_SHA256: &str = "0cf3c0d214716a44e26108cf1f8be5e51487d2ff6d42ca2c2740ef83cc2a1032";
+const PHP_8_3_37_FPM_MAC_ARM64_SHA256: &str = "1917a907b567fdd424a57e6fa9386e187b052b4d775768e2473c884eaa7eeefd";
+const PHP_8_3_37_FPM_MAC_AMD64_SHA256: &str = "33033848acaffc26fcd6bcec4c192b5632cb6b4e28d3ef417c1b4406f45c1c48";
+const PHP_8_4_28_CLI_MAC_ARM64_SHA256: &str = "5ee1456c88d43c4cd20916da8337cddd6e4b1ad4c7476d84ada37d7d31bcd6e2";
+const PHP_8_4_28_CLI_MAC_AMD64_SHA256: &str = "668fc16a6e9651cccdd3ebcaef4f7a2d079f3e89bc3ce496b5f5bf2670bba7b9";
+const PHP_8_4_28_FPM_MAC_ARM64_SHA256: &str = "28c85cd7b9045f0b29bc7867afaa47080083da03a967a8deb60b9fc9f8d856fa";
+const PHP_8_4_28_FPM_MAC_AMD64_SHA256: &str = "c5dd4ba5af5de2d88f81fc80387c3c37fb993fa060aa7adb09b256e422a5a877";
+const PHP_8_5_13_CLI_MAC_ARM64_SHA256: &str = "f7e0ce6e93d3ffd7f31b1100729e5ecccd12dc527cd5f65dc39fe09898cff787";
+const PHP_8_5_13_CLI_MAC_AMD64_SHA256: &str = "89912bff18b590f80c4b19b269a7bde7d9f484194e5f358337741b9db3acd22e";
+const PHP_8_5_13_FPM_MAC_ARM64_SHA256: &str = "633db7efa162ce5354c606efa7d7eb70e6f8ca8da7c1b57cc383f267e316e9f6";
+const PHP_8_5_13_FPM_MAC_AMD64_SHA256: &str = "7bd90c61aa012c302722ba2c0195563068b8496ca2554a654ecdd36c622f1d52";
 
 // nginx — OURS since 30 Aug 2026 (`rexenv/runtimes`, release `nginx-1.30.4-2`,
 // immutable), and the reason is the macOS FLOOR, not the version.
@@ -1300,7 +1306,7 @@ const XDEBUG_PHP84_VENTURA_BOTTLE_AMD64_SHA256: &str = "e6a028aa2b5feaaad579ea5c
 /// Every Standard PHP. 8.0.30 was left out while it was static-php.dev's build
 /// (`minos 14.0` on arm64); ours (`php-8x-11`) is `minos 12.0` on both arches,
 /// read off the artifacts 24 Oct 2026, so a 13 host is offered it again.
-const LEGACY13_PHP_VERSIONS: &[&str] = &["7.4.33", "8.0.30", "8.1.34", "8.2.35", "8.3.36", "8.4.27", "8.5.12"];
+const LEGACY13_PHP_VERSIONS: &[&str] = &["7.4.33", "8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13"];
 
 /// One PHP minor's Xdebug row: the version pinned FOR THAT MINOR, the tap
 /// formula, and the two arch digests. Kept as one struct so the four facts can
@@ -1622,69 +1628,86 @@ const CLOUDFLARED_2026_6_1_WIN_AMD64_SHA256: &str = "5253e66f1f493c4e13539749f1a
 
 /// php.net's Windows builds: NTS x64 zips from the permanent `archives/` path,
 /// which keeps every release (the current-releases directory moves on) — except the
-/// three end-of-life minors, see [`php_windows_backport_tag`].
+/// three end-of-life minors, see [`php_windows_mirror_tag`].
 fn php_windows_sha256(version: &str) -> Option<&'static str> {
     match version {
-        // shivammathur/php-builder-windows' rebuilds of 25 Oct 2026, same backport source as
-        // the 21 Oct builds they replaced in place (a6f4a5f8…, 98f4aa82…, 0b57b727… — 0.9.5
-        // shipped those, so its 7.4/8.0/8.1 downloads failed the checksum from 25 Oct). The
-        // php.net bytes before them were 14ae3250…, dfb70498…, 9cfe246c….
-        "7.4.33" => Some("b57eb4c0b9280a28edab196784509770729c7cc068046a6d26311a74f3b5162b"),
-        "8.0.30" => Some("47b17c933e16775ef43489b9f21d1f592c806c284ecf81057ad3bb4d59e114d9"),
-        "8.1.34" => Some("6fcfeb119d026a194241d3d8e809e00a8388e74ac0c791f72d3239dc42bb58a1"),
-        "8.2.35" => Some("798ffa4b9ce22a820d57048e9695df7245bf917ed067917f256942a10918a8cc"),
-        "8.3.36" => Some("3c9242622c7402b47c38d2ec2ed779cef3a290fd6f2bde6c35f9c482699e7900"),
-        "8.4.27" => Some("93bd8a815a52156606fb906d0573437908c61f96e2cc52c03a51e36a41bf5236"),
-        "8.5.12" => Some("2ab242af38d76bdf417cde5ec048b1bcd76a5a40f39a3d15d5f046f38571c477"),
+        // shivammathur/php-builder-windows' builds of 19 Nov 2026, as mirrored in
+        // `php-windows-legacy-4`: hashed from full downloads over the mirror's own URLs, equal
+        // to the release's `SHA256SUMS` and to the publisher's assets that day (30 Nov 2026).
+        // Earlier bytes under the same three names: 25 Oct b57eb4c0…, 47b17c93…, 6fcfeb11…
+        // (pinned until 0.9.8); 21 Oct a6f4a5f8…, 98f4aa82…, 0b57b727… (0.9.5); and
+        // php.net's own, unfixed, 14ae3250…, dfb70498…, 9cfe246c….
+        "7.4.33" => Some("d83bbf431b53aa0f5772cce32474ffd64fcff6d2684f4b091f27f052d417bd9a"),
+        "8.0.30" => Some("27d67eff868646ff37e3329383cb31c70fa612f99f7354d7e43cc2f629074b6f"),
+        "8.1.34" => Some("cc45782163d3b101353f3026edcd25de4d816fcd7862f53362e9c0906a13eeb5"),
+        // php.net's 19 Nov 2026 security release: each hashed from our own download and equal
+        // to php.net's `sha256sum.txt` (30 Nov 2026).
+        "8.2.36" => Some("0b541b7e9db3c55b9324f3f1f30f084a340657d1b57ca4f7a3acaca6b2e8a799"),
+        "8.3.37" => Some("38808a798485e1c0938dfcce7e942131415fc6c7834f83a5a85a4c4edb5539d6"),
+        "8.4.28" => Some("c1f9280588b7b6ad7b518969022f0b0175f106fab9d0639ad0e4ce7cd47ac1ed"),
+        "8.5.13" => Some("4ae6c72bc0ca4f6b8f3e9b107874bae0135699f3aabe6c26a1f6103d040eea97"),
         _ => None,
     }
 }
 
-/// The release on shivammathur/php-builder-windows serving a Windows PHP, or `None` for
-/// php.net's archive.
+/// `licenses-php-<version>-windows.tar.gz` of [`php_windows_mirror_tag`]'s release: one
+/// artifact for every `Arch` (x64), so one digest each. Hashed from full downloads, equal to
+/// the release's `SHA256SUMS` (30 Nov 2026).
+fn php_windows_licenses_sha256(version: &str) -> Option<&'static str> {
+    match version {
+        "7.4.33" => Some("71e53c61f22754e2a9e8266ef98b32793cce78c23b8e948c814c6338bcdde86d"),
+        "8.0.30" => Some("e7c60c3d30126668548851f7332e67f51331e4d972f605598324e63095871773"),
+        "8.1.34" => Some("ab7008e5cc8d81e99ad81745cf0cd176bd12c8f1e5a5556bf22fbf254871d923"),
+        _ => None,
+    }
+}
+
+/// The `rexenv/runtimes` release that MIRRORS a Windows PHP, or `None` for php.net's archive.
 ///
 /// The fix for CVE-2026-109618/109619 ("PHP2Shell", unauthenticated RCE through FPM/CGI —
 /// and Windows' pool IS php-cgi) reached 7.4, 8.0 and 8.1 only as a source backport, and
 /// php.net publishes no Windows build of it. Shivam Mathur (who maintains the backports,
-/// setup-php and these builds) rebuilt all three on 21 Oct 2026, still named 7.4.33 /
-/// 8.0.30 / 8.1.34. Measured 24 Oct 2026, rexenv/runtimes `php-windows.yml` run
-/// 40006548177: each `php*.dll` EXPORTS `zend_mm_safe_error_ex` — the ZEND_API function
-/// the backport adds — and php.net's zips of the same versions do not; on Windows
-/// `php -m` equals php.net's; and memory exhaustion takes the fixed path (exit 1, no
-/// shutdown functions) where php.net's takes the old one (255). The file set is php.net's
-/// minus the Oracle bindings (`php_oci8_*.dll`, `php_pdo_oci.dll`), which php.net's own
-/// 8.2/8.3 zips also dropped and which the ini model never enables.
+/// setup-php and these builds) builds all three on shivammathur/php-builder-windows, still
+/// named 7.4.33 / 8.0.30 / 8.1.34. Measured 24 Oct 2026, rexenv/runtimes `php-windows.yml`
+/// run 40006548177, and gated by that workflow on every mirror since: each `php*.dll`
+/// EXPORTS `zend_mm_safe_error_ex` — the ZEND_API function the backport adds — and php.net's
+/// zips of the same versions do not; on Windows `php -m` equals php.net's; and memory
+/// exhaustion takes the fixed path (exit 1, no shutdown functions) where php.net's takes the
+/// old one (255). The file set is php.net's minus the Oracle bindings (`php_oci8_*.dll`,
+/// `php_pdo_oci.dll`), which php.net's own 8.2/8.3 zips also dropped and which the ini model
+/// never enables.
 ///
-/// Pinned at the PUBLISHER, not mirrored: served from rexenv's host, rexenv would be the
-/// distributor of the OpenSSL, ICU, libpq… DLLs inside, and these zips carry no licence
-/// texts for them (`license.txt` is PHP's; `readme-redist-bins.txt` covers php-src's own
-/// bundled code). Those assets are REPLACED IN PLACE under the same name, so a rebuild
-/// there turns this pin into a checksum failure — loud, and never different bytes. The
-/// gated copy in rexenv/runtimes is the record of what was pinned: `php-windows-legacy-1`
-/// the 21 Oct bytes, `php-windows-legacy-2` (6 Nov 2026, run 42143994884) the 25 Oct ones.
-/// rexenv/runtimes `check-php-windows.yml` downloads the three zips every day and opens an
-/// issue when they stop matching the hashes in [`php_windows_sha256`] on master — the
-/// warning this row lacked when the 25 Oct rebuild went unnoticed for eleven days.
+/// **Mirrored, not pinned at the publisher — the reverse of what this said until 0.9.8, and
+/// it took two outages to get here.** The publisher's assets are REPLACED IN PLACE under the
+/// same name: the 21 Oct builds on 25 Oct (0.9.5 on Windows could not install 7.4, 8.0 or
+/// 8.1 — found 5 Nov 2026 creating a 7.4 site on the Dell, eleven days later), and the
+/// 25 Oct builds on 19 Nov (0.9.8 broke the same way). Each time the pin failed
+/// loudly and never served different bytes — and each time every Windows user was refused
+/// three PHP versions until a release. A daily check (`check-php-windows.yml`) only made the
+/// second outage known sooner. An immutable release of our own cannot be replaced, so this
+/// URL can 404 but never change (owner ruling 30 Nov 2026, `docs/PLAN-php-86.md` D2/O3).
 ///
-/// It happened within a day: all three assets were rebuilt on 25 Oct 2026 (no backport
-/// commit after 19 Oct; the publisher's release cleanup), and 0.9.5 on Windows could not
-/// install 7.4, 8.0 or 8.1 — found 5 Nov 2026 creating a 7.4 site on the Dell. Re-pinned
-/// after the same measurements, by hand: each `php*.dll` still exports
-/// `zend_mm_safe_error_ex` (llvm-objdump), and on the Dell `php -m` loads the group's
-/// extensions with `pdo_pgsql`, and memory exhaustion exits 1 with no shutdown function run.
-fn php_windows_backport_tag(version: &str) -> Option<&'static str> {
+/// The old objection was real and is answered rather than dropped: served from rexenv's
+/// host, rexenv is the distributor of the OpenSSL, ICU, libpq… DLLs inside, and the zips
+/// carry no licence texts for them (`license.txt` is PHP's; `readme-redist-bins.txt` covers
+/// php-src's own bundled code). So the mirror release carries a
+/// `licenses-php-<version>-windows.tar.gz` per zip — PHP's licence, its redist readme, its
+/// SBOM and one text per bundled DLL, with a build gate that fails when a DLL in the zip is
+/// claimed by no text — and [`licenses_spec`] stages it beside the interpreter (ledger #980).
+/// **`php-windows-legacy-4`, never `-3`**: build 3 was published with the zips alone, and an
+/// immutable release cannot be amended. `-1` and `-2` are the records of the 21 Oct and
+/// 25 Oct bytes; nothing downloads from them.
+fn php_windows_mirror_tag(version: &str) -> Option<&'static str> {
     match version {
-        "7.4.33" => Some("php7.4"),
-        "8.0.30" => Some("php8.0"),
-        "8.1.34" => Some("php8.1"),
+        "7.4.33" | "8.0.30" | "8.1.34" => Some("php-windows-legacy-4"),
         _ => None,
     }
 }
 
 fn php_windows_url(version: &str) -> String {
     let file = format!("php-{version}-nts-Win32-{}-x64.zip", php_windows_toolset(version));
-    match php_windows_backport_tag(version) {
-        Some(tag) => format!("https://github.com/shivammathur/php-builder-windows/releases/download/{tag}/{file}"),
+    match php_windows_mirror_tag(version) {
+        Some(tag) => format!("{RUNTIMES_RELEASE_BASE}/{tag}/{file}"),
         None => format!("https://downloads.php.net/~windows/releases/archives/{file}"),
     }
 }
@@ -1843,29 +1866,30 @@ fn linux_arch(arch: Arch) -> &'static str {
     php_arch(arch)
 }
 
-/// The Linux PHP builds: `(aarch64, x86_64)` per `(kind, version)`. 8.0.30 is ours since
-/// `php-8x-linux-2` (24 Oct 2026, the backports source, same hashing); **8.1-8.5 are OURS
+/// The Linux PHP builds: `(aarch64, x86_64)` per `(kind, version)`. **The rows are
+/// `php-8x-linux-3`'s** (30 Nov 2026, the 19 Nov security release; hashed from full downloads
+/// over the real `releases/download` URLs, equal to the release's own `SHA256SUMS`). 8.0.30
+/// is ours since `php-8x-linux-2` (24 Oct 2026, the backports source); **8.1-8.5 are OURS
 /// since `php-8x-linux-1`** (23 Oct 2026, [`PHP_8X_LINUX_TAG`]) — the bulk
 /// Linux builds had the macOS ones' `pdo_pgsql` hole AND stopped at 8.5.8/8.4.23/8.3.32/8.2.32,
 /// so no Linux build of the CVE-2026-109618/109619 patches existed to pin. Same script and gates
 /// as macOS (`rexenv/runtimes` `build-php.sh`), fully static musl, function and configure-flag
-/// parity proven against upstream's Linux 8.3.32. Hashed from full downloads over the real
-/// `releases/download` URLs, equal to the release's own `SHA256SUMS` (23 Oct 2026).
+/// parity proven against upstream's Linux 8.3.32.
 fn php_linux_sha256(kind: &str, version: &str, arch: Arch) -> Option<&'static str> {
     let (arm, amd) = match (kind, version) {
-        ("cli", "8.0.30") => ("639d1104cf382a45d2adfc4bcffe5857dd065fe43e1e6ee1672f6405dc531b45", "efb5cbba9f2c5401ef8b9d7290086253809e9e599fca7b0af94b89e0618c47ce"),
-        ("fpm", "8.0.30") => ("2dd7e2b1fb0b31cad14812af5a9c8188b9524615cf8c704b1e393ad3bb3188c1", "e4a42c0493faa034d3fa22454061ebd3c2dc150badbb483674aae5d71a750948"),
-                ("cli", "8.1.34") => ("8d38a3991c7385c5fffd94e51ab389fb44a66fe3d4abfbd148733b4d2ae58cca", "671593badf791f54010b542e87e9a46202a20b7e2285b66104fb84e336343c8c"),
-        ("cli", "8.2.35") => ("f7b6d114c8852003ca2c8083bb7422320b91f079ed458be79c1e05ea41635ed1", "a13b0c7706debd0499b76fa9b7e1575ac9580ede2aa43214df3c2334653eb2c2"),
-        ("cli", "8.3.36") => ("fcd7b95a6a2ddc559f2b7591b844eca1ab87601bbe04f0ebf68f3589bdfd7e25", "6d800701104dd35a0cbab0b38530f0ce8e1a4818696bca6410177269e3794f5c"),
-        ("cli", "8.4.27") => ("a815372bdcdbb08a4fc0b0b255a10a694d8b8a9c0291c884af070be104029b5f", "9792f35de78474ddbe20634c350e81d4f89d9f827b340eaf1c75bd766f5d0c48"),
-        ("cli", "8.5.12") => ("857c95773451edc55aa89c371fe836a4c70f449cd46d8c0f18bb67f2013c2a52", "77ba72255e5992fc030d5c7fd572ea7721b4e2d10ef616f10c4e60e9dac37f0f"),
-        ("fpm", "8.1.34") => ("519d4ce7fa20c2bde894dbb456a9ae77e58bad560a6a482414e9f1b470fe4f17", "36c2e579a7c7a177618fe05f23f9f4012bafe1fd907e2a4a4d332aebea6ecd5a"),
-        ("fpm", "8.2.35") => ("b53e6e1811d90bca7da31ace283eb067ea46897d0f72e5c2c6cd60a042094f60", "d86facc602bdb72e13fbe5b4e6001f03e6d79e9a3badc4b7dc5d127d4f7935d5"),
-        ("fpm", "8.3.36") => ("44973925349bc149fc9ecb4bf429a4098443bae5a547406087a58c48832415cd", "6f6bd263132489c31d480601493e97be0d3e82a60f5ad28ad003e1693001d3ba"),
-        ("fpm", "8.4.27") => ("a9945966d5b91499e3ac6187477eae6873d8ed6ba3599f3c8fa46c2577c95a0b", "286be22da1aa1b8f44a5034f8860af48ee3926b4a3957b141527b5ba7c0b4f5a"),
-        ("fpm", "8.5.12") => ("007aac2f423254b9fe0984a62a506776358edd8eeac64d54464399ee231d1a77", "a95d402ec91b18df2a7176379a1a6f7f9e884a3a8bcf33cef8361f4afdd31324"),
-_ => return None,
+        ("cli", "8.0.30") => ("ac917f4b8b2d21b2104c7479fdd2019ad6359e5645a1eca564f917321def1670", "378bc90b185fc99bc3988a1357558e0e0eba27f174fe1a1fbf3698dc4ce3e3cd"),
+        ("cli", "8.1.34") => ("cbfb720e618ccae847c82290846c9c82212eeb486ed31f85fb969fff94f63df8", "7df98e1b5bee325f4560c905b2796c8148939730a04bef299307d1886fbc2f0e"),
+        ("cli", "8.2.36") => ("a72d3b16b8a6746832ff0bc7f25acfbb8d014bf18f3541d7f78dc085060a816f", "3c54c7699ac64eb7cba1332e49100829f23be38be000e70ae8c149e2cc8991d4"),
+        ("cli", "8.3.37") => ("9f37142da3efda6dc19dd7b8deccd8c3f53f3bc6c6bcc8b2cc23e6d4c8d789bb", "95c5a47db732ffa2aadf94b04c81d6527bcb71b2142e4bcbd22f8d817bf30eb5"),
+        ("cli", "8.4.28") => ("01bc3e04856b88031500f30dbb2b1fc92bd52c3a2c234db6c8c788ff7f26b0d2", "d3039d496824e547ea25a6968be795e6a57a7008b7ec5fbc39bb4abd2cfb5cbb"),
+        ("cli", "8.5.13") => ("f947124cd763ba64b2d42e08297c9a2b32e9aec68dd5a762657a1dbb7557268a", "bb3e10097ea652f28f605be58388bd156d072f6fa6d689f954b5ef5a21c3f082"),
+        ("fpm", "8.0.30") => ("d851ac4219c6b20ad104c7a82fc6615467465e5da7e8778e84095169a393f934", "a88091186f64f9d7bdf434002f74110b2ac6625e3b2483eb64c32b23abbb0df6"),
+        ("fpm", "8.1.34") => ("d153a48f5d0f5f82f052de7aa18e53f4317c860386a435da73961229fbc42451", "0a44607a89265188041392ccff0fd43b28b62863254ac551c8ed75e98415c007"),
+        ("fpm", "8.2.36") => ("b5bc5528f64ba5b43f720ff5a2a50e4aa96c66e19e07d49b8c7098fe79cdab13", "6bfe822ddf904b2f7480af590c97b3218d5f79ab6ba308354984f8ab197ef78c"),
+        ("fpm", "8.3.37") => ("ba3943a47d271bbe1d888fe5eaea82e7d0a820085c438548e152ee5f6485da5e", "1cbafa33537d66497a362a7c9f1ae65253f0abc5f89f46babc9f46e257bc8632"),
+        ("fpm", "8.4.28") => ("ae8a5a8f09e29d075822199656aef38ac7ed4a5c6330c6d57956658100b7ccf6", "f9c64239ec702b2775c7aa94f7657d9a12049fb08f99ee80628866b655bf7715"),
+        ("fpm", "8.5.13") => ("2de0210621967e8492b1e865d87780d309e4707e425a6dcb859c7368091fdcf6", "3bfa44aadaa1c39852142a4eea667e11f3551e00a6f4412b39621017d7cfc798"),
+        _ => return None,
     };
     Some(match arch {
         Arch::Arm64 => arm,
@@ -1959,7 +1983,11 @@ fn php_self_hosted_tag(version: &str) -> Option<&'static str> {
         // through FPM/CGI, CVSS 9.2) at 9f3f6763497a, still calling itself 7.4.33. Same
         // version string, new bytes — which `cache_matches_pin` refetches on its own.
         // macOS and Linux both come from -8 now; -6 and -7 predate the fix.
-        "7.4.33" => Some("php-7.4.33-8"),
+        //
+        // -9 (30 Nov 2026) is the source moving again: php.net's 19 Nov 2026 security
+        // release (twelve advisories, 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13) reached 7.4 as
+        // titled commits on the backports branch, head 9608f3152844. Still 7.4.33.
+        "7.4.33" => Some("php-7.4.33-9"),
 
         // 8.1-8.5 are ALSO ours now, and for a reason that has nothing to do
         // with availability: static-php.dev's bulk builds ship `pgsql` and NO
@@ -2001,7 +2029,15 @@ fn php_self_hosted_tag(version: &str) -> Option<&'static str> {
         // classes, constants, `php -m`, PDO drivers, configure flags and `php-fpm -m`
         // identical. 8.2-8.5's fixed patches (php-8x-9) reach installs via the signed
         // manifest: pinning them here would move Linux too, where no build exists yet.
-        "8.1.34" => Some("php-8x-10"),
+        //
+        // -12 (30 Nov 2026) is the 19 Nov 2026 security release, ALL SIX versions in one
+        // release again: php.net's 8.2.36, 8.3.37, 8.4.28 and 8.5.13 (twelve advisories,
+        // GHSA-5j3f-64r7-f564's PATH_INFO guard among them — the build asserts it), and
+        // 8.0.30 / 8.1.34 rebuilt from the backports heads of 24 Nov that carry the same
+        // commits (8.0 @ 5d85325de4b7, 8.1 @ 585c0ef8e836; version strings unchanged, so
+        // `cache_matches_pin` refetches by digest). Each artifact diffed against the Oct
+        // build of its minor. -9, -10 and -11 stay published and immutable.
+        "8.1.34" => Some("php-8x-12"),
         //
         // -11 (24 Oct 2026) is 8.0.30, ours for the first time, and for the same
         // CVE-2026-109618/109619: built from shivammathur/php-src-backports @
@@ -2009,17 +2045,17 @@ fn php_self_hosted_tag(version: &str) -> Option<&'static str> {
         // 8.0.30. static-php.dev's 8.0.30 is unfixed. Every gate of the 8.x rows,
         // including function and flag parity with upstream's 8.0.30 and a live
         // PostgreSQL connection through PDO — so 8.0 gains `pdo_pgsql`.
-        "8.0.30" => Some("php-8x-11"),
+        "8.0.30" => Some("php-8x-12"),
         //
         // -9 (23 Oct 2026): 8.2.35, 8.3.36, 8.4.27 and 8.5.12 — php.net's fix for
         // CVE-2026-109618/109619 ("PHP2Shell", unauthenticated RCE through FPM/CGI).
         // Every artifact of both arches diffed against -8's patches: internal functions,
         // classes, constants, `php -m`, PDO drivers, configure flags and `php-fpm -m`
         // identical. -8 stays published and immutable.
-        "8.2.35" => Some("php-8x-9"),
-        "8.3.36" => Some("php-8x-9"),
-        "8.4.27" => Some("php-8x-9"),
-        "8.5.12" => Some("php-8x-9"),
+        "8.2.36" => Some("php-8x-12"),
+        "8.3.37" => Some("php-8x-12"),
+        "8.4.28" => Some("php-8x-12"),
+        "8.5.13" => Some("php-8x-12"),
 
         _ => None,
     }
@@ -2403,12 +2439,12 @@ fn php_url(kind: &str, version: &str, arch: Arch) -> String {
 /// Short hash as published in the release. The mirrored source tarball is an
 /// asset of the SAME immutable release as the binaries, so the build is
 /// reproducible from URLs rather than from a branch that may have moved.
-pub const PHP_7_4_33_SOURCE_COMMIT: &str = "9f3f6763497a";
+pub const PHP_7_4_33_SOURCE_COMMIT: &str = "9608f3152844";
 
-const PHP_7_4_33_CLI_MAC_ARM64_SHA256: &str = "8898b8618f43042f513ca840074edf1147825216029b2c28a7ac47a18d03ddf9";
-const PHP_7_4_33_CLI_MAC_AMD64_SHA256: &str = "948006857a28bba8786e1fb2986331cc519c4ce710cecf60367dcae9dbd347ec";
-const PHP_7_4_33_FPM_MAC_ARM64_SHA256: &str = "15655dfefd8050651631117c9973c057b3fac7e13094745be117e2eb0bf5d358";
-const PHP_7_4_33_FPM_MAC_AMD64_SHA256: &str = "6ee117d41a150adb1709b6e9b78a95dc808f9428e8b5b7827a989cbaae1e6fb0";
+const PHP_7_4_33_CLI_MAC_ARM64_SHA256: &str = "092d923ac56a67c31ed37500f60659f12b6d035058792bbd2b660d5006327002";
+const PHP_7_4_33_CLI_MAC_AMD64_SHA256: &str = "87452b1a1d2b866d2442be9632161782293d422205ffad0a6134b3c6110f60e6";
+const PHP_7_4_33_FPM_MAC_ARM64_SHA256: &str = "91be4d0563ec988d05a39ef9bb00858703d91d64fced4a0d4b5c07b81a120a85";
+const PHP_7_4_33_FPM_MAC_AMD64_SHA256: &str = "c7c1b9ab624027795ce3822bb924405f3994ec0330318a8992f014f4243641a6";
 
 /// The Linux 7.4 — the SAME script, on `ubuntu-24.04` / `ubuntu-24.04-arm` runners, as fully
 /// static musl ELFs (docs/PLAN-linux-port.md L8, owner ruling 24 Sep 2026; rexenv/runtimes
@@ -2419,46 +2455,45 @@ const PHP_7_4_33_FPM_MAC_AMD64_SHA256: &str = "6ee117d41a150adb1709b6e9b78a95dc8
 /// own `SHA256SUMS`. **Since `-8` (23 Oct 2026) both OSes are on ONE release again**: the
 /// backports source moved for CVE-2026-109618/109619, so neither `-6` nor `-7` was fit to
 /// keep, and `-8` built every lane from the fixed commit. Hashed from full downloads, equal
-/// to `-8`'s `SHA256SUMS`. No Xdebug on this build either: a static ELF exports no Zend symbols
+/// to `-8`'s `SHA256SUMS`. **`-9` (30 Nov 2026)** is the source moving again: the backports
+/// head `9608f3152844` carries the twelve advisories of php.net's 19 Nov 2026 release, still
+/// calling itself 7.4.33; both OSes from that one release, hashed the same way. No Xdebug on this build either: a static ELF exports no Zend symbols
 /// (`nm -D` answers one), the same wall the macOS 7.4 and 8.0 hit.
-pub(crate) const PHP_7_4_33_LINUX_TAG: &str = "php-7.4.33-8";
-const PHP_7_4_33_CLI_LINUX_AARCH64_SHA256: &str = "0294ef57f22c93496f61b98cea9fbd18746992df53e08c96a6d4dd967acc3693";
-const PHP_7_4_33_CLI_LINUX_X86_64_SHA256: &str = "9ef3462e2298708dfa5c90d70f541013deceeb8732593a04f5df7565a9294459";
-const PHP_7_4_33_FPM_LINUX_AARCH64_SHA256: &str = "d539a5a3c5d286b710d8a520b09f19a53abacad110b4c5e85d3222f0e595a1c5";
-const PHP_7_4_33_FPM_LINUX_X86_64_SHA256: &str = "57d13af8842659526e28de657c625fb22cb208f75b281be5a2cd8525e23a916f";
+pub(crate) const PHP_7_4_33_LINUX_TAG: &str = "php-7.4.33-9";
+const PHP_7_4_33_CLI_LINUX_AARCH64_SHA256: &str = "09928dc1f6714a7af1d0783d3cb733c946379d0ba6d45668d7e05de76d0ed940";
+const PHP_7_4_33_CLI_LINUX_X86_64_SHA256: &str = "dd837314851f268158a05c5f622d3749ff79b272bc1e01e39110ae500fdb595b";
+const PHP_7_4_33_FPM_LINUX_AARCH64_SHA256: &str = "69fd313f99bb635317530037f24935271255a756152428646900f1c4d8391388";
+const PHP_7_4_33_FPM_LINUX_X86_64_SHA256: &str = "fe55d21e2dd86d90de8c4f0e1d6b531041053065ce257a414b67ebd1cae08c1e";
 /// `licenses-linux-<arch>.tar.gz` of the same release — a different closure from the macOS
 /// tarball (musl, and the Linux pre-built deps), so its own two pins.
-const PHP_7_4_33_LICENSES_LINUX_AARCH64_SHA256: &str = "3ae6cef515773ada807557a332fc3294abc85e12199cd9cae2337458015ebb96";
-/// The Linux 8.1-8.5 release (`rexenv/runtimes`, immutable): its own tag series, because a
-/// published macOS release is never amended with a second OS.
-pub(crate) const PHP_8X_LINUX_TAG: &str = "php-8x-linux-1";
-/// 8.0.30's Linux release (24 Oct 2026): built from the backports source for
-/// CVE-2026-109618/109619, one version alone, so the next number of the series.
-const PHP_8_0_30_LINUX_TAG: &str = "php-8x-linux-2";
+const PHP_7_4_33_LICENSES_LINUX_AARCH64_SHA256: &str = "e11ee04e5ccf2c4c3f73c19f9f5f1ed44d531f764eac0e3acb78170d422aff53";
+/// The Linux 8.0-8.5 release (`rexenv/runtimes`, immutable): its own tag series, because a
+/// published macOS release is never amended with a second OS. `-3` (30 Nov 2026) is the
+/// 19 Nov 2026 security release — php.net's 8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, and 8.0.30 /
+/// 8.1.34 rebuilt from the backports heads that carry the same twelve advisories — all six
+/// versions in one release again (`-1` held 8.1-8.5, `-2` 8.0.30 alone).
+pub(crate) const PHP_8X_LINUX_TAG: &str = "php-8x-linux-3";
 
-/// Which Linux release holds `version`'s artifacts. Per version, because a rebuild is a
-/// new tag and the series no longer holds one release.
-fn php_linux_tag(version: &str) -> &'static str {
-    match version {
-        "8.0.30" => PHP_8_0_30_LINUX_TAG,
-        _ => PHP_8X_LINUX_TAG,
-    }
+/// Which Linux release holds `version`'s artifacts. Asked per version, because a rebuild is
+/// a new tag and one version rebuilt alone sits on its own release (8.0.30 did, on `-2`).
+fn php_linux_tag(_version: &str) -> &'static str {
+    PHP_8X_LINUX_TAG
 }
 
 /// `licenses-php-<version>-linux-<arch>.tar.gz` of [`php_linux_tag`]: `(aarch64, x86_64)`.
 /// `Some` exactly for the Linux versions rexenv builds, which is also how a Linux URL is chosen.
 fn php_linux_licenses_sha256(version: &str) -> Option<(&'static str, &'static str)> {
     match version {
-        "8.0.30" => Some(("fabe2654e3a048fb809f8bc1b2b07fe8ac393bbb99996b11036ba157d3c59514", "ac30a73e22d07403bbe2f17b9a108c2cc7d57d7ce561c32035078b34a32bfbf7")),
-        "8.1.34" => Some(("20dd621ba9e4aa94c73fabf75049ff5e97a41192a394c8ce18e030bc31301400", "0188cd3f6fdcf94854903d748692f921b4e6f2f5d875de2c87793570f7ca32d9")),
-        "8.2.35" => Some(("01a35e33c5b2cc664c8853d04a1626445874b06a9a83d0ecfcfea8c67c60de01", "ba8d08690d7d488f1c4c1e1576eea1e7bd4d4982d6f7bbc2741759d3ee3ee585")),
-        "8.3.36" => Some(("f74e76c85d10480a99d6e0488d5560c50bebc332232f3ed9c15472408d0ee05a", "489d322dca70b55748d93fab894c302a6c64410992ca821660923684c6981cdd")),
-        "8.4.27" => Some(("022ee4cb9fe8fc6ab11a315ea77a5de1d8d08d192c14548249b4972d602e72db", "3fbe6d365b3f94552cc8d3c0de20defd390714b9ed4ef6b76d3958293cd83b41")),
-        "8.5.12" => Some(("489a0e32ad571475878de2cfb8992cac13261f998a06ba525d79bdd00e06dee9", "13dc005becf3ea30a7450cdef63fee03889f3ad68c189d7c736aa3256c7aad85")),
+        "8.0.30" => Some(("31d44fe030386c9fd6c2918ea82ae71bcd0d891537bf07e1811597e3d07240f2", "fcc21e3f0d0d529e11042e528c49d0576c31d09bd4e1320fbb9cf783e5b11cd6")),
+        "8.1.34" => Some(("dbca1d0a0d27c9775e25bd28e8e56c6b47ffd251e1a028e60fa2337bbdd736f8", "ec731ae7289445fc3359185ea5d647d040f3a13b0f2d7df62f90e234e88ab1e8")),
+        "8.2.36" => Some(("4ea324cdc6f3b9f3014b846dadec4f21b1be50517003f91faa8c37ca9c21c8b3", "fdf9057e19bb90feb519bbb48f3281b11278d03e04abe7687223b2eaf701e272")),
+        "8.3.37" => Some(("7d3e02005b30e583bc69a0429ec1ea0dd08157642f56cfcdf3f14e9e7d987945", "b1734dcfcc264d3277dd665962c48998c4578a569bcb28eef078fb64f71603fc")),
+        "8.4.28" => Some(("0683543a6ba62a4669d76cf416ecde9fa621ef9180e54a974288dc13e6b2d5a7", "ff97fb7dbf76fa96b85f5d84ee5f340abdc88f8e6e83d8af3e571d0efca1ca95")),
+        "8.5.13" => Some(("578bcbff205aed5a5e5fb40fe704eeef638eb72f4c52141c1b247908a656dd4a", "ca17f7f6c0a83ad39ac4002aadcd2318f8c68f738aa4daa7e7a9c9aa63c8f20f")),
         _ => None,
     }
 }
-const PHP_7_4_33_LICENSES_LINUX_X86_64_SHA256: &str = "d1922baab9eda3bf1a9c5ec0a8cfe2de5d37d8284e2a29908b57873afe33d045";
+const PHP_7_4_33_LICENSES_LINUX_X86_64_SHA256: &str = "af06d5f3a925ee04a3fcf6a7ce5fd38fbbe86cbdd806549533d98a003fec8932";
 
 // ── The licence texts that travel with a PHP we BUILT ────────────────────────
 //
@@ -2472,20 +2507,20 @@ const PHP_7_4_33_LICENSES_LINUX_X86_64_SHA256: &str = "d1922baab9eda3bf1a9c5ec0a
 // travel with a redistribution, and we are the redistributor.
 const NGINX_1_30_4_LICENSES_MAC_ARM64_SHA256: &str = "517f6656ae4bae3f1aa29e64ce379abbcd4f27166284fd1b984920a89300ffd2";
 const NGINX_1_30_4_LICENSES_MAC_AMD64_SHA256: &str = "cbf546b81a7b02bd9e71e50f0ef1a1da549e527c7e528e346514b511bc1f9d2b";
-const PHP_7_4_33_LICENSES_MAC_ARM64_SHA256: &str = "31db20400311c77222a866d71ba6bff721be84ad6a1359bb48f923f734416964";
-const PHP_7_4_33_LICENSES_MAC_AMD64_SHA256: &str = "b8b88400ba21c9e4cbccb4cace1fee203caf7288ee1fb4e87121e51bbd11c4cc";
-const PHP_8_0_30_LICENSES_MAC_ARM64_SHA256: &str = "d52c7887b2ffb148c1aa42e0800316738bda19b5d9b816e8679d7c72c02019d5";
-const PHP_8_0_30_LICENSES_MAC_AMD64_SHA256: &str = "f1f55242b5c79b73ebe2e1d983143c69c3b53490b64482d1d39fc4fb631653b7";
-const PHP_8_1_34_LICENSES_MAC_ARM64_SHA256: &str = "ef509e12088d178a987f33a0f33a1d6d72c4cefa927978e0bc90d511fc4d9a8a";
-const PHP_8_1_34_LICENSES_MAC_AMD64_SHA256: &str = "2adfda52949a8cdb084b5426c71019756d662c7283295dc3857c35768f1d0abf";
-const PHP_8_2_35_LICENSES_MAC_ARM64_SHA256: &str = "efe7478d061f2313728ea5d3e1272b543320f2b33236da81ae2b48e082611cfe";
-const PHP_8_2_35_LICENSES_MAC_AMD64_SHA256: &str = "74ff181f3080740a0b52b99583fbc79cf13bec9bbc7d87b77bd2981953871c44";
-const PHP_8_3_36_LICENSES_MAC_ARM64_SHA256: &str = "866a63e43a15696b986789478f69f06e9223f2f80bf6e5019c43825f4557e75b";
-const PHP_8_3_36_LICENSES_MAC_AMD64_SHA256: &str = "ef9e900aa02ff0bd4fd18113e4381d3f52949c140806c3e174f0dc93c9949b00";
-const PHP_8_4_27_LICENSES_MAC_ARM64_SHA256: &str = "99e4d5811a41446b4f3b48046689c40f3718031b77d2460891ee2cba44086115";
-const PHP_8_4_27_LICENSES_MAC_AMD64_SHA256: &str = "1fd430868cfa88e1439faad3b96f42e398ea0c7db70f9da4592f49d2c67942cd";
-const PHP_8_5_12_LICENSES_MAC_ARM64_SHA256: &str = "b334a1faa3695f92ddeb3e3987d2946f61919fe81513b1680a21fc957bf45f84";
-const PHP_8_5_12_LICENSES_MAC_AMD64_SHA256: &str = "011dc01356ddadf8f649cb650cada52ca9a864042a93c1244597c9a0f5416700";
+const PHP_7_4_33_LICENSES_MAC_ARM64_SHA256: &str = "b19935a0e2d25e298342913b74ba55b135206335b9ad7f99c067a34dbdb5f4bd";
+const PHP_7_4_33_LICENSES_MAC_AMD64_SHA256: &str = "234fb6fa67c6080aaf03dcba0801b253ae191c7f479118afaa51138094db8340";
+const PHP_8_0_30_LICENSES_MAC_ARM64_SHA256: &str = "ad656f770550f59813dffd4f4f3f0cb817543c5cb15ee2f8c2182a0bbbd8a92d";
+const PHP_8_0_30_LICENSES_MAC_AMD64_SHA256: &str = "bf668e3bf250cec1a04807dc4b3baee25deb8b1c3c83e5833af78a03cc809d1c";
+const PHP_8_1_34_LICENSES_MAC_ARM64_SHA256: &str = "81d9d26898184a045b1441d04c8b61cebbd1521c41b3e0651047c8e58225b26c";
+const PHP_8_1_34_LICENSES_MAC_AMD64_SHA256: &str = "551874872f711b794b86e7cf78bcce0bbfdb634a08f86af5d6e092223dc1911b";
+const PHP_8_2_36_LICENSES_MAC_ARM64_SHA256: &str = "4fa2915e69127a8205e10a844d31b273a5747f23b5c0be89cbb2089c6bc21c58";
+const PHP_8_2_36_LICENSES_MAC_AMD64_SHA256: &str = "da695f3c08ec4b68ac28d54dc2b7f5e24b46f049b175a45a499c9003899dbae0";
+const PHP_8_3_37_LICENSES_MAC_ARM64_SHA256: &str = "02378c48276fd1f2f31f4fd2cf203d7b4c4a31027e9e23ca6e02ab4261298d84";
+const PHP_8_3_37_LICENSES_MAC_AMD64_SHA256: &str = "5e1e050b3d1e35bfe8907058b0ccd54cd6ac44476d50a117319e06aa916cba85";
+const PHP_8_4_28_LICENSES_MAC_ARM64_SHA256: &str = "33f619ec268a8871e47936d20241093a1fcaf7fba71ec6d82fdc809169045698";
+const PHP_8_4_28_LICENSES_MAC_AMD64_SHA256: &str = "8949cef8e10ffa93f3fd2f01c0ab6f94225317836cc9f047d7bf7d80921fe6e1";
+const PHP_8_5_13_LICENSES_MAC_ARM64_SHA256: &str = "32ca6658fde12d870d5ff89c81f975c4f6d0fc59a95199fbeef0f75254346eb3";
+const PHP_8_5_13_LICENSES_MAC_AMD64_SHA256: &str = "6e2e8151dee70671d5b274f9f8bf3e51a4ec074809b1647702dc9b15135a051f";
 
 /// Directory inside a published cache dir holding the artifact's licence texts.
 /// Matches the tarball's own top-level dir, so extraction is `strip = 0`.
@@ -2621,6 +2656,12 @@ fn licenses_spec(url: &str, name: &str, version: &str, arch: Arch) -> Result<Opt
             let (arm, amd) = php_linux_licenses_sha256(v).unwrap_or(("", ""));
             (arm, amd, format!("licenses-php-{v}-linux-{}.tar.gz", php_arch(arch)))
         }
+        // The mirrored Windows 7.4/8.0/8.1 zips: one artifact for every `Arch` (x64), told from
+        // the macOS and Linux builds of the same version by the file name, never by the host.
+        ("php", v) if url.contains("-nts-Win32-") && php_windows_licenses_sha256(v).is_some() => {
+            let hex = php_windows_licenses_sha256(v).unwrap_or("");
+            (hex, hex, format!("licenses-php-{v}-windows.tar.gz"))
+        }
         ("php", "7.4.33") | ("php-fpm", "7.4.33") if linux_74 => (
             PHP_7_4_33_LICENSES_LINUX_AARCH64_SHA256,
             PHP_7_4_33_LICENSES_LINUX_X86_64_SHA256,
@@ -2641,25 +2682,25 @@ fn licenses_spec(url: &str, name: &str, version: &str, arch: Arch) -> Result<Opt
             PHP_8_1_34_LICENSES_MAC_AMD64_SHA256,
             format!("licenses-php-8.1.34-{}.tar.gz", php_arch(arch)),
         ),
-        ("php", "8.2.35") | ("php-fpm", "8.2.35") => (
-            PHP_8_2_35_LICENSES_MAC_ARM64_SHA256,
-            PHP_8_2_35_LICENSES_MAC_AMD64_SHA256,
-            format!("licenses-php-8.2.35-{}.tar.gz", php_arch(arch)),
+        ("php", "8.2.36") | ("php-fpm", "8.2.36") => (
+            PHP_8_2_36_LICENSES_MAC_ARM64_SHA256,
+            PHP_8_2_36_LICENSES_MAC_AMD64_SHA256,
+            format!("licenses-php-8.2.36-{}.tar.gz", php_arch(arch)),
         ),
-        ("php", "8.3.36") | ("php-fpm", "8.3.36") => (
-            PHP_8_3_36_LICENSES_MAC_ARM64_SHA256,
-            PHP_8_3_36_LICENSES_MAC_AMD64_SHA256,
-            format!("licenses-php-8.3.36-{}.tar.gz", php_arch(arch)),
+        ("php", "8.3.37") | ("php-fpm", "8.3.37") => (
+            PHP_8_3_37_LICENSES_MAC_ARM64_SHA256,
+            PHP_8_3_37_LICENSES_MAC_AMD64_SHA256,
+            format!("licenses-php-8.3.37-{}.tar.gz", php_arch(arch)),
         ),
-        ("php", "8.4.27") | ("php-fpm", "8.4.27") => (
-            PHP_8_4_27_LICENSES_MAC_ARM64_SHA256,
-            PHP_8_4_27_LICENSES_MAC_AMD64_SHA256,
-            format!("licenses-php-8.4.27-{}.tar.gz", php_arch(arch)),
+        ("php", "8.4.28") | ("php-fpm", "8.4.28") => (
+            PHP_8_4_28_LICENSES_MAC_ARM64_SHA256,
+            PHP_8_4_28_LICENSES_MAC_AMD64_SHA256,
+            format!("licenses-php-8.4.28-{}.tar.gz", php_arch(arch)),
         ),
-        ("php", "8.5.12") | ("php-fpm", "8.5.12") => (
-            PHP_8_5_12_LICENSES_MAC_ARM64_SHA256,
-            PHP_8_5_12_LICENSES_MAC_AMD64_SHA256,
-            format!("licenses-php-8.5.12-{}.tar.gz", php_arch(arch)),
+        ("php", "8.5.13") | ("php-fpm", "8.5.13") => (
+            PHP_8_5_13_LICENSES_MAC_ARM64_SHA256,
+            PHP_8_5_13_LICENSES_MAC_AMD64_SHA256,
+            format!("licenses-php-8.5.13-{}.tar.gz", php_arch(arch)),
         ),
         // One release, four targets: the file name carries os AND arch, and the os is read
         // from the artifact's own URL (the sweep resolves every OS from one host).
@@ -2830,14 +2871,14 @@ fn php_sha256(kind: &str, version: &str, arch: Arch) -> Option<&'static str> {
         ("fpm", "8.0.30") => (PHP_8_0_30_FPM_MAC_ARM64_SHA256, PHP_8_0_30_FPM_MAC_AMD64_SHA256),
         ("cli", "8.1.34") => (PHP_8_1_34_CLI_MAC_ARM64_SHA256, PHP_8_1_34_CLI_MAC_AMD64_SHA256),
         ("fpm", "8.1.34") => (PHP_8_1_34_FPM_MAC_ARM64_SHA256, PHP_8_1_34_FPM_MAC_AMD64_SHA256),
-        ("cli", "8.2.35") => (PHP_8_2_35_CLI_MAC_ARM64_SHA256, PHP_8_2_35_CLI_MAC_AMD64_SHA256),
-        ("fpm", "8.2.35") => (PHP_8_2_35_FPM_MAC_ARM64_SHA256, PHP_8_2_35_FPM_MAC_AMD64_SHA256),
-        ("cli", "8.3.36") => (PHP_8_3_36_CLI_MAC_ARM64_SHA256, PHP_8_3_36_CLI_MAC_AMD64_SHA256),
-        ("fpm", "8.3.36") => (PHP_8_3_36_FPM_MAC_ARM64_SHA256, PHP_8_3_36_FPM_MAC_AMD64_SHA256),
-        ("cli", "8.4.27") => (PHP_8_4_27_CLI_MAC_ARM64_SHA256, PHP_8_4_27_CLI_MAC_AMD64_SHA256),
-        ("fpm", "8.4.27") => (PHP_8_4_27_FPM_MAC_ARM64_SHA256, PHP_8_4_27_FPM_MAC_AMD64_SHA256),
-        ("cli", "8.5.12") => (PHP_8_5_12_CLI_MAC_ARM64_SHA256, PHP_8_5_12_CLI_MAC_AMD64_SHA256),
-        ("fpm", "8.5.12") => (PHP_8_5_12_FPM_MAC_ARM64_SHA256, PHP_8_5_12_FPM_MAC_AMD64_SHA256),
+        ("cli", "8.2.36") => (PHP_8_2_36_CLI_MAC_ARM64_SHA256, PHP_8_2_36_CLI_MAC_AMD64_SHA256),
+        ("fpm", "8.2.36") => (PHP_8_2_36_FPM_MAC_ARM64_SHA256, PHP_8_2_36_FPM_MAC_AMD64_SHA256),
+        ("cli", "8.3.37") => (PHP_8_3_37_CLI_MAC_ARM64_SHA256, PHP_8_3_37_CLI_MAC_AMD64_SHA256),
+        ("fpm", "8.3.37") => (PHP_8_3_37_FPM_MAC_ARM64_SHA256, PHP_8_3_37_FPM_MAC_AMD64_SHA256),
+        ("cli", "8.4.28") => (PHP_8_4_28_CLI_MAC_ARM64_SHA256, PHP_8_4_28_CLI_MAC_AMD64_SHA256),
+        ("fpm", "8.4.28") => (PHP_8_4_28_FPM_MAC_ARM64_SHA256, PHP_8_4_28_FPM_MAC_AMD64_SHA256),
+        ("cli", "8.5.13") => (PHP_8_5_13_CLI_MAC_ARM64_SHA256, PHP_8_5_13_CLI_MAC_AMD64_SHA256),
+        ("fpm", "8.5.13") => (PHP_8_5_13_FPM_MAC_ARM64_SHA256, PHP_8_5_13_FPM_MAC_AMD64_SHA256),
         _ => return None,
     };
     let v = match arch {
@@ -5339,7 +5380,7 @@ mod tier_tests {
         // Legacy13: every engine row, both slices, own bytes.
         let l13 = PinSet::for_tier(BinaryTier::Legacy13);
         assert!(l13.php_versions.contains(&"8.0.30"), "ours is minos 12.0 (php-8x-11)");
-        assert!(l13.php_versions.contains(&"7.4.33") && l13.php_versions.contains(&"8.5.12"));
+        assert!(l13.php_versions.contains(&"7.4.33") && l13.php_versions.contains(&"8.5.13"));
         for v in l13.mysql_versions {
             let a = manifest("mysql", v, "macos", Arch::Arm64).unwrap();
             let x = manifest("mysql", v, "macos", Arch::X86_64).unwrap();
@@ -6089,13 +6130,13 @@ mod tests {
     fn sweep_stale_trees_removes_only_the_asides() {
         let base = std::env::temp_dir().join(format!("rexenv-sst-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        for d in [".php-8.3.36.stale-9068", ".nginx-1.30.4.stale-12", "php-8.3.36", ".staging-php-8.3.36-1-0", "stale-1", ".x.stale-abc"] {
+        for d in [".php-8.3.37.stale-9068", ".nginx-1.30.4.stale-12", "php-8.3.37", ".staging-php-8.3.37-1-0", "stale-1", ".x.stale-abc"] {
             std::fs::create_dir_all(base.join(d).join("ext")).unwrap();
         }
         let mut gone = sweep_stale_trees_in(&base);
         gone.sort();
-        assert_eq!(gone, vec![".nginx-1.30.4.stale-12".to_string(), ".php-8.3.36.stale-9068".to_string()]);
-        for kept in ["php-8.3.36", ".staging-php-8.3.36-1-0", "stale-1", ".x.stale-abc"] {
+        assert_eq!(gone, vec![".nginx-1.30.4.stale-12".to_string(), ".php-8.3.37.stale-9068".to_string()]);
+        for kept in ["php-8.3.37", ".staging-php-8.3.37-1-0", "stale-1", ".x.stale-abc"] {
             assert!(base.join(kept).exists(), "{kept} must survive");
         }
         let _ = std::fs::remove_dir_all(&base);
@@ -6107,7 +6148,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(&base).unwrap();
         assert!(!has_any_cache_in(&base, "nginx"), "empty");
-        for d in ["php-fpm-8.3.36", "phpmyadmin-5.2.3", ".staging-nginx-1.30.4-1-0", "nginx-old"] {
+        for d in ["php-fpm-8.3.37", "phpmyadmin-5.2.3", ".staging-nginx-1.30.4-1-0", "nginx-old"] {
             std::fs::create_dir_all(base.join(d)).unwrap();
         }
         std::fs::write(base.join("caddy-2.11.4"), b"").unwrap();
@@ -6837,7 +6878,7 @@ mod tests {
     fn a_stale_tree_is_retired_whole() {
         let bin = std::env::temp_dir().join(format!("rexenv-retire-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&bin);
-        let dir = bin.join("php-8.4.27");
+        let dir = bin.join("php-8.4.28");
         std::fs::create_dir_all(dir.join("ext")).unwrap();
         std::fs::write(dir.join("php.exe"), "x").unwrap();
         std::fs::write(dir.join("ext/php_curl.dll"), "x").unwrap();
@@ -6855,10 +6896,10 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("rexenv-addon-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("ext")).unwrap();
-        assert!(!addons_satisfied(&dir, "php", "8.4.27", "windows"));
+        assert!(!addons_satisfied(&dir, "php", "8.4.28", "windows"));
         std::fs::write(dir.join("ext/php_imap.dll"), "x").unwrap();
-        assert!(addons_satisfied(&dir, "php", "8.4.27", "windows"));
-        assert!(addons_satisfied(&dir, "php", "8.3.36", "windows"), "nothing owed");
+        assert!(addons_satisfied(&dir, "php", "8.4.28", "windows"));
+        assert!(addons_satisfied(&dir, "php", "8.3.37", "windows"), "nothing owed");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -8064,7 +8105,7 @@ mod tests {
             ("cloudflared", CLOUDFLARED_VERSION, "cloudflared-windows-amd64.exe", Archive::Raw, "cloudflared.exe"),
             ("mysql", MYSQL_VERSION, "archives/mysql-8.4/mysql-8.4.6-winx64.zip", Archive::ZipTree { strip: 1 }, "bin/mysqld.exe"),
             ("postgres", POSTGRES_VERSION, "postgresql-18.6.0-x86_64-pc-windows-msvc.tar.gz", Archive::TarGzTree { strip: 1 }, "bin/postgres.exe"),
-            ("php", PHP_VERSION, "archives/php-8.3.36-nts-Win32-vs16-x64.zip", Archive::ZipTree { strip: 0 }, "php.exe"),
+            ("php", PHP_VERSION, "archives/php-8.3.37-nts-Win32-vs16-x64.zip", Archive::ZipTree { strip: 0 }, "php.exe"),
         ];
         for (name, version, tail, archive, member) in cases {
             let arm = manifest(name, version, "windows", Arch::Arm64)
@@ -8077,24 +8118,40 @@ mod tests {
             assert_eq!(checksum_hex(&arm.checksum), checksum_hex(&amd.checksum), "{name}");
         }
         // The toolset in PHP's file name follows the minor.
-        for (v, toolset) in [("7.4.33", "vc15"), ("8.0.30", "vs16"), ("8.3.36", "vs16"), ("8.4.27", "vs17"), ("8.5.12", "vs17")] {
+        for (v, toolset) in [("7.4.33", "vc15"), ("8.0.30", "vs16"), ("8.3.37", "vs16"), ("8.4.28", "vs17"), ("8.5.13", "vs17")] {
             let url = manifest("php", v, "windows", Arch::X86_64).unwrap().url;
             assert!(url.ends_with(&format!("php-{v}-nts-Win32-{toolset}-x64.zip")), "{url}");
         }
         // The EOL minors carry the CVE-2026-109618/109619 backport only in Shivam Mathur's
-        // builds; php.net's 7.4.33/8.0.30/8.1.34 zips are the vulnerable ones. Served from
-        // their publisher, so rexenv owes no licence archive for them.
-        for (v, tag) in [("7.4.33", "php7.4"), ("8.0.30", "php8.0"), ("8.1.34", "php8.1")] {
-            let url = manifest("php", v, "windows", Arch::X86_64).unwrap().url;
-            assert!(
-                url.starts_with(&format!("https://github.com/shivammathur/php-builder-windows/releases/download/{tag}/")),
-                "{url}"
-            );
-            assert!(!is_self_distributed(&url), "{url}");
+        // builds; php.net's 7.4.33/8.0.30/8.1.34 zips are the vulnerable ones. Served from OUR
+        // immutable mirror (the publisher replaces its assets in place — two outages), so
+        // rexenv is their distributor and owes the licence archive of the same release.
+        for v in ["7.4.33", "8.0.30", "8.1.34"] {
+            let spec = manifest("php", v, "windows", Arch::X86_64).unwrap();
+            let url = &spec.url;
+            assert!(url.starts_with(&format!("{RUNTIMES_RELEASE_BASE}/php-windows-legacy-4/")), "{url}");
+            assert!(is_self_distributed(url), "{url}");
+            for arch in [Arch::Arm64, Arch::X86_64] {
+                let lic = licenses_spec(url, "php", v, arch).unwrap().expect("a mirrored zip owes its licences");
+                assert_eq!(lic.url, format!("{RUNTIMES_RELEASE_BASE}/php-windows-legacy-4/licenses-php-{v}-windows.tar.gz"));
+                assert_eq!(checksum_hex(&lic.checksum), php_windows_licenses_sha256(v).unwrap(), "{v}");
+            }
+            // The macOS and Linux builds of the same version keep their own archives.
+            for os in ["macos", "linux"] {
+                let other = manifest("php", v, os, Arch::Arm64).unwrap();
+                let lic = licenses_spec(&other.url, "php", v, Arch::Arm64).unwrap().unwrap();
+                assert!(!lic.url.contains("windows"), "{os} {v}: {}", lic.url);
+            }
         }
-        for v in ["8.2.35", "8.3.36", "8.4.27", "8.5.12"] {
+        // Build 3 of the mirror went out without licences: no pin may ever name it.
+        for v in PHP_VERSIONS {
+            let url = manifest("php", v, "windows", Arch::X86_64).unwrap().url;
+            assert!(!url.contains("php-windows-legacy-3"), "{url}");
+        }
+        for v in ["8.2.36", "8.3.37", "8.4.28", "8.5.13"] {
             let url = manifest("php", v, "windows", Arch::X86_64).unwrap().url;
             assert!(url.starts_with("https://downloads.php.net/~windows/releases/archives/"), "{url}");
+            assert!(licenses_spec(&url, "php", v, Arch::X86_64).unwrap().is_none(), "php.net distributes {v}");
         }
     }
 
@@ -8218,8 +8275,8 @@ mod tests {
     fn manifest_pins_the_linux_artifacts_for_both_archs() {
         let cases: &[(&str, &str, &str, &str, Archive, &str)] = &[
             ("caddy", CADDY_VERSION, "caddy_2.11.4_linux_amd64.tar.gz", "caddy_2.11.4_linux_arm64.tar.gz", Archive::TarGz, "caddy"),
-            ("php", PHP_VERSION, "php-8.3.36-cli-linux-x86_64.tar.gz", "php-8.3.36-cli-linux-aarch64.tar.gz", Archive::TarGz, "php"),
-            ("php-fpm", PHP_VERSION, "php-8.3.36-fpm-linux-x86_64.tar.gz", "php-8.3.36-fpm-linux-aarch64.tar.gz", Archive::TarGz, "php-fpm"),
+            ("php", PHP_VERSION, "php-8.3.37-cli-linux-x86_64.tar.gz", "php-8.3.37-cli-linux-aarch64.tar.gz", Archive::TarGz, "php"),
+            ("php-fpm", PHP_VERSION, "php-8.3.37-fpm-linux-x86_64.tar.gz", "php-8.3.37-fpm-linux-aarch64.tar.gz", Archive::TarGz, "php-fpm"),
             ("nginx", NGINX_VERSION, "nginx-binaries/nginx-1.30.4-x86_64-linux", "nginx-binaries/nginx-1.30.4-aarch64-linux", Archive::Raw, "nginx"),
             ("mysql", MYSQL_VERSION, "mysql-8.4.6-linux-glibc2.28-x86_64.tar.xz", "mysql-8.4.6-linux-glibc2.28-aarch64.tar.xz", Archive::TarXzTree, "bin/mysqld"),
             ("postgres", POSTGRES_VERSION, "postgresql-18.6.0-x86_64-unknown-linux-gnu.tar.gz", "postgresql-18.6.0-aarch64-unknown-linux-gnu.tar.gz", Archive::TarGzTree { strip: 1 }, "bin/postgres"),

@@ -10,17 +10,16 @@ Xdebug, and PHP **8.0–8.5**) rexenv is not the distributor: those are fetched
 from their own distributors, checksum-pinned, and carry their own licences; the
 pinned versions and sources are listed in `docs/PORTS.md`.
 
-**Windows (shipped since 0.8.x; this paragraph dated 13 Sep 2026, corrected 9 Oct 2026).** The
-Windows build downloads from distributors too, never from us: PHP from the PHP project's own
-Windows builds (`downloads.php.net/~windows`) — for the end-of-life 7.4.33, 8.0.30 and 8.1.34,
-from Shivam Mathur's builds of the PHP security backports (`github.com/shivammathur/php-builder-windows`,
-PHP License 3.01; since 24 Oct 2026, the CVE-2026-109618/109619 fix php.net never built for
-them) — for PHP 8.4 and 8.5 also the PECL `imap` 1.0.3
+**Windows (shipped since 0.8.x; this paragraph dated 13 Sep 2026, corrected 9 Oct and 30 Nov 2026).** The
+Windows build downloads from distributors too, with the exceptions named here: PHP 8.2–8.5 from the
+PHP project's own Windows builds (`downloads.php.net/~windows`) — **the end-of-life 7.4.33, 8.0.30
+and 8.1.34 are MIRRORED by rexenv since 30 Nov 2026** (the section below): Shivam Mathur's builds of
+the PHP security backports, which php.net never built for them — for PHP 8.4 and 8.5 also the PECL `imap` 1.0.3
 extension from the same site's official PECL builds (`~windows/pecl`, PHP License 3.01), because
 php.net's 8.4+ zips stopped carrying IMAP — nginx from nginx.org's Windows zip, MySQL
 from Oracle's `winx64` zips, PostgreSQL from theseus-rs's `x86_64-pc-windows-msvc`
 builds, and Caddy, Mailpit, FrankenPHP (since 24 Oct 2026, upstream's Windows zip) and
-cloudflared from their GitHub releases. **One exception since 24 Oct 2026: Apache httpd for
+cloudflared from their GitHub releases. **Another exception since 24 Oct 2026: Apache httpd for
 Windows is MIRRORED by rexenv** (the section below) — Apache Lounge's build, re-hosted on
 `rexenv/runtimes` because Apache Lounge keeps only its current build; rexenv is that mirror's
 distributor and ships the ASF's LICENSE and NOTICE beside it. The other "rexenv's own build"
@@ -244,6 +243,28 @@ friends — never mod_ssl, mod_http2 or mod_lua). Their notices are in the ASF `
 the libraries' own files inside the zip. The licence archive is load-bearing here as
 everywhere: `core::binaries` refuses to resolve a self-distributed artifact without one.
 
+## PHP 7.4.33 / 8.0.30 / 8.1.34 for Windows — Shivam Mathur's builds, MIRRORED (downloaded at runtime, distributed BY US)
+
+Not built by rexenv — mirrored. 7.4, 8.0 and 8.1 are end-of-life: php.net ships them no security
+fixes and no Windows builds of the backports. shivammathur/php-builder-windows (the builds
+setup-php installs) publishes nts x64 zips built from `shivammathur/php-src-backports`, still
+named 7.4.33 / 8.0.30 / 8.1.34 — and REPLACES those assets in place under the same name. rexenv
+pinned them at the publisher twice and both pins became an outage: the 21 Oct 2026 builds were
+replaced on 25 Oct (0.9.5 could not install the three versions), the 25 Oct builds on 19 Nov
+(0.9.8 the same). Since 30 Nov 2026 rexenv re-hosts the exact zips (`docs/PLAN-php-86.md` D2,
+owner ruling the same day).
+
+| | |
+|---|---|
+| Artifacts | `php-7.4.33-nts-Win32-vc15-x64.zip`, `php-8.0.30-nts-Win32-vs16-x64.zip`, `php-8.1.34-nts-Win32-vs16-x64.zip` — the publisher's builds of 19 Nov 2026 (the 19 Nov 2026 security release on top of the CVE-2026-109618/109619 fix), bytes unchanged: sha256 `d83bbf43…`, `27d67eff…`, `cc457821…`, equal to the publisher's assets at mirror time. Each zip's source (`…-src.zip`) is in the same release |
+| Mirrored by | `rexenv/runtimes` (public), `.github/workflows/php-windows.yml`, GitHub Actions — gated: the version string, `zend_mm_safe_error_ex` exported by the DLL (the backport's own symbol, absent from php.net's zips), the PATH_INFO guard of GHSA-5j3f-64r7-f564 in the source, the file set against php.net's, and on a Windows runner `php -m` and the fixed memory-exhaustion path |
+| Release | `php-windows-legacy-4` — immutable, never re-uploaded; a re-mirror is the next build number. **`php-windows-legacy-3` holds the same zips WITHOUT the licence archives and is never downloaded by rexenv**; `-1` and `-2` are records of the 21 Oct and 25 Oct bytes |
+| Pinned in | `core/binaries.rs` (`php_windows_sha256`, `php_windows_licenses_sha256`, `php_windows_mirror_tag`) |
+| Licence | PHP **PHP License 3.01**; the libraries the zips bundle as DLLs — OpenSSL 1.1.1w, ICU, libcurl, libpq, libxml2, libxslt, libssh2, nghttp2, libsodium, libzip, zlib, bzip2, liblzma, libiconv, libintl, glib, libffi, freetype, libpng, libjpeg / libjpeg-turbo, libwebp, libavif and aom (8.1), libxpm, oniguruma, libargon2, LMDB, QDBM, Cyrus SASL, OpenLDAP, net-snmp, HTML Tidy, enchant, MPIR (LGPL-3.0, with its GPL text), WinEditLine and the UW IMAP c-client — each under its own licence, one text per library and version in `licenses-php-<version>-windows.tar.gz` in the same release, beside PHP's `license.txt`, its `readme-redist-bins.txt` and its SBOM. The mirror's build fails when a DLL in a zip is claimed by no text |
+
+The archive is unpacked into `licenses/` beside `php.exe` in the same atomic publish as the
+interpreter; `core::binaries` refuses to resolve a self-distributed artifact without one.
+
 ## FrankenPHP 1.13.3 for Windows — upstream's build, MIRRORED (downloaded at runtime, distributed BY US)
 
 Not built by rexenv — mirrored. php/frankenphp publishes `frankenphp-windows-x86_64.zip` on its
@@ -332,10 +353,10 @@ connects to nothing and stalls until the server times it out.
 
 | | |
 |---|---|
-| Artifacts | `php-{8.0.30,8.1.34,8.2.35,8.3.36,8.4.27,8.5.12}-{cli,fpm}-macos-{aarch64,x86_64}.tar.gz`; since 23 Oct 2026 also `php-{…}-{cli,fpm}-linux-{aarch64,x86_64}.tar.gz` (fully static musl ELFs, same script and gates on Ubuntu runners — static-php.dev's Linux builds have the same `pdo_pgsql` hole and had no build of the CVE-2026-109618/109619 patches) |
+| Artifacts | `php-{8.0.30,8.1.34,8.2.36,8.3.37,8.4.28,8.5.13}-{cli,fpm}-macos-{aarch64,x86_64}.tar.gz`; since 23 Oct 2026 also `php-{…}-{cli,fpm}-linux-{aarch64,x86_64}.tar.gz` (fully static musl ELFs, same script and gates on Ubuntu runners — static-php.dev's Linux builds have the same `pdo_pgsql` hole and had no build of the CVE-2026-109618/109619 patches) |
 | Built by | `rexenv/runtimes` (public), static-php-cli 2.8.5, GitHub Actions |
-| Source | php.net release tarballs, fetched and pinned by static-php-cli; 8.1.34 since `php-8x-10`: `shivammathur/php-src-backports` @ `ae65ef4b9ede` (8.1 is EOL and php.net shipped no patch for CVE-2026-109618/109619), mirrored as an asset in the same release; 8.0.30 since `php-8x-11`: the same repository @ `190a0202b460`, mirrored the same way |
-| Release | macOS 8.2–8.5: `php-8x-9` (23 Oct 2026, php.net's CVE-2026-109618/109619 patches 8.2.35/8.3.36/8.4.27/8.5.12). macOS 8.1.34: `php-8x-10` (23 Oct 2026, the backport — same version, new bytes). Linux 8.1–8.5: `php-8x-linux-1` (23 Oct 2026, its own tag series). 8.0.30: `php-8x-11` (macOS) and `php-8x-linux-2` (Linux), 24 Oct 2026, the backport. Before them, `php-8x-8` (7 Oct 2026) — all five versions in one rebuild whose libcurl has no c-ares, so a site's own curl resolves `.rex` names — immutable, never re-uploaded; a rebuild is the next build number. `php-8x-3`…`php-8x-7` (one per version, libcurl linked to c-ares) are superseded and still published, as are `php-8x-1` and `php-8x-2`, whose builds lacked mbstring's regex half and gd's avif, which a module list cannot see |
+| Source | php.net release tarballs, fetched and pinned by static-php-cli; 8.1.34: `shivammathur/php-src-backports` @ `585c0ef8e836` (8.1 is EOL and php.net ships it no patches; the head of 24 Nov 2026, carrying the 19 Nov security release — was `ae65ef4b9ede` in `php-8x-10`), mirrored as an asset in the same release; 8.0.30: the same repository @ `5d85325de4b7` (was `190a0202b460` in `php-8x-11`), mirrored the same way |
+| Release | **Since 30 Nov 2026: macOS 8.0–8.5 `php-8x-12`, Linux 8.0–8.5 `php-8x-linux-3`** — php.net's 19 Nov 2026 security release (8.2.36/8.3.37/8.4.28/8.5.13) and the two backports rebuilt at the commits above. Before them — macOS 8.2–8.5: `php-8x-9` (23 Oct 2026, php.net's CVE-2026-109618/109619 patches 8.2.35/8.3.36/8.4.27/8.5.12). macOS 8.1.34: `php-8x-10` (23 Oct 2026, the backport — same version, new bytes). Linux 8.1–8.5: `php-8x-linux-1` (23 Oct 2026, its own tag series). 8.0.30: `php-8x-11` (macOS) and `php-8x-linux-2` (Linux), 24 Oct 2026, the backport. Before them, `php-8x-8` (7 Oct 2026) — all five versions in one rebuild whose libcurl has no c-ares, so a site's own curl resolves `.rex` names — immutable, never re-uploaded; a rebuild is the next build number. `php-8x-3`…`php-8x-7` (one per version, libcurl linked to c-ares) are superseded and still published, as are `php-8x-1` and `php-8x-2`, whose builds lacked mbstring's regex half and gd's avif, which a module list cannot see |
 | Pinned in | `core/binaries.rs` (`PHP_8_*_SHA256`, `php_self_hosted_tag`; Linux: `php_linux_sha256`, `php_linux_licenses_sha256`, `php_linux_tag`) |
 | Licence | **PHP License 3.01** (`licenses/PHP-3.01.txt`) |
 
@@ -404,8 +425,8 @@ true of any other row in `docs/PORTS.md`.
 |---|---|
 | Artifacts | `php-7.4.33-{cli,fpm}-macos-{aarch64,x86_64}.tar.gz`; since 25 Sep 2026 also `php-7.4.33-{cli,fpm}-linux-{aarch64,x86_64}.tar.gz` (fully static musl ELFs, same script on Ubuntu runners) |
 | Built by | `rexenv/runtimes` (public), static-php-cli, GitHub Actions |
-| Source | `shivammathur/php-src-backports` @ `9f3f6763497a` (the CVE-2026-109618/109619 fix; was `5a576d8eb53e` through `-7`) — mirrored as an asset in the same release, so the build is reproducible from URLs alone rather than from a branch that is rebased, not appended |
-| Release | `php-7.4.33-8` (23 Oct 2026), macOS and Linux — rebuilt from the fixed backports source, so both OSes are on one release again. Before it, macOS was on `php-7.4.33-6` and Linux on `php-7.4.33-7`; all of them stay published. Immutable, never re-uploaded; a rebuild is the next build number |
+| Source | `shivammathur/php-src-backports` @ `9608f3152844` (the head of 24 Nov 2026: the 19 Nov 2026 security release on top of the CVE-2026-109618/109619 fix; was `9f3f6763497a` in `-8`, `5a576d8eb53e` through `-7`) — mirrored as an asset in the same release, so the build is reproducible from URLs alone rather than from a branch that is rebased, not appended |
+| Release | `php-7.4.33-9` (30 Nov 2026), macOS and Linux. Before it `php-7.4.33-8` (23 Oct 2026) — rebuilt from the fixed backports source, so both OSes are on one release again — and before that, macOS was on `php-7.4.33-6` and Linux on `php-7.4.33-7`; all of them stay published. Immutable, never re-uploaded; a rebuild is the next build number |
 | Pinned in | `core/binaries.rs` (`PHP_7_4_33_*_SHA256`, `php_self_hosted_tag`; Linux: `PHP_7_4_33_*_LINUX_*_SHA256`, `PHP_7_4_33_LINUX_TAG`) |
 | Licence | **PHP License 3.01** (`licenses/PHP-3.01.txt`) |
 

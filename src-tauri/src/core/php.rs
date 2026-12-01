@@ -1581,39 +1581,39 @@ mod tests {
 
     #[test]
     fn an_update_that_removes_postgresql_says_so_and_names_the_sites() {
-        // The case: a minor rexenv builds (8.3.36, driver) with upstream's next
-        // patch on offer (8.3.37, no driver). That is the ONLY direction that
+        // The case: a minor rexenv builds (8.3.37, driver) with upstream's next
+        // patch on offer (8.3.38, no driver). That is the ONLY direction that
         // costs anything.
         // The php-fpm platforms' answer (rexenv/runtimes' builds, asked per patch); the
         // Windows group's is at the end. Stated per model so it holds on every host.
         let fpm = crate::platform::traits::PoolModel::Fpm;
         let update_cost = |c: &str, u: Option<&str>, s: &[String]| update_cost_on(&fpm, c, u, s);
         let none: [String; 0] = [];
-        let cost = update_cost("8.3.36", Some("8.3.37"), &none).expect("a cost");
-        assert!(cost.contains("8.3.37") && cost.contains("PostgreSQL"), "{cost}");
+        let cost = update_cost("8.3.37", Some("8.3.38"), &none).expect("a cost");
+        assert!(cost.contains("8.3.38") && cost.contains("PostgreSQL"), "{cost}");
         assert!(cost.contains("no site here uses it"), "with no sites, say so: {cost}");
 
         // With sites, it names them — a warning a user cannot check is a warning
         // they will click past.
-        let one = update_cost("8.3.36", Some("8.3.37"), &["shop.rex".to_string()]).unwrap();
+        let one = update_cost("8.3.37", Some("8.3.38"), &["shop.rex".to_string()]).unwrap();
         assert!(one.contains("shop.rex"), "{one}");
         let two = update_cost(
-            "8.3.36",
-            Some("8.3.37"),
+            "8.3.37",
+            Some("8.3.38"),
             &["shop.rex".to_string(), "api.rex".to_string()],
         )
         .unwrap();
         assert!(two.contains("2 sites") && two.contains("shop.rex") && two.contains("api.rex"));
 
         // Nothing to say in every other direction:
-        assert_eq!(update_cost("8.3.36", None, &none), None, "no offer, no cost");
+        assert_eq!(update_cost("8.3.37", None, &none), None, "no offer, no cost");
         assert_eq!(
-            update_cost("8.3.37", Some("8.3.38"), &none),
+            update_cost("8.3.38", Some("8.3.39"), &none),
             None,
             "neither build has the driver — the update takes nothing away"
         );
         assert_eq!(
-            update_cost("8.3.37", Some("8.3.34"), &none),
+            update_cost("8.3.38", Some("8.3.34"), &none),
             None,
             "already on a build without it"
         );
@@ -1629,7 +1629,7 @@ mod tests {
             zend_extensions: &[],
             per_version: &[],
         });
-        assert_eq!(update_cost_on(&group, "8.3.36", Some("8.3.37"), &none), None, "the group never loses the driver");
+        assert_eq!(update_cost_on(&group, "8.3.37", Some("8.3.38"), &none), None, "the group never loses the driver");
     }
 
     #[test]
@@ -1640,7 +1640,7 @@ mod tests {
         let fpm = crate::platform::traits::PoolModel::Fpm;
         let pdo_pgsql_supported = |v: &str| pdo_pgsql_supported_on(&fpm, v);
         let oldest_pdo_pgsql_minor = || oldest_pdo_pgsql_minor_on(&fpm);
-        for yes in ["8.0.30", "8.1.34", "8.2.35", "8.3.36", "8.4.27", "8.5.12"] {
+        for yes in ["8.0.30", "8.1.34", "8.2.36", "8.3.37", "8.4.28", "8.5.13"] {
             assert!(pdo_pgsql_supported(yes), "{yes} is one of ours");
         }
         // Upstream's do not — including patches NEWER than our pins, which is
@@ -1649,7 +1649,7 @@ mod tests {
         // (#550). 8.3.32 WAS that version and is now ours, which is the fix; a
         // future 8.3.33 puts the machine right back there, so the shape is
         // asserted with the versions upstream will publish next.
-        for no in ["7.4.33", "8.0.31", "8.3.37", "8.2.36", "8.4.28", "8.5.13"] {
+        for no in ["7.4.33", "8.0.31", "8.3.38", "8.2.37", "8.4.29", "8.5.14"] {
             assert!(!pdo_pgsql_supported(no), "{no} is not a build rexenv made");
         }
         // 7.4 is OURS and still has no driver: the answer must come from the

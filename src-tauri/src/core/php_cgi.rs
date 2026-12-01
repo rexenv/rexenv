@@ -590,16 +590,16 @@ mod tests {
         let zend = |v: &str| -> Vec<String> {
             render_cli_ini(&RULES, v, dir).lines().filter_map(|l| l.strip_prefix("zend_extension = ").map(String::from)).collect()
         };
-        assert_eq!(zend("8.4.27"), ["opcache"], "8.4 ships php_opcache.dll and must still load it");
-        assert!(zend("8.5.12").is_empty(), "8.5 has no php_opcache.dll to load");
-        let group_ini = render_ini(&RULES, "8.5.12", dir, Path::new("/l.log"), None, &[]);
+        assert_eq!(zend("8.4.28"), ["opcache"], "8.4 ships php_opcache.dll and must still load it");
+        assert!(zend("8.5.13").is_empty(), "8.5 has no php_opcache.dll to load");
+        let group_ini = render_ini(&RULES, "8.5.13", dir, Path::new("/l.log"), None, &[]);
         assert!(!group_ini.contains("zend_extension"), "the group's ini follows the version too:\n{group_ini}");
         let out_85 = "[PHP Modules]\ncurl\nZend OPcache\n\n[Zend Modules]\nZend OPcache\n";
-        assert_eq!(preflight_verdict(&RULES, "8.5.12", true, out_85), Ok(()));
-        let err = preflight_verdict(&RULES, "8.5.12", true, "[PHP Modules]\ncurl\n").unwrap_err();
+        assert_eq!(preflight_verdict(&RULES, "8.5.13", true, out_85), Ok(()));
+        let err = preflight_verdict(&RULES, "8.5.13", true, "[PHP Modules]\ncurl\n").unwrap_err();
         assert!(err.contains("Zend OPcache"), "built in or not, OPcache must show loaded: {err}");
         // The Dell's own line, as php-cgi prints it.
         let warned = "Warning: Failed loading Zend extension 'opcache' (tried: C:\\php\\ext\\opcache (The specified module could not be found)) in Unknown on line 0\n[PHP Modules]\ncurl\nZend OPcache\n";
-        assert!(preflight_verdict(&RULES, "8.5.12", true, warned).is_err(), "a Zend extension's load failure passed the preflight");
+        assert!(preflight_verdict(&RULES, "8.5.13", true, warned).is_err(), "a Zend extension's load failure passed the preflight");
     }
 }

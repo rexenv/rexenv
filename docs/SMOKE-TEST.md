@@ -4368,6 +4368,20 @@ stall is recorded here, not as a defect.**
   The READ half ran 24 Oct 2026 on the Dell: serial 12 accepted, `Adminer 6.2.0` offered through it
   (serial 1 had been refused as a replay of the macOS document's 11 — ledger #910).
 
+### PHP 7.4 / 8.0 / 8.1 come from rexenv's mirror, with their licences (30 Nov 2026, ledger #980)
+- [ ] On a machine with no `bin\php-7.4.33`, `bin\php-8.0.30` or `bin\php-8.1.34` (or with the
+  25 Oct bytes cached): create a site on **PHP 7.4**, then 8.0, then 8.1. Each download comes from
+  `github.com/rexenv/runtimes/releases/download/php-windows-legacy-4/` (`rexenv.log`), the site
+  answers 200 with `X-Powered-By: PHP/7.4.33` (8.0.30, 8.1.34), and `bin\php-<v>\licenses\` holds
+  `PHP-LICENSE.txt`, `README.txt` and one text per bundled library. **Tell:** "checksum mismatch …
+  the upstream file changed" — what 0.9.8 answers since 19 Nov, when the publisher replaced the
+  three zips; or a `php-<v>` folder without `licenses\`. Upgrading over 0.9.8 with the old bytes
+  cached: the launch repair refetches all three (same version string, new digest) and the php-cgi
+  groups come back by themselves.
+- [ ] The 19 Nov 2026 patches: a site on each of 8.2, 8.3, 8.4, 8.5 answers `PHP/8.2.36`,
+  `/8.3.37`, `/8.4.28`, `/8.5.13` from php.net's archive zips; `php -m` in the site's Terminal still
+  lists `imap` on 8.4 and 8.5 (the PECL addon is per minor, not per patch).
+
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
 - [x] **New Site** offers Nginx only; its note says *"OpenLiteSpeed has no Windows build — it
