@@ -196,8 +196,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   (`windows_php_pool_check`) — 8.2.36, 8.4.28, 8.5.13 and the three mirrored versions were not downloaded
   there (a ~28 KB/s uplink that day); their URLs and digests are `manifest_sweep_check`'s. Until 0.9.9 ships, a
   0.9.8 Windows install is still refused 7.4, 8.0 and 8.1 on a fresh download. **FrankenPHP is NOT moved:**
-  1.13.6 embeds 8.5.13; its Intel Mac build went green only on 2 Dec 2026 (runtimes PR #65, draft, nothing
-  published), so FrankenPHP sites stay on 1.13.3 / PHP 8.5.12 — the row below. `docs/PLAN-php-86.md` §3 (Track A).
+  0.9.9 ships FrankenPHP 1.13.3 / PHP 8.5.12; the tree moved to 1.13.6 / 8.5.13 on 2 Dec 2026 (the row below),
+  which reaches users with the next release. `docs/PLAN-php-86.md` §3 (Track A).
 - [ ] **PHP 8.6 — shipped in 0.9.9 (1 Dec 2026) and serving sites on all three OSes; open for what was not
   looked at by eye (below) and the VC++ 14.44 banner on a Windows PC that has it.** ✓ B4: runtimes' publisher knows the minor (`php-8x-13`, `php-8x-linux-4`, `vs18`; runtimes#67) — no
   document carries an 8.6 row until php.net ships 8.6.1, because a new minor only ever arrives in a release. macOS `php-8x-13`, Linux `php-8x-linux-4`, php.net's `vs18` zip on Windows, port 9786. It is offered
@@ -236,21 +236,17 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   columns share that row, so the fix is the tag's length or the grid, not a wider select.
 - [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
   30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
-- [ ] **FrankenPHP is on 1.13.3 (PHP 8.5.12) — 1.13.6 embeds 8.5.13, the 19 Nov security release. The Intel
-  Mac build is green; what is left is the owner's.** One FrankenPHP version serves all four targets, so none
-  moved while the Intel build did not exist. It does now, gates only, nothing published (runtimes run
-  46755505411, 2 Dec 2026, PR #65 still a draft): FrankenPHP v1.13.6 / PHP 8.5.13, 80 extensions and 2200
-  functions as upstream's arm64, all 175 Go modules at upstream's versions. Three causes, one per failed run,
-  each fixed in `scripts/build-frankenphp.sh`: (1) Homebrew's OpenSSL 3 headers in `/usr/local/include` sat
-  ahead of the build tool's own, so its curl was compiled against them and linked to OpenSSL 4.1 — the
-  directory is moved aside on a runner and refused elsewhere; (2) xcaddy labels the replaced module with the
-  newest release on the proxy (v1.14.0) — provenance is now the replacement and `vcs.revision`; (3) the Caddy
-  plugins were unversioned, and mercure v1.1.7 came out between two runs — they are built at the versions the
-  pinned checkout's `caddy/go.mod` requires, and the verify job fails on any module version that differs. A
-  fourth run died without a word in the licence loop (cause unknown; it downloads from a container) — a failed
-  download is now retried and named. **Owed, owner's go first:** 1.13.6 or upstream's 1.14.0 (out 21 Nov, PHP
-  8.6 by default — a different embedded PHP for every FrankenPHP site); then the publish run, PR #65 out of
-  draft, the four pins in `core/binaries.rs` + `docs/PORTS.md`, and a run per OS.
+- [ ] **FrankenPHP 1.13.6 (PHP 8.5.13, the 19 Nov security release) is pinned on all four targets — open for
+  a FrankenPHP site served through an installed app on each OS, and for the release that carries it.** Owner
+  ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0 (PHP 8.6 embedded). Published from runtimes main
+  `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS
+  arm64 + Linux, mirrored), `frankenphp-windows-2` (upstream's zip, mirrored) — immutable, digests equal to
+  full downloads. ✓ `manifest_sweep_check` PASS; `frankenphp_fetch` through the provider on the dev Mac
+  (arm64), the 22.04 VM (aarch64) and the Dell: "FrankenPHP v1.13.6 PHP 8.5.13 Caddy v2.11.9", licences
+  beside each (ledger #957). The Intel build's four failed runs and their fixes are in `core/binaries.rs`
+  beside the pins. **Not run:** an existing FrankenPHP site moving from 1.13.3 to 1.13.6 at launch, and a
+  new one, through a built app on macOS, Windows and Linux — the next release's draft is where
+  (`docs/SMOKE-TEST.md`'s FrankenPHP rows); 0.9.9 users stay on 8.5.12 for FrankenPHP sites until then.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
   a published `manifest.json` naming a PHP patch newer than the pin — no run has met one yet (0.9.6's §M, 6 Nov 2026,

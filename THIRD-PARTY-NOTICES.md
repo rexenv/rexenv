@@ -265,37 +265,37 @@ owner ruling the same day).
 The archive is unpacked into `licenses/` beside `php.exe` in the same atomic publish as the
 interpreter; `core::binaries` refuses to resolve a self-distributed artifact without one.
 
-## FrankenPHP 1.13.3 for Windows — upstream's build, MIRRORED (downloaded at runtime, distributed BY US)
+## FrankenPHP 1.13.6 for Windows — upstream's build, MIRRORED (downloaded at runtime, distributed BY US)
 
 Not built by rexenv — mirrored. php/frankenphp publishes `frankenphp-windows-x86_64.zip` on its
-release (frankenphp.exe plus the official PHP 8.5.12 thread-safe DLLs), and REPLACED that asset
+release (frankenphp.exe plus the official PHP 8.5.13 thread-safe DLLs), and REPLACED v1.13.3's asset
 in place on 24 Oct 2026, hours after rexenv had pinned its digest; a user's first FrankenPHP
 site then refused with "checksum mismatch". Since that day rexenv re-hosts the exact zip
 (`docs/archive/PLAN-windows-servers.md` D3).
 
 | | |
 |---|---|
-| Artifact | `frankenphp-windows-x86_64.zip` (php/frankenphp v1.13.3) — bytes unchanged, sha256 `eb6cbfc5…` equal to GitHub's digest for the asset at mirror time |
-| Mirrored by | `rexenv/runtimes` (public), `.github/workflows/frankenphp-windows.yml`, GitHub Actions — gated on a Windows runner (`frankenphp version`, embedded PHP 8.5.12, the SMTP ini keys honoured) |
-| Release | `frankenphp-windows-1` — immutable, never re-uploaded; a re-mirror is the next build number |
-| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_3_WIN_AMD64_SHA256`, `FRANKENPHP_WINDOWS_TAG`) |
-| Licence | FrankenPHP **MIT**; Caddy v2.11.7 **Apache-2.0**; the embedded PHP **PHP License 3.01**; the bundled DLLs (OpenSSL 3, ICU 77, libpq, libsodium, SQLite, libssh2, nghttp2, brotli, enchant, glib) as upstream's `readme-redist-bins.txt` lists them — all in `licenses-frankenphp-1.13.3-windows.tar.gz` in the same release |
+| Artifact | `frankenphp-windows-x86_64.zip` (php/frankenphp v1.13.6) — bytes unchanged, sha256 `076c319a…` equal to GitHub's digest for the asset at mirror time |
+| Mirrored by | `rexenv/runtimes` (public), `.github/workflows/frankenphp-windows.yml`, GitHub Actions — gated on a Windows runner (`frankenphp version`, embedded PHP 8.5.13, the SMTP ini keys honoured) |
+| Release | `frankenphp-windows-2` (2 Dec 2026; `frankenphp-windows-1` was v1.13.3) — immutable, never re-uploaded; a re-mirror is the next build number |
+| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_6_WIN_AMD64_SHA256`, `FRANKENPHP_WINDOWS_TAG`) |
+| Licence | FrankenPHP **MIT**; Caddy v2.11.9 **Apache-2.0**; the embedded PHP **PHP License 3.01**; the bundled DLLs (OpenSSL 3, ICU 77, libpq, libsodium, SQLite, libssh2, nghttp2, brotli, enchant, glib) as upstream's `readme-redist-bins.txt` lists them — all in `licenses-frankenphp-1.13.6-windows.tar.gz` in the same release |
 
-## FrankenPHP 1.13.3 for macOS arm64 and Linux — upstream's builds, MIRRORED (downloaded at runtime, distributed BY US)
+## FrankenPHP 1.13.6 for macOS arm64 and Linux — upstream's builds, MIRRORED (downloaded at runtime, distributed BY US)
 
 Not built by rexenv — mirrored, for the Windows zip's reason two days later: php/frankenphp REPLACED
 `frankenphp-mac-arm64`, `frankenphp-linux-x86_64` and `frankenphp-linux-aarch64` on its v1.13.3 release
 in place on 26 Oct 2026 (rebuilt from the same tag commit), and every fresh download against rexenv's
 pins then refused with "checksum mismatch" (found 7 Nov 2026). Since that day rexenv re-hosts the exact
-bytes (ledger #957).
+bytes (ledger #957) — v1.13.6's since 2 Dec 2026.
 
 | | |
 |---|---|
-| Artifacts | `frankenphp-mac-arm64` `7cffdb2f…`, `frankenphp-linux-x86_64` `f88db997…`, `frankenphp-linux-aarch64` `73bd5e8b…` — bytes unchanged, each equal to GitHub's digest at mirror time |
-| Mirrored by | `rexenv/runtimes` (public), `.github/workflows/frankenphp-upstream.yml` — php/frankenphp build provenance verified; run on macos-15, ubuntu-22.04 and ubuntu-22.04-arm (`frankenphp version`, embedded PHP 8.5.12, `hash('sha256')`, the macOS build's VCS stamp = the tag commit, unmodified) |
-| Release | `frankenphp-1.13.3-2` — immutable, never re-uploaded; a re-mirror is the next build number |
-| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_3_MAC_ARM64_SHA256`, `FRANKENPHP_1_13_3_LINUX_*_SHA256`, `FRANKENPHP_UPSTREAM_MIRROR_TAG`) |
-| Licence | FrankenPHP **MIT**; Caddy v2.11.7 **Apache-2.0**; the embedded PHP 8.5.12 and its static libraries as static-php-cli lists them for this release and commit (the same set as rexenv's Intel build, `frankenphp-1.13.3-1`); on Linux musl's **MIT** COPYRIGHT — in `licenses-frankenphp-1.13.3-<os>.tar.gz` beside each binary |
+| Artifacts | `frankenphp-mac-arm64` `7548cb69…`, `frankenphp-linux-x86_64` `f0639ab1…`, `frankenphp-linux-aarch64` `6c73e46c…` (php/frankenphp v1.13.6) — bytes unchanged, each equal to GitHub's digest at mirror time |
+| Mirrored by | `rexenv/runtimes` (public), `.github/workflows/frankenphp-upstream.yml` — php/frankenphp build provenance verified; run on macos-15, ubuntu-22.04 and ubuntu-22.04-arm (`frankenphp version`, embedded PHP 8.5.13, `hash('sha256')`, the macOS build's VCS stamp = the tag commit, unmodified) |
+| Release | `frankenphp-1.13.6-2` — immutable, never re-uploaded; a re-mirror is the next build number |
+| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_6_MAC_ARM64_SHA256`, `FRANKENPHP_1_13_6_LINUX_*_SHA256`, `FRANKENPHP_UPSTREAM_MIRROR_TAG`) |
+| Licence | FrankenPHP **MIT**; Caddy v2.11.9 **Apache-2.0**; the embedded PHP 8.5.13 and its static libraries as static-php-cli lists them for this release and commit (the same set as rexenv's Intel build, `frankenphp-1.13.6-1`); on Linux musl's **MIT** COPYRIGHT — in `licenses-frankenphp-1.13.6-<os>.tar.gz` beside each binary |
 
 ## OpenLiteSpeed 1.9.3 — rexenv's own build (downloaded at runtime, distributed BY US)
 
@@ -395,10 +395,10 @@ Intel runners. Statically linked dependencies' licences
 travel the same way as for 7.4 below, as `licenses-php-<version>-<arch>.tar.gz`
 in the same release.
 
-## FrankenPHP 1.13.3 for Intel Macs — rexenv's own build (downloaded at runtime, distributed BY US)
+## FrankenPHP 1.13.6 for Intel Macs — rexenv's own build (downloaded at runtime, distributed BY US)
 
 FrankenPHP 1.13.2 (PHP 8.5.12, the CVE-2026-109618/109619 fix) dropped its Intel Mac asset
-when it moved to static-php-cli v3, and 1.13.3 (same PHP) did not bring it back. The Apple Silicon and Linux binaries are still upstream's
+when it moved to static-php-cli v3, and neither 1.13.3 (same PHP) nor 1.13.6 (PHP 8.5.13, the 19 Nov 2026 security release) brought it back. The Apple Silicon and Linux binaries are still upstream's
 and are not ours to redistribute; the Intel Mac one is built by rexenv from upstream's own
 `build-static.sh` and so is distributed by us.
 
@@ -406,13 +406,13 @@ and are not ours to redistribute; the Intel Mac one is built by rexenv from upst
 |---|---|
 | Artifact | `frankenphp-mac-x86_64` |
 | Built by | `rexenv/runtimes` (public), `scripts/build-frankenphp.sh`, GitHub Actions |
-| Source | `php/frankenphp` @ `ae3d5b94` (tag v1.13.3), built with a pinned static-php-cli v3 nightly mirrored in the same release |
-| Release | `frankenphp-1.13.3-1` (23 Oct 2026) — immutable, never re-uploaded |
-| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_3_*_SHA256`, `FRANKENPHP_MAC_X86_64_TAG`) |
+| Source | `php/frankenphp` @ `67751387` (tag v1.13.6), built with a pinned static-php-cli v3 nightly mirrored in the same release |
+| Release | `frankenphp-1.13.6-1` (2 Dec 2026) — immutable, never re-uploaded |
+| Pinned in | `core/binaries.rs` (`FRANKENPHP_1_13_6_*_SHA256`, `FRANKENPHP_MAC_X86_64_TAG`) |
 | Licence | FrankenPHP **MIT**; Caddy **Apache-2.0**; the embedded PHP **PHP License 3.01** |
 
 Every statically linked C library and Go module travels with it as
-`licenses-frankenphp-1.13.3-mac-x86_64.tar.gz` in the same release, collected from the
+`licenses-frankenphp-1.13.6-mac-x86_64.tar.gz` in the same release, collected from the
 sources the build used and the module versions the binary's own `build-info` names.
 
 ## PHP 7.4.33 — rexenv's own build (downloaded at runtime, distributed BY US)
