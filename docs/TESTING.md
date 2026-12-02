@@ -767,6 +767,12 @@ it can:
   "no overlap, one line" at 980, and passed a fix that cut `smoke1w` to "S" on the Dell at ~945: it
   now measures readability at the Dell's width too. Red on both earlier layouts.
 
+- **Check (2 Dec 2026): `phpselect.js`** — New Site's PHP / Web server / Database selects: every
+  option, in the control's own font, fits the CLOSED control less the chevron (a closed select shows
+  the chosen option whole or cut). Fixture `?view=newsite&php86=1`: an installed 8.6 with a three-name
+  gap, every server and engine offered. **What it cost:** equal thirds cut `8.6 — no swoo` on the 15.8
+  VM; the first run also showed `7.4 — end of life` and `OpenLiteSpeed (.htaccess + LSCache)` cut —
+  both shipped for months, unmeasured. Planted (the 3-column grid; the whole-list tag) → red.
 - **Check (27 Oct 2026): `serverselect.js`** (#924, issue #8) — the Site page's Web server select
   inside its card at 980 and 1440, and the width a CLONE of it asks for (outside the flex row, no
   max-width) inside the card's content box. **What it cost:** the edge assertion alone passed on the

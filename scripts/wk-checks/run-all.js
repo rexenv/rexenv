@@ -23,6 +23,7 @@ const CHECKS = [
   "openin.js",
   "phppicker.js",
   "serverselect.js",
+  "phpselect.js",
   "detailheader.js",
   "siteswitch.js",
   "sitekey.js",

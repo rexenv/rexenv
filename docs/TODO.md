@@ -220,11 +220,18 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   for 8.6.** Re-check: apcu 5.1.29, redis 6.4.0 stable, a swoole release without the `>= 8.6` `#error`, a PECL
   imap build for `vs18`. Each comes back in runtimes' `docs/bulk-modules-8.6.txt` (a rebuild, new tag) and
   leaves `binaries::php_fpm_extension_gaps` / the Windows group's `DroppedFrom("8.6")` in the change that pins it.
-- [ ] **`a_refused_v4_wire_alone_is_an_edge_that_is_not_up` failed once in the bar (1 Dec 2026) and passes alone.**
+- [x] **`a_refused_v4_wire_alone_is_an_edge_that_is_not_up` failed once in the bar (1 Dec 2026) and passes alone.**
   Its fixture binds `127.0.0.1:0`, drops the listener and expects nothing to answer that port; in a parallel
   `cargo test --lib` run another test took the port in between, and the reading was `Unreadable`, not
   `NoAnswer`. One red in the runs of that day, three greens alone, green on the rerun. The fix is a port nothing
   else can be handed (hold a second, non-listening socket on it), not a retry.
+  ✓ 2 Dec 2026: the fixture (`refused_port`) is now the CLIENT end of a held loopback connection — nobody
+  listens there, and the ephemeral allocator skips it while it is bound. The "nothing else can bind it"
+  half turned out false on macOS: std's `TcpListener` sets `SO_REUSEADDR`, and an explicit bind of the held
+  port succeeded every run (an assertion of the opposite failed 3/3). So the fixture takes its own reading
+  and replaces a port that answers (≤5) — every claim assertion expects `false`, which a late listener also
+  gives, so only that reading could race. Plant: a listener put on the first port → "retried onto" a new
+  one, test green; `core::proxy` 25/25 three runs.
 - [x] **Did 0.9.8 on Windows offer the 19 Nov PHP patches from the signed manifest? No — and no Windows build
   ever had: a bug, fixed 2 Dec 2026 (ledger #983).** The offer asked every OS for `php` AND `php-fpm`; the Windows
   document has `php` rows only, so no patch was ever complete there. ✓ Re-asked on the Dell's published 0.9.8
@@ -233,9 +240,17 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `catalog_name()`; L0 + plant; `php_offer_check` PASS on the dev Mac and on the Dell (four patches offered, the
   old rule `None` for each). Ships with the next release; 0.9.9 on Windows still offers none — its pins already
   carry the 19 Nov patches, so nothing is pending there until the next PHP release.
-- [ ] **New Site's closed PHP select cuts 8.6's tag: it reads `8.6 — no swoo`** (15.8 VM, 0.9.9, 1 Dec 2026). The
+- [x] **New Site's closed PHP select cuts 8.6's tag: it reads `8.6 — no swoo`** (15.8 VM, 0.9.9, 1 Dec 2026). The
   open list and the amber sentence under the row are whole; the closed control is as wide as "8.3" needs. Three
   columns share that row, so the fix is the tag's length or the grid, not a wider select.
+  ✓ 2 Dec 2026, both: the tag names the first gap and counts the rest (`8.6 — no swoole +2`, every name
+  still in core's sentence), and PHP / Web server / Database sit two to a row like Site name / Domain.
+  Measured, not eyeballed — `wk-checks/phpselect.js` sizes every option of every select in that grid in
+  the control's own font: thirds left 125px, and `7.4 — end of life` (141px) was cut too; the measure also
+  caught `OpenLiteSpeed (.htaccess + LSCache)` at 247px in a 164px control, so the New Site server select
+  now carries the short names and says what Apache / OpenLiteSpeed read under the fields (the Overview's
+  #924 rule). Plants: the 3-column grid → red (83px controls); the whole-list tag → red (231px).
+  `serverselect.js`, `newsite-live.js` green. WebKit only — the real webviews are SMOKE's 8.6 row.
 - [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
   30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
 - [ ] **FrankenPHP 1.13.6 (PHP 8.5.13, the 19 Nov security release) is pinned on all four targets — open for

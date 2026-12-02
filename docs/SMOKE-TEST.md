@@ -765,8 +765,9 @@ accepts and then dies on, and that path used to persist the value anyway.
      seen; a WordPress site and a Laravel + PostgreSQL site answer 200 as PHP/8.6.0. NOT seen: the Settings chip,
      Site Health, the upload's thumbnails, the Environment card, the Xdebug toggle — the box stays open. -->
 - [ ] Settings → PHP versions lists **8.6** (pool port 9786) with a `no swoole, apcu, redis` chip
-  whose hover is the full sentence; no EOL chip. Install it. **New Site**: the PHP select reads
-  `8.6 — no swoole, apcu, redis`, and choosing it puts the sentence under the fields ("swoole, apcu
+  whose hover is the full sentence; no EOL chip. Install it. **New Site**: the closed PHP select reads
+  `8.6 — no swoole +2` whole (not cut at the chevron — 0.9.9 showed `8.6 — no swoo`), and choosing it
+  puts the sentence under the fields ("swoole, apcu
   and redis are not available on PHP 8.6 yet … should stay on PHP 8.5 for now") before Create.
   Create a WordPress site on it: it installs, `wp-admin` loads, Site Health reports **8.6.0**, a
   media upload makes its thumbnails (imagick IS in 8.6). The site's Environment card shows the same

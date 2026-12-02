@@ -27,12 +27,16 @@ function generatePassword(): string {
   return Array.from(buf, (n) => chars[n % chars.length]).join("");
 }
 
-/** Labels for the web servers; WHICH are offered is core's answer (`offeredWebServers`). */
-const SERVERS: { value: WebServer; label: string }[] = [
+/** Labels for the web servers; WHICH are offered is core's answer (`offeredWebServers`).
+ *  Short names in the select, what each READS in `note` under the fields — the Overview
+ *  card's rule (ledger #924): a closed select shows the chosen option whole or cut, and
+ *  `OpenLiteSpeed (.htaccess + LSCache)` needed 247px in a 164px control
+ *  (`wk-checks/phpselect.js`, 2 Dec 2026). */
+const SERVERS: { value: WebServer; label: string; note?: string }[] = [
   { value: "nginx", label: "Nginx" },
   { value: "frankenphp", label: "FrankenPHP" },
-  { value: "apache", label: "Apache (.htaccess)" },
-  { value: "openlitespeed", label: "OpenLiteSpeed (.htaccess + LSCache)" },
+  { value: "apache", label: "Apache", note: "Apache reads .htaccess." },
+  { value: "openlitespeed", label: "OpenLiteSpeed", note: "OpenLiteSpeed reads .htaccess and serves LSCache." },
 ];
 
 /** WordPress locales offered in the dialog ("" → default en_US). */
@@ -958,7 +962,7 @@ function Step2(p: {
   webServer: WebServer;
   setWebServer: (v: WebServer) => void;
   /** The servers core will accept on this build — never the module's own list (W10). */
-  offeredServers: { value: WebServer; label: string }[];
+  offeredServers: { value: WebServer; label: string; note?: string }[];
   /** Why a server the user might look for is absent, or undefined when none is. */
   serverNote?: string;
   /** The engines core will accept on this build — undefined until it answers (W10). */
@@ -1162,7 +1166,13 @@ function Step2(p: {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-[13px]">
+      {/* Two columns, not three: a closed select shows the chosen option whole or cut, and the
+          PHP one carries a version AND its tag (`7.4 — end of life`, `8.6 — no swoole +2`).
+          Thirds of this 516px dialog left ~125px of text — `8.6 — no swoo` on the 15.8 VM (1 Dec
+          2026), and `7.4 — end of life` cut the same way; a wider PHP third starved Web server's
+          `OpenLiteSpeed`. `wk-checks/phpselect.js` measures every option of every select here
+          against its closed control. */}
+      <div className="grid grid-cols-2 gap-[13px]">
         <Field label="PHP version">
           <select value={p.phpVersion} onChange={(e) => p.setPhpVersion(e.target.value)} className={cn(FIELD_SELECT, "font-mono")}>
             {p.installed.length === 0 && <option value={p.defaultVersion}>{p.defaultVersion}</option>}
@@ -1235,6 +1245,11 @@ function Step2(p: {
       {/* Why a web server is missing, said where it would have been — the same rule as the
           PostgreSQL note below: a control with fewer options than it had elsewhere reads as a
           bug unless it says why. */}
+      {p.offeredServers.find((s) => s.value === p.webServer)?.note && (
+        <div className="-mt-1 text-[0.6875rem] leading-[1.5] text-rex-text-muted">
+          {p.offeredServers.find((s) => s.value === p.webServer)?.note}
+        </div>
+      )}
       {p.serverNote && (
         <div className="-mt-1 text-[0.6875rem] leading-[1.5] text-rex-text-muted">{p.serverNote}</div>
       )}

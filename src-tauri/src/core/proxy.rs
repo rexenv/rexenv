@@ -1369,9 +1369,8 @@ mod tests {
     /// our edge's TLS on `[::1]` — a run on a real machine is its proof.
     #[tokio::test]
     async fn a_refused_v4_wire_alone_is_an_edge_that_is_not_up() {
-        // Bound then dropped: a port nothing listens on, on either family.
-        let port = std::net::TcpListener::bind("127.0.0.1:0").expect("a port").local_addr().unwrap().port();
-        assert_eq!(edge_wire_reading("adminer.rex", port).await, WireReading::NoAnswer, "fixture: refused");
+        // A refused port, held for the test's length; the fixture checks its own reading.
+        let (port, _held) = refused_port().await;
         assert!(!v4_refused_beside_our_edge("adminer.rex", port, WireReading::NoAnswer).await, "nothing answers [::1]");
         for other in [WireReading::Ours, WireReading::AnsweredNotOurs, WireReading::Unreadable] {
             assert!(!v4_refused_beside_our_edge("adminer.rex", port, other).await, "{other:?}");
@@ -1389,6 +1388,32 @@ mod tests {
         ] {
             assert!(src.contains("v4_refused_beside_our_edge(") && src.contains("v4_refused_sentence("), "{door} does not ask");
         }
+    }
+
+    /// A loopback port nothing answers — checked, not assumed — and held so the next
+    /// `bind(…:0)` in the parallel run is not handed it.
+    ///
+    /// The fixture used to bind `127.0.0.1:0` and drop the listener: a port free for the next
+    /// ephemeral bind anywhere in `cargo test --lib`, and once (1 Dec 2026) another test listened
+    /// there in between — the reading was `Unreadable`, not `NoAnswer`, and the test went red on
+    /// its FIXTURE, not its claim. Now: the CLIENT end of a held connection, whose ephemeral port
+    /// nobody listens on (a SYN is refused) and which every OS's ephemeral allocator skips while
+    /// a socket is bound to it. Not a promise that nothing can bind it: std's `TcpListener`
+    /// sets `SO_REUSEADDR`, and macOS then lets an EXPLICIT bind of a non-listening port through
+    /// (measured 2 Dec 2026 — an assertion of the opposite failed every run). So the reading is
+    /// taken here, and a port that answers is replaced, up to five times. Only this check could
+    /// race: every assertion on the claim expects `false`, which a late listener also yields.
+    async fn refused_port() -> (u16, (std::net::TcpListener, std::net::TcpStream, std::net::TcpStream)) {
+        for _ in 0..5 {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a listener");
+            let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).expect("a connection");
+            let (server, _) = listener.accept().expect("accepted");
+            let port = client.local_addr().unwrap().port();
+            if edge_wire_reading("adminer.rex", port).await == WireReading::NoAnswer {
+                return (port, (listener, client, server));
+            }
+        }
+        panic!("fixture: five held loopback ports in a row were answered by something");
     }
 
     /// Ledger #971 — an unreadable IPv4 wire is a holder ONLY with our marker answering IPv6
