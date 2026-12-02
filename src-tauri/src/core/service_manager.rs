@@ -2015,12 +2015,75 @@ impl ServiceManager {
         Ok(checks)
     }
 
+    /// The start plan's items that are ALREADY cached at the version this build wants while a
+    /// running service of that name still executes another rexenv-cached version — what the
+    /// launch must move even though it downloaded nothing (`launch_refetch_stack`).
+    ///
+    /// **Why:** the launch used to move only what IT fetched, so a new pin that was already
+    /// in the cache left every survivor on the old bytes until the user restarted it. Seen
+    /// 2 Dec 2026 on the Dell: FrankenPHP 1.13.6 pre-cached, a build pinning it adopted
+    /// `apw` / `fpw` on 1.13.3 and moved nothing, while macOS and Linux — fetching fresh —
+    /// moved theirs. The same hole for a launch that downloaded the new pin and was quit
+    /// before its restart: the next launch found it cached and moved nothing, forever.
+    /// Asked of the RUNNING processes, as `running_php_patches` asks the pools — a process
+    /// cannot be wrong about which bytes it runs.
+    ///
+    /// Only positive evidence moves a service ([`binaries::runs_off_pin`]): a pid whose
+    /// executable cannot be read (a root or elevated process) is left where it is. Caddy is
+    /// never named: [`Self::restart_onto_fetched`] does not restart the edge, so naming it
+    /// would only repeat that note at every launch. PHP is the pools' own launch step.
+    pub fn running_off_pin(
+        &self,
+        platform: &dyn Platform,
+        plan: &[crate::core::downloads::PlannedBinary],
+    ) -> Vec<crate::core::downloads::PlannedBinary> {
+        let Ok(bin_dir) = platform.paths().bin_dir() else {
+            return Vec::new();
+        };
+        let pids_of = |b: &crate::core::downloads::PlannedBinary| -> Vec<u32> {
+            match b.name.as_str() {
+                "nginx" => self.nginx.iter().map(Proc::id).collect(),
+                "mailpit" => self.mailpit.iter().map(Proc::id).collect(),
+                name => {
+                    if let Some(engine) = DbEngine::ALL.into_iter().find(|e| e.key() == name) {
+                        return self
+                            .dbs
+                            .get(&engine)
+                            .filter(|_| self.db_version(engine) == b.version)
+                            .map(|p| vec![p.id()])
+                            .unwrap_or_default();
+                    }
+                    let kind = match name {
+                        "frankenphp" => OverrideKind::Frankenphp,
+                        "httpd" => OverrideKind::Apache,
+                        "openlitespeed" => OverrideKind::Openlitespeed,
+                        _ => return Vec::new(),
+                    };
+                    self.overrides.values().filter(|o| o.kind == kind).map(|o| o.child.id()).collect()
+                }
+            }
+        };
+        plan.iter()
+            .filter(|b| b.cached && b.name != "caddy" && b.name != "php" && b.name != "php-fpm")
+            .filter(|b| {
+                pids_of(b).into_iter().any(|pid| {
+                    platform
+                        .supervisor()
+                        .pid_exe(pid)
+                        .is_some_and(|exe| binaries::runs_off_pin(&exe, &bin_dir, &b.name, &b.version))
+                })
+            })
+            .cloned()
+            .collect()
+    }
+
     /// Stop the whole stack.
     /// Move every RUNNING service whose binary the launch just fetched onto those bytes
     /// (ledger #898) — the non-PHP half of what an update owes the stack (PHP pools are
     /// restarted per minor by the launch itself). `fetched` holds only items the launch
     /// fetched successfully, so each re-resolve below is a cache hit, never a download
-    /// under this lock.
+    /// under this lock — or that was already cached and [`Self::running_off_pin`] found a
+    /// survivor still running another version of.
     ///
     /// Why: services outlive the app, so after an update re-pins or moves nginx, an
     /// engine, Mailpit or an override server, the survivors keep the OLD bytes until a
@@ -3856,6 +3919,8 @@ mod tests {
     struct TestSupervisor {
         master: Option<u32>,
         stopped: std::sync::Mutex<Vec<u32>>,
+        /// What `pid_exe` answers, per pid; an absent pid is an unreadable one.
+        exes: HashMap<u32, PathBuf>,
     }
     impl ProcessSupervisor for TestSupervisor {
         fn spawn(&self, _: &Path, _: &[String]) -> Result<std::process::Child> {
@@ -3870,6 +3935,9 @@ mod tests {
         }
         fn owned_master(&self, _port: u16, _marker: &str) -> Option<u32> {
             self.master
+        }
+        fn pid_exe(&self, pid: u32) -> Option<PathBuf> {
+            self.exes.get(&pid).cloned()
         }
     }
     struct OverrideTestPlatform {
@@ -3917,9 +3985,55 @@ mod tests {
         let _ = std::fs::create_dir_all(&dir);
         OverrideTestPlatform {
             paths: TestPaths(dir),
-            sup: TestSupervisor { master, stopped: std::sync::Mutex::new(Vec::new()) },
+            sup: TestSupervisor { master, stopped: std::sync::Mutex::new(Vec::new()), exes: HashMap::new() },
         }
     }
+    /// **The launch moves a survivor whose binary is not the pinned one even when nothing
+    /// was downloaded** (#984). Each running service is asked which bytes it executes: one
+    /// on another rexenv-cached version is named, one on the pin is not, one whose
+    /// executable cannot be read or lies outside rexenv's cache is left alone, and the edge
+    /// and PHP are never named here. Before 2 Dec 2026 the launch moved only what it had
+    /// just fetched, so a pre-cached FrankenPHP 1.13.6 left `apw` / `fpw` on 1.13.3.
+    #[test]
+    fn a_survivor_off_its_cached_pin_is_named_for_the_launch_move() {
+        use crate::core::downloads::PlannedBinary;
+        let mut plat = override_test_platform("offpin", None);
+        let bin = plat.paths.bin_dir().unwrap();
+        plat.sup.exes.insert(101, bin.join("frankenphp-1.13.3").join("frankenphp"));
+        plat.sup.exes.insert(102, bin.join("frankenphp-1.13.6").join("frankenphp"));
+        plat.sup.exes.insert(201, bin.join("mailpit-1.0.0").join("mailpit"));
+        plat.sup.exes.insert(301, PathBuf::from("/opt/homebrew/bin/nginx"));
+        let mut mgr = ServiceManager::default();
+        mgr.overrides.insert("a.rex".into(), OverrideBackend { kind: OverrideKind::Frankenphp, port: 8201, child: Proc::Adopted(101) });
+        mgr.overrides.insert("b.rex".into(), OverrideBackend { kind: OverrideKind::Frankenphp, port: 8200, child: Proc::Adopted(102) });
+        mgr.mailpit = Some(Proc::Adopted(201));
+        mgr.nginx = Some(Proc::Adopted(301));
+        let item = |name: &str, version: &str, cached: bool| PlannedBinary { name: name.into(), version: version.into(), cached };
+        let plan = vec![
+            item("frankenphp", "1.13.6", true),
+            item("mailpit", "1.0.0", true),
+            item("nginx", "1.29.0", true),
+            item("caddy", "2.11.9", true),
+            item("httpd", "2.4.66", true),
+        ];
+        let named: Vec<String> = mgr.running_off_pin(&plat, &plan).into_iter().map(|b| b.name).collect();
+        assert_eq!(named, ["frankenphp"], "only the FrankenPHP survivor on 1.13.3 is off its pin");
+
+        // Not cached at the pin: that is the fetch's job, never a restart that would download under the lock.
+        let uncached = vec![item("frankenphp", "1.13.6", false)];
+        assert!(mgr.running_off_pin(&plat, &uncached).is_empty());
+        // Every survivor on the pin: nothing to move.
+        plat.sup.exes.insert(101, bin.join("frankenphp-1.13.6").join("frankenphp"));
+        assert!(mgr.running_off_pin(&plat, &plan).is_empty());
+        // An unreadable executable is not evidence.
+        plat.sup.exes.remove(&101);
+        plat.sup.exes.remove(&102);
+        assert!(mgr.running_off_pin(&plat, &plan).is_empty());
+        mgr.overrides.clear();
+        mgr.mailpit = None;
+        mgr.nginx = None;
+    }
+
     /// A port that is actually free right now (bind :0, take the number).
     fn free_port() -> u16 {
         std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()

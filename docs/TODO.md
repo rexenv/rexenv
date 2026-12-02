@@ -251,7 +251,11 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   on the Dell it moved on `rex site restart` (1.13.6 was pre-cached, row below); a new site on each answered
   `PHP/8.5.13`. **Open for the release that carries it** — 0.9.9 users stay on 8.5.12 for FrankenPHP sites
   until then.
-- [ ] **The launch moves a running service onto a re-pinned binary only when THIS launch fetched it.**
+- [x] **The launch moves a running service onto a re-pinned binary only when THIS launch fetched it.** ✓ Fixed 2
+  Dec 2026 (ledger #984): `ServiceManager::running_off_pin` asks each running service which bytes it executes
+  and adds a survivor on another cached version to the move; L0 + plants; live on macOS, Linux and the Dell with
+  1.13.6 pre-cached — "frankenphp still runs another build than the cached 1.13.6 — moving it", every
+  FrankenPHP site 8.5.13, nothing else restarted, the next launch moving nothing.
   `restart_onto_fetched` gets "only what really landed" — so a new pin already in the cache (a launch that
   downloaded and quit before the restart, or a binary fetched by any other path) leaves the running service on
   the old one until the user restarts it. Seen 2 Dec 2026 on the Dell: 1.13.6 pre-cached by a `frankenphp_fetch`

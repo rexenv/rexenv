@@ -4032,6 +4032,27 @@ pub fn needs_repair(platform: &dyn Platform, name: &str, version: &str) -> bool 
         && cached_path(platform, name, version).is_none()
 }
 
+/// Whether a RUNNING process whose executable is `exe` runs rexenv's OWN cache of `name` at
+/// some version OTHER than `version` — the question the launch asks to move a survivor onto
+/// a re-pinned binary it did not have to download (`ServiceManager::running_off_pin`).
+///
+/// `true` only on positive evidence: the executable sits under `bin_dir` (so rexenv put it
+/// there — a process running from anywhere else is not ours to move) and NOT under
+/// `bin_dir/<name>-<version>`, the one tree [`cached_path`] reads. Compared component by
+/// component, ASCII case ignored: Windows reports `C:\Users\DELL\…` for a tree rexenv wrote
+/// as `C:\Users\dell\…`, and a case-sensitive compare would call every Windows service off
+/// its pin and restart it at every launch. Component-wise, so `frankenphp-1.13.60` is not
+/// inside `frankenphp-1.13.6`.
+pub fn runs_off_pin(exe: &Path, bin_dir: &Path, name: &str, version: &str) -> bool {
+    fn under(path: &Path, dir: &Path) -> bool {
+        let mut p = path.components();
+        dir.components().all(|d| {
+            p.next().is_some_and(|c| c.as_os_str().eq_ignore_ascii_case(d.as_os_str()))
+        })
+    }
+    under(exe, bin_dir) && !under(exe, &bin_dir.join(format!("{name}-{version}")))
+}
+
 pub fn cached_path(platform: &dyn Platform, name: &str, version: &str) -> Option<PathBuf> {
     let bin_dir = platform.paths().bin_dir().ok()?;
     let dir = bin_dir.join(format!("{name}-{version}"));
@@ -5618,6 +5639,24 @@ mod tests {
         );
     }
     use super::*;
+
+    /// [`runs_off_pin`]: only rexenv's own cache at ANOTHER version is off the pin; the pin's
+    /// own tree, a lookalike version, a path outside the cache and a Windows case difference
+    /// are not (#984).
+    #[test]
+    fn a_process_runs_off_the_pin_only_from_another_version_of_our_own_cache() {
+        let bin = Path::new("/data/rexenv/bin");
+        let at = |rel: &str| bin.join(rel);
+        assert!(runs_off_pin(&at("frankenphp-1.13.3/frankenphp"), bin, "frankenphp", "1.13.6"));
+        assert!(!runs_off_pin(&at("frankenphp-1.13.6/frankenphp"), bin, "frankenphp", "1.13.6"));
+        assert!(runs_off_pin(&at("frankenphp-1.13.60/frankenphp"), bin, "frankenphp", "1.13.6"), "a lookalike is not the pin");
+        assert!(!runs_off_pin(Path::new("/usr/local/bin/frankenphp"), bin, "frankenphp", "1.13.6"), "not ours to move");
+        assert!(
+            !runs_off_pin(Path::new("/DATA/RexEnv/BIN/FrankenPHP-1.13.6/frankenphp.exe"), bin, "frankenphp", "1.13.6"),
+            "case alone never makes a service stale — Windows reports `DELL` for `dell`"
+        );
+        assert!(runs_off_pin(Path::new("/DATA/RexEnv/BIN/frankenphp-1.13.3/x"), bin, "frankenphp", "1.13.6"));
+    }
 
     /// A fixture zip at a fixture-owned temp path. A name ending in `/` is a
     /// directory, a body starting `link:` makes a symlink to the rest, anything

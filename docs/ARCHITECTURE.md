@@ -1214,7 +1214,14 @@ Live-proven end to end by `site_stop_start_check`.
   failed until Start all), nginx restarted, an engine, Mailpit, each running override backend. **The
   edge is never restarted there** — it moves at the next Start all, and the log says so. Trees a
   re-fetch had to move aside while something still ran from them (Windows) are swept at the end
-  (`binaries::sweep_stale_trees`). A restart stops an ADOPTED master through the platform's stop,
+  (`binaries::sweep_stale_trees`). **What moves is asked of the RUNNING processes, not of the download**
+  (#984): `ServiceManager::running_off_pin` adds every plan item already cached at this build's version
+  while a survivor of that name still executes another version from rexenv's own cache
+  (`binaries::runs_off_pin`, path components compared with ASCII case ignored — Windows reports `DELL`
+  for `dell`). Before 2 Dec 2026 only what THIS launch fetched moved, so a pin already in the cache (a
+  launch that downloaded and quit before its restart, or any other fetch) left FrankenPHP sites on 1.13.3
+  under a build pinning 1.13.6 until someone restarted them. An unreadable executable is not evidence; the
+  edge and PHP are never named there. A restart stops an ADOPTED master through the platform's stop,
   never `Proc::kill` (a no-op on adopted), and a pool stop waits for its port (#899): on Windows
   nginx's master does not listen, so the old listener-only reap left two nginx trees serving.
 - MySQL is Oracle-signed (never re-sign) and needs a direct CDN URL + browser UA.

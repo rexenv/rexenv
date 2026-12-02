@@ -442,31 +442,42 @@ pub async fn launch_refetch_stack(state: &AppState) {
         &adminer_version,
     );
     let wanted = core::downloads::launch_refetch(&plan, |n| core::binaries::has_any_cache(platform, n));
-    if wanted.is_empty() {
-        sweep_asides(platform);
-        return;
-    }
-    let names: Vec<String> = wanted.iter().map(|b| format!("{} {}", b.name, b.version)).collect();
-    log::info!("launch: fetching what this build moved or re-pinned: {}", names.join(", "));
-    if let Err(e) = core::downloads::prefetch(platform, "Update binaries", &wanted).await {
-        log::warn!("launch: part of the binary re-fetch failed: {e}");
+    if !wanted.is_empty() {
+        let names: Vec<String> = wanted.iter().map(|b| format!("{} {}", b.name, b.version)).collect();
+        log::info!("launch: fetching what this build moved or re-pinned: {}", names.join(", "));
+        if let Err(e) = core::downloads::prefetch(platform, "Update binaries", &wanted).await {
+            log::warn!("launch: part of the binary re-fetch failed: {e}");
+        }
     }
     // Only what really landed: a restart over an uncached item would download under the lock.
-    let fetched: Vec<_> =
+    let mut moving: Vec<_> =
         wanted.into_iter().filter(|b| core::binaries::is_cached(platform, &b.name, &b.version)).collect();
-    if fetched.is_empty() {
+    // …plus what was ALREADY cached while a survivor still runs another version of it — the
+    // move must not depend on whether THIS launch was the one that downloaded the pin
+    // (`ServiceManager::running_off_pin`). Read under the lock, no wait inside it.
+    let off_pin = {
+        let mgr = state.services.lock().await;
+        mgr.running_off_pin(platform, &plan)
+    };
+    for b in off_pin {
+        if !moving.iter().any(|m| m.name == b.name) {
+            log::info!("launch: {} still runs another build than the cached {} — moving it", b.name, b.version);
+            moving.push(b);
+        }
+    }
+    if moving.is_empty() {
         sweep_asides(platform);
         return;
     }
     let (checks, notes) = {
         let mut mgr = state.services.lock().await;
-        mgr.restart_onto_fetched(platform, &state.ca, &sites, &fetched).await
+        mgr.restart_onto_fetched(platform, &state.ca, &sites, &moving).await
     };
     for note in &notes {
         log::info!("launch: {note}");
     }
     match core::service_manager::await_ready(checks).await {
-        Ok(()) => log::info!("launch: running services moved onto the fetched binaries"),
+        Ok(()) => log::info!("launch: running services moved onto this build's binaries"),
         Err(e) => log::warn!("launch: a service restarted onto its new binary did not become ready: {e}"),
     }
     sweep_asides(platform);
