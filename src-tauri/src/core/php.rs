@@ -691,6 +691,8 @@ pub fn list_versions(
         is_default: false,
         minor,
     });
+    // The pool this platform starts — what a patch must carry to be offered (`php_newer_than`).
+    let pool = crate::platform::current().supervisor().php_pool_model();
     let mut rows: Vec<PhpVersionView> = store::list_php_versions(conn)?
         .into_iter()
         .map(|v| {
@@ -706,6 +708,7 @@ pub fn list_versions(
             // discrepancy, and kept offering an update already applied.
             let effective = crate::core::updates::floored(&v.minor, v.selected_patch.as_deref())
                 .unwrap_or_default();
+            let updatable = catalog.php_newer_than(&effective, arch, &pool);
             PhpVersionView {
                 unavailable_reason: not_on_this_os,
                 xdebug_supported: binaries::xdebug_supported(&v.minor),
@@ -739,18 +742,10 @@ pub fn list_versions(
                 // binaries would otherwise render a button that downloads
                 // ~100 MB and then fails at the last resolve. No minor: the
                 // catalog derives it from `effective`, which IS a patch of it.
-                updatable: catalog.newer_than(
-                    crate::core::updates::Family::Php,
-                    &effective,
-                    arch,
-                ),
-                update_cost: update_cost(
-                    &effective,
-                    catalog
-                        .newer_than(crate::core::updates::Family::Php, &effective, arch)
-                        .as_deref(),
-                    &postgres_sites_on(conn, &v.minor),
-                ),
+                // Complete for THIS platform's pool (`php_newer_than`): asking every OS for
+                // `php-fpm` offered Windows no PHP patch at all until 2 Dec 2026.
+                updatable: updatable.clone(),
+                update_cost: update_cost(&effective, updatable.as_deref(), &postgres_sites_on(conn, &v.minor)),
                 patch: effective,
                 minor: v.minor,
                 fpm_port: v.fpm_port,

@@ -1387,6 +1387,11 @@ builds are for EXAMPLES; the app itself comes from the Dell.
   nobody has written yet would be switched off, and then it would be off on the day it
   mattered; a fetch that fails for any OTHER reason is a failure. Does NOT cover the
   download, the swap or the relaunch. Ledger #518–#524.
+- `php_offer_check` (network, all three OSes) — the PHP patches THIS OS's signed manifest carries are
+  OFFERED here: fetches and verifies the host OS's own document, then for every minor it carries a patch of
+  asks `php_newer_than` with the platform's pool and the apply's own gate (`binaries::manifest` with
+  `catalog_name()`). Downloads nothing, starts nothing. Written for #983 — every L0 catalog was built in the
+  macOS shape, so the Windows document's `php`-only rows offered nothing and every test stayed green.
 - `php_update_check` (network) — the in-app PHP update chain end to end against the LIVE signed manifest: verify against the compiled-in key, resolve a patch this build was never made with, download it through the existing digest gate (the first time that gate compares against a network-supplied number), run the interpreter, serve FastCGI from it, and check the selection/floor/revert. Does NOT cover the live pool swap on the production port — that is SMOKE-TEST. Ledger #351.
   tier) sees the texts land** — beside `php` AND `php-fpm`, which are separate
   artifacts published by separate resolves. The field-repair path (a cache

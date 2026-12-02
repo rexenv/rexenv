@@ -448,6 +448,37 @@ impl VersionCatalog {
     /// `arch` is the MACHINE's arch — the family maps it to the arch its rows
     /// actually carry, which for Adminer is [`ANY_ARCH`].
     pub fn newer_than(&self, family: Family, have: &str, arch: &str) -> Option<String> {
+        self.newer_than_needing(family, have, arch, family.names())
+    }
+
+    /// [`newer_than`](Self::newer_than) for a PHP row, where "complete" means the CLI AND the
+    /// pool binary THIS platform starts — [`PoolModel::catalog_name`], the name the apply
+    /// already resolves (ledger #627): `php` + `php-fpm` for an FPM pool, `php` alone for a
+    /// php-cgi group, whose `php-cgi.exe` rides inside the `php` zip.
+    ///
+    /// **Windows was offered no PHP patch, ever, until 2 Dec 2026.** The completeness rule
+    /// asked every OS for [`Family::names`] — `php` AND `php-fpm` — and the Windows document
+    /// has no `php-fpm` row, because Windows has no php-fpm. #627 had fixed the same mistake
+    /// on the APPLY side ("asking for it by name refused every PHP update there"); the OFFER
+    /// side kept it, so the button the apply now served never appeared. Found when 0.9.8 on the
+    /// Dell listed Adminer 6.3.1 and rexenv 0.9.9 but none of the 19 Nov 2026 PHP patches its
+    /// signed `manifest-windows.json` (serial 15) carried, while 0.9.8 on the macOS VM, reading
+    /// its own document the same hour, listed PHP 8.3.37 and 8.4.28.
+    ///
+    /// [`PoolModel::catalog_name`]: crate::platform::traits::PoolModel::catalog_name
+    pub fn php_newer_than(
+        &self,
+        have: &str,
+        arch: &str,
+        pool: &crate::platform::traits::PoolModel,
+    ) -> Option<String> {
+        self.newer_than_needing(Family::Php, have, arch, &["php", pool.catalog_name()])
+    }
+
+    /// The one body behind [`newer_than`](Self::newer_than) and
+    /// [`php_newer_than`](Self::php_newer_than): `needs` is every name a version must carry,
+    /// for this arch and OS, before it is offered.
+    fn newer_than_needing(&self, family: Family, have: &str, arch: &str, needs: &[&str]) -> Option<String> {
         let row_arch = family.row_arch(arch);
         let tier = crate::core::binaries::tier();
         self.entries
@@ -460,7 +491,7 @@ impl VersionCatalog {
             .filter(|a| a.admitted_on(tier))
             .map(|a| a.version.clone())
             .filter(|v| family.is_upgrade(v, have))
-            .filter(|v| family.names().iter().all(|n| self.artifact(n, v, row_arch).is_some()))
+            .filter(|v| needs.iter().all(|n| self.artifact(n, v, row_arch).is_some()))
             .max_by(|a, b| segments(a).cmp(&segments(b)))
     }
 
@@ -1607,6 +1638,57 @@ mod tests {
             None,
             "…and the arch it was not published for is offered nothing"
         );
+    }
+
+    /// **A PHP patch is offered when the document carries what THIS platform's pool starts
+    /// from — `php` alone is complete for a php-cgi group, never for an FPM pool.** Every
+    /// pool model is stated, so the claim is checked on any host: the Windows document's
+    /// shape (`php` rows only) offered Windows nothing until 2 Dec 2026, because the offer
+    /// asked for `php-fpm` while the apply asked for the pool's own name (#627).
+    #[test]
+    fn a_php_patch_is_offered_when_the_document_carries_what_this_pool_starts_from() {
+        use crate::platform::traits::{CgiGroup, PoolModel};
+        let rows = |names: &[&str]| VersionCatalog {
+            entries: names
+                .iter()
+                .map(|n| Artifact {
+                    name: (*n).into(),
+                    version: "8.3.40".into(),
+                    arch: "x86_64".into(),
+                    url: "https://downloads.php.net/~windows/releases/archives/x.zip".into(),
+                    sha256: "a".repeat(64),
+                    min_macos: None,
+                    os: Some(std::env::consts::OS.to_string()),
+                })
+                .collect(),
+        };
+        let cgi = PoolModel::CgiGroup(CgiGroup { extensions: &[], zend_extensions: &[], per_version: &[] });
+        let fpm = PoolModel::Fpm;
+        // The Windows document: `php` only.
+        let windows_shape = rows(&["php"]);
+        assert_eq!(
+            windows_shape.php_newer_than("8.3.31", "x86_64", &cgi).as_deref(),
+            Some("8.3.40"),
+            "a php-cgi group restarts onto the `php` zip itself — it is offered"
+        );
+        assert_eq!(
+            windows_shape.php_newer_than("8.3.31", "x86_64", &fpm),
+            None,
+            "an FPM pool would have nothing to restart onto — not offered"
+        );
+        assert_eq!(
+            windows_shape.newer_than(Family::Php, "8.3.31", "x86_64"),
+            None,
+            "the family-wide rule is the one that hid every Windows patch — php_newer_than is the PHP row's"
+        );
+        // The macOS and Linux documents: both names — every pool model is offered.
+        let fpm_shape = rows(&["php", "php-fpm"]);
+        for pool in [&cgi, &fpm] {
+            assert_eq!(fpm_shape.php_newer_than("8.3.31", "x86_64", pool).as_deref(), Some("8.3.40"));
+            assert_eq!(fpm_shape.php_newer_than("8.3.40", "x86_64", pool), None, "nothing newer than the newest");
+        }
+        // The pool binary alone is never enough: the terminal and wp-cli need `php`.
+        assert_eq!(rows(&["php-fpm"]).php_newer_than("8.3.31", "x86_64", &fpm), None);
     }
 
     /// A `min_app_version` newer than this build refuses the document, because

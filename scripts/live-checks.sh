@@ -177,6 +177,7 @@ nginx_php_serve                sandbox macos
 override_fallthrough_check     service all
 php_fetch                      network all
 php_fpm_serve                  sandbox macos
+php_offer_check                network all
 php_per_site_serve             service all
 php_pools_serve                service all
 php_switch_serve               service all

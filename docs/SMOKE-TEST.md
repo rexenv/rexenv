@@ -3228,7 +3228,15 @@ update to 0.7.2; the macOS 15.8 arm64 UTM VM, 27 Sep 2026 — the public 0.8.7 d
   stopped, the rows after it read "Not reached — Update all stopped before this row", NO restart
   dialog appears, the pill's count shows what is still pending. **Tell:** two rows installing at
   once; a row after a failure that ran anyway; a restart with no dialog; "Update all" offered with
-  one row. Open: macOS · Windows · Linux.
+  one row. **Windows tell:** a Windows install whose minor is behind the signed document's patch and
+  shows NO PHP row — every Windows build before ledger #983 (2 Dec 2026) did exactly that. Open:
+  macOS (the stopping case) · Windows · Linux.
+  ◐ **The happy path ran on macOS** — **the 15.8 VM, the published 0.9.8 → 0.9.9, 2 Dec 2026:** four rows
+  (PHP 8.3 8.3.36 → 8.3.37, PHP 8.4 8.4.27 → 8.4.28, Adminer 6.3.0 → 6.3.1, rexenv 0.9.9 · 31.3 MB);
+  **Update all** → the 8.3 and 8.4 pools on new pids, then the app swap, then the restart dialog; OK →
+  0.9.9, the pill and the `rex status` line gone, all 10 sites 200 on the new patches
+  (`docs/PUBLISH-TESTING.md` 0.9.9 §M). Windows the same day: **Update all (2)** with Adminer + rexenv
+  — no PHP row, the #983 bug. Not run: the stopping case on any OS.
   each OS's section.
 - [x] **The tray's "Check for Updates…"** (S3, ledger #535). Close the window; from the menu-bar
   item choose **Check for Updates…** (right under `Update to …` when there is an offer, otherwise

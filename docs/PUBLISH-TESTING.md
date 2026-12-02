@@ -103,7 +103,7 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
-## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
+## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M on all three and the cask audit green 2 Dec
 
 **Run 46643884031, source `b9ead3f2` (tag `v0.9.9`), every lane green first time, 16 assets.**
 setup.exe `4a01e669…`, zip `c99dc8fc…`, arm64 deb `bee7b8a1…`, amd64 deb `f9517273…`, dmg `d9be16bc…`, app.tar.gz
@@ -158,7 +158,8 @@ app:** `w86.rex` (WordPress, MySQL) and `lv86.rex` (Laravel, PostgreSQL) → bot
 on 9786, the same `php -m` answer.
 **The signed PHP manifests, read by the PUBLISHED 0.9.8 before the upgrade:** `rex status` on the 15.8 VM "3 pending —
 PHP 8.3.37, PHP 8.4.28, Adminer 6.3.1", on the 22.04 VM "2 pending — PHP 8.3.37, Adminer 6.3.1"; the Dell's 0.9.8
-showed only Adminer 6.3.1 — its PHP rows were not looked into.
+showed only Adminer 6.3.1 — its PHP rows were not looked into. (2 Dec: a bug — no Windows build had ever offered a
+PHP patch; ledger #983, below.)
 **Not run on this draft:** the AppImage, the x86_64 Linux lane's artefacts, §M (the in-app update — it needs the
 published descriptors), the 24.04 server through apt, the Settings chip and the site page's Environment card by eye.
 **Left on the machines:** `w86m.rex` / `lv86m.rex` on the 15.8 VM, `w86.rex` / `lv86.rex` on the 22.04 VM; both VMs and
@@ -176,7 +177,36 @@ and arm64 0.9.9. runtimes' `PINS` moved to 0.9.9's patches afterwards.
 #481040 merged 15 Nov). The branch is cut from the fork's own master: `gh repo sync` of the fork is refused without
 the `workflow` scope.
 
-**Open:** §M (the in-app update from 0.9.8, now that the descriptors exist), `brew audit --cask --online`.
+**§M — the update itself, 0.9.8 → 0.9.9 in-app, 2 Dec 2026, on all three (each machine put back on the PUBLISHED
+0.9.8 first, stack running):**
+- **Linux, the 22.04 arm64 VM:** the 0.9.8 deb (`a16651a6…`) through `apt-get install --allow-downgrades`, launched
+  from GNOME. The log "0.9.9 can be installed (serial 16, 17039448 bytes)"; Settings → Updates showed the rexenv row
+  only (8.3.37 and Adminer 6.3.1 were already cached). Install → the polkit prompt → `swapped to 0.9.9 (RenamePair)` →
+  OK → "rexenv is now 0.9.9 (updated from 0.9.8)", "adopted 8". Every pid kept but PHP 7.4's — restarted twice, each
+  version pinning a different 7.4.33 build, by design. `conv71l`, `gitl`, `try.gitl`, `lv86`, `w86` 200; `lm` 404
+  (its folder emptied by the 16 Oct rsync, as before).
+- **macOS, the 15.8 VM:** the official 0.9.8 `.app.tar.gz` (`aea2fe4e…`) swapped in. **0.9.8 deleted the newer
+  8.3.37 / 8.4.28 caches at launch** (its outdated-cache sweep reads its own pins — a downgrade's effect, not an
+  update's) and then offered four rows: PHP 8.3 8.3.36 → 8.3.37, PHP 8.4 8.4.27 → 8.4.28, Adminer 6.3.0 → 6.3.1,
+  rexenv 0.9.9 (31.3 MB). **Update all:** the 8.3 and 8.4 pools on new pids, then `swapped to 0.9.9 (AtomicSwap)`,
+  then the restart dialog; OK → 0.9.9 in ~2 s, "updated from 0.9.8", "adopted 7", the `rex status` update line gone;
+  MySQL, PostgreSQL and Mailpit kept their pids. After `rex start` all 10 sites 200 — 8.3 sites `PHP/8.3.37`,
+  `php74` 7.4.33, `w86m` / `lv86m` 8.6.0. One health line during the swap: "DNS resolver agent was not answering;
+  kicked it". Under 0.9.8 nginx sat idle on "no pinned PHP build for 8.6" — 0.9.8 does not know 8.6.
+- **Windows, the Dell (Windows 10 22H2):** the published 0.9.8 setup.exe over 0.9.9. Settings → Updates: Adminer
+  6.3.0 → 6.3.1 and rexenv 0.9.8 → 0.9.9 · 15.0 MB, **no PHP row** although serial 15 carries 8.3.37 for an 8.3 on
+  8.3.36 — the bug (ledger #983, fixed for the next release). **Update all (2)** → `Apps & Features now reads 0.9.9`,
+  `swapped to 0.9.9 (RenamePair)`, the "rexenv 0.9.9 is installed" dialog; OK → reopened, "updated from 0.9.8",
+  "adopted 11"; **60/60 service pids kept** across the swap. Then the launch moved the groups by itself, one minor at a
+  time: 8.2 → 8.2.36 (17:34), 8.3 → 8.3.37 (downloaded, 17:37), 8.4 → 8.4.28 (17:39), then "removed outdated binary
+  cache" for 8.2.35 / 8.3.36 / 8.4.27. `rex php` no "serving" notes left; `conv71w`, `gitw`, `l14w`, `smoke1w`
+  200 `PHP/8.3.37`, `w7check` 200 `PHP/8.2.36` (a 502 while its group restarted), `apw` / `fpw` 200 `PHP/8.5.12`
+  (FrankenPHP 1.13.3, 0.9.9's pin), `lv86w` / `w86w` 200 `PHP/8.6.0`.
+
+**`brew audit --cask --online rexenv/tap/rexenv` (2 Dec 2026, the 15.8 VM, Homebrew 7.0.9): exit 0, no finding** —
+the dev Mac refuses ("CLT does not support macOS 27"), so the VM is where it runs.
+
+**Open:** winget#494858's merge.
 
 ## A) ✅ 0.9.8 — PUBLISHED 15 Nov 2026 — §A0, §A (15.8 VM), the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
 

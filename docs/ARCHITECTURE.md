@@ -971,6 +971,12 @@ Live-proven end to end by `site_stop_start_check`.
   it IS the pool binary); the update apply's manifest check asks it too. The plans named `php-fpm` on every
   OS, so a Windows first run asked for a build that does not exist ("no binary manifest for php-fpm
   8.3.32", the Dell, 15 Sep 2026) and no site could begin.
+  **The OFFER asks the same name** (ledger #983): a PHP row is `updatable` when the signed document carries
+  `php` AND the pool's `catalog_name()` for that patch (`VersionCatalog::php_newer_than`, called by
+  `php::list_versions` with the platform's pool). The offer kept the family-wide `php` + `php-fpm` rule after
+  #627 fixed the apply, so the Windows document — `php` rows only, php-cgi rides in the zip — matched no
+  patch and **no Windows install was ever offered a PHP patch** until 2 Dec 2026: 0.9.8 on the Dell listed
+  Adminer 6.3.1 and rexenv 0.9.9 from the same documents that gave the macOS VM its PHP 8.3.37 / 8.4.28 rows.
 - **The download bridge cannot be watched with a gap, and a gap is closed on the next
   mount** (`Snapshot::seq`, `useDownloads`, 18 Sep 2026). The hub pushes full snapshots as
   `download-progress` events; the UI seeds once from `downloads_state` and then only

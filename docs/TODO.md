@@ -225,12 +225,14 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `cargo test --lib` run another test took the port in between, and the reading was `Unreadable`, not
   `NoAnswer`. One red in the runs of that day, three greens alone, green on the rerun. The fix is a port nothing
   else can be handed (hold a second, non-listening socket on it), not a retry.
-- [ ] **Did 0.9.8 on Windows offer the 19 Nov PHP patches from the signed manifest? Not established.** On 1 Dec
-  2026, minutes after `manifest-windows.json` serial 15 went out (8.2.36 / 8.3.37 / 8.4.28 / 8.5.13, each row
-  `"os":"windows"`), the Dell's published 0.9.8 — 8.2, 8.3 and 8.4 installed — said only "Adminer 6.3.1 can be
-  installed", while the 15.8 VM and the 22.04 VM named their PHP patches. Adminer 6.3.1 is new in that same
-  document, so it was read. The Dell was then upgraded to 0.9.9 and the question went with it. Re-ask on a
-  Windows 0.9.8: `rex status`, Settings → Updates, and why a row is dropped (`updates.rs`).
+- [x] **Did 0.9.8 on Windows offer the 19 Nov PHP patches from the signed manifest? No — and no Windows build
+  ever had: a bug, fixed 2 Dec 2026 (ledger #983).** The offer asked every OS for `php` AND `php-fpm`; the Windows
+  document has `php` rows only, so no patch was ever complete there. ✓ Re-asked on the Dell's published 0.9.8
+  (put back for §M): `rex status` "2 pending — Adminer 6.3.1, rexenv 0.9.9", Settings → Updates the same two rows,
+  8.3 on 8.3.36 with 8.3.37 in serial 15. Fixed: `VersionCatalog::php_newer_than` asks for `php` + the pool's
+  `catalog_name()`; L0 + plant; `php_offer_check` PASS on the dev Mac and on the Dell (four patches offered, the
+  old rule `None` for each). Ships with the next release; 0.9.9 on Windows still offers none — its pins already
+  carry the 19 Nov patches, so nothing is pending there until the next PHP release.
 - [ ] **New Site's closed PHP select cuts 8.6's tag: it reads `8.6 — no swoo`** (15.8 VM, 0.9.9, 1 Dec 2026). The
   open list and the amber sentence under the row are whole; the closed control is as wide as "8.3" needs. Three
   columns share that row, so the fix is the tag's length or the grid, not a wider select.
@@ -249,7 +251,12 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   (`docs/SMOKE-TEST.md`'s FrankenPHP rows); 0.9.9 users stay on 8.5.12 for FrankenPHP sites until then.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
-  a published `manifest.json` naming a PHP patch newer than the pin — no run has met one yet (0.9.6's §M, 6 Nov 2026,
+  a published `manifest.json` naming a PHP patch newer than the pin. **macOS met it 2 Dec 2026** (0.9.9's §M on
+  the 15.8 VM, the published 0.9.8: Settings → Updates listed PHP 8.3 8.3.36 → 8.3.37, PHP 8.4 8.4.27 → 8.4.28,
+  Adminer 6.3.0 → 6.3.1 and rexenv 0.9.9; **Update all** moved the 8.3 and 8.4 pools to new pids, then the app
+  swap, then the restart dialog; OK → 0.9.9 in ~2 s, the pill and `rex status` line gone). **Windows could not**
+  — no Windows build offered a PHP patch until ledger #983; the next release's draft is the first that can.
+  Linux 0.9.8 listed only rexenv (its 8.3.37 was already cached). Earlier: (0.9.6's §M, 6 Nov 2026,
   installed the app kind through Settings → Updates on all three OSes, the rexenv row only; the Adminer
   kind ran on Windows on the 0.9.1 release build, 24 Oct 2026 — pill → page → Install → gone; SMOKE's ◐ notes). The channel
   itself is BUILT (owner ask 23 Oct 2026; `docs/PLAN-unified-updates.md` T0–T7 + D1, ledger #901–#908, L0 + WebKit on
