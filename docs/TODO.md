@@ -246,9 +246,18 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   full downloads. ✓ `manifest_sweep_check` PASS; `frankenphp_fetch` through the provider on the dev Mac
   (arm64), the 22.04 VM (aarch64) and the Dell: "FrankenPHP v1.13.6 PHP 8.5.13 Caddy v2.11.9", licences
   beside each (ledger #957). The Intel build's four failed runs and their fixes are in `core/binaries.rs`
-  beside the pins. **Not run:** an existing FrankenPHP site moving from 1.13.3 to 1.13.6 at launch, and a
-  new one, through a built app on macOS, Windows and Linux — the next release's draft is where
-  (`docs/SMOKE-TEST.md`'s FrankenPHP rows); 0.9.9 users stay on 8.5.12 for FrankenPHP sites until then.
+  beside the pins. ✓ **Through a built app at `3fecf9ab` on all three OSes (2 Dec 2026, ledger #957):** an
+  existing 0.9.9 FrankenPHP site moved from 8.5.12 to 8.5.13 at launch on macOS (15.8 VM) and Linux (22.04 VM);
+  on the Dell it moved on `rex site restart` (1.13.6 was pre-cached, row below); a new site on each answered
+  `PHP/8.5.13`. **Open for the release that carries it** — 0.9.9 users stay on 8.5.12 for FrankenPHP sites
+  until then.
+- [ ] **The launch moves a running service onto a re-pinned binary only when THIS launch fetched it.**
+  `restart_onto_fetched` gets "only what really landed" — so a new pin already in the cache (a launch that
+  downloaded and quit before the restart, or a binary fetched by any other path) leaves the running service on
+  the old one until the user restarts it. Seen 2 Dec 2026 on the Dell: 1.13.6 pre-cached by a `frankenphp_fetch`
+  run, the dev build adopted `apw` / `fpw` on 1.13.3 and logged no move; macOS and Linux, fetching fresh, moved.
+  Fix shape: compare what each RUNNING service executes with what this build pins (the PHP pools already do —
+  `running_php_patches`), not what this launch downloaded.
 - [ ] **One update channel — open for the three SMOKE rows live per OS** ("Every kind of update is noticed the
   same way", "Settings → Updates installs every kind from one page", "Update all" — macOS, Windows, Linux). They need
   a published `manifest.json` naming a PHP patch newer than the pin. **macOS met it 2 Dec 2026** (0.9.9's §M on
