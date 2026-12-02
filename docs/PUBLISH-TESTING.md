@@ -103,7 +103,7 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
-## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · §M, winget and the cask audit open
+## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
 
 **Run 46643884031, source `b9ead3f2` (tag `v0.9.9`), every lane green first time, 16 assets.**
 setup.exe `4a01e669…`, zip `c99dc8fc…`, arm64 deb `bee7b8a1…`, amd64 deb `f9517273…`, dmg `d9be16bc…`, app.tar.gz
@@ -171,7 +171,12 @@ AppImage × x86_64 / aarch64 16. **apt failed first:** run 46658856591 died at `
 command not found` — `ubuntu-latest` no longer carries apt-utils, and `check-apt-repo.sh` said the repository lagged
 at 0.9.8. rexenv/apt#1 installs it when the command is missing; run 46659219536 → `check-apt-repo.sh` all green, amd64
 and arm64 0.9.9. runtimes' `PINS` moved to 0.9.9's patches afterwards.
-**Open:** §M (the in-app update from 0.9.8, now that the descriptors exist), winget, `brew audit --cask --online`.
+**winget (2 Dec 2026):** rendered from the published setup.exe (`4A01E669…`, the asset's API digest the same),
+`winget validate` on the Dell "Manifest validation succeeded", microsoft/winget-pkgs#494858 — open, not merged (0.9.8's
+#481040 merged 15 Nov). The branch is cut from the fork's own master: `gh repo sync` of the fork is refused without
+the `workflow` scope.
+
+**Open:** §M (the in-app update from 0.9.8, now that the descriptors exist), `brew audit --cask --online`.
 
 ## A) ✅ 0.9.8 — PUBLISHED 15 Nov 2026 — §A0, §A (15.8 VM), the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M and the cask audit open
 
