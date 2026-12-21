@@ -178,6 +178,26 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [ ] **PHP's 17 Dec 2026 security release — pinned on all three OSes (rexenv#12, 21 Dec 2026) and offered to
+  installed apps by the three signed manifests; open for the release, the Windows runs and FrankenPHP.**
+  8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1 (GHSA-8w5p-3fr7-83xp's shell-escaping fix among them); 7.4.33 / 8.0.30
+  / 8.1.34 rebuilt from the `php-src-backports` heads of 18 Dec (the branches were rebased). ✓ built and published
+  (runtimes#69, 20 Dec 2026): macOS `php-8x-14`, Linux `php-8x-linux-5` — all seven versions in one release each —
+  `php-7.4.33-10`, and the Windows mirror `php-windows-legacy-5` (the publisher's 19 Dec rebuild; runtimes#61 was
+  that rebuild, and no install broke: 0.9.9 downloads `-4`). ✓ manifests (runtimes#70): `manifest.json` serial
+  15, `manifest-linux.json` 15, `manifest-windows.json` 16; the VM's installed app lists "PHP 8.3.38, PHP 8.6.1"
+  as pending updates. ✓ pinned: every digest equal to its release's `SHA256SUMS` and to a full download;
+  `manifest_sweep_check` PASS; Windows' VC++ floor is 14.52, read from 8.6.1's `php8.dll` PE header (8.6.0's was
+  14.51). ✓ run through the app's own provisioning (21 Dec 2026): on the dev Mac (arm64) `php_tools_check` on all
+  eight, `laravel_postgres_check` all green and `site_matrix_check` on all eight versions — every combination
+  passes (the Laravel rows on a second run: the machine's saved Composer GitHub token had expired, and the app
+  named it); on the Ubuntu 22.04 VM (aarch64) `php_tools_check` and `php_versions_check` on all eight and
+  `site_matrix_check` on 7.4.33, 8.3.38, 8.5.14 and 8.6.1, 36 combinations, all pass (binaries built in the
+  linux-check image, the VM's disk being too small to build). **Not run:** anything on Windows (the Dell was
+  unreachable), `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
+  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), an x86_64 host of either OS, and the
+  VC++ 14.52 floor on a real PC. **FrankenPHP still embeds 8.5.13** — the 17 Dec fixes need its own rebuild.
+
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
   downloads all eight pinned versions (7.4.33 / 8.0.30 / 8.1.34 from the mirror) and each runs WP-CLI 2.12.0
