@@ -282,8 +282,10 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   (upstream's macOS arm64 + Linux, mirrored, run 50808395948), `frankenphp-windows-3` (upstream's zip,
   mirrored, run 50796560394) — immutable, all eleven digests equal to full downloads. Upstream now rebuilds
   these assets in place every day (`static.yaml` 00:00 UTC, `windows.yaml` 08:00 UTC), so a re-mirror must
-  publish the day its digests are read. **Not run yet:** `manifest_sweep_check` / `frankenphp_fetch` on Linux
-  and Windows, a FrankenPHP site through a built app on any OS. 1.13.6, below, never shipped in a release.
+  publish the day its digests are read. ✓ 21 Dec 2026, dev Mac: `manifest_sweep_check` PASS (every
+  FrankenPHP target among them); `frankenphp_fetch` through the provider: "FrankenPHP v1.14.2 PHP 8.6.1 Caddy
+  v2.11.9", licences beside it. **Not run yet:** `frankenphp_fetch` on Linux and Windows, a FrankenPHP site
+  through a built app on any OS. 1.13.6, below, never shipped in a release.
   **Before it — 1.13.6 (PHP 8.5.13, 2 Dec 2026):** owner ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0
   (PHP 8.6 embedded). Published from runtimes main
   `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS
