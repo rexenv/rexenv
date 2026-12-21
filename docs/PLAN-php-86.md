@@ -24,7 +24,7 @@ download). Supported versions are now 8.2–8.6.
 | Windows imap | PECL imap 1.0.3 has builds for 8.4 and 8.5 only — none for 8.6 (`binaries::addons`' `("php","windows")` arm has no source) | downloads.php.net pecl listing |
 | Xdebug | stable 3.5.3 does not support 8.6. Only `3.6.0alpha1` (8 Sep, "supports PHP 8.6 beta releases"; drops 8.0/8.1). shivammathur's `xdebug@8.6` bottle is an untagged commit labelled 3.5.0 with arm64 sequoia/tahoe blobs only — no sonoma, no Intel Mac | xdebug.org/docs/compat, the formula |
 | WordPress | no support label for 8.6; core's 8.6 PHPUnit jobs are allowed to fail (Trac #65904). Latest is 7.1.5 | make.wordpress.org, api.wordpress.org |
-| FrankenPHP | 1.14.0 (21 Nov) embeds 8.6; rexenv pinned 1.13.3 / 8.5.12 when this was read, and moved to 1.13.6 / 8.5.13 on 2 Dec 2026 (owner ruling: not 1.14.0). Independent of the pools | release notes |
+| FrankenPHP | 1.14.0 (21 Nov) embeds 8.6; rexenv pinned 1.13.3 / 8.5.12 when this was read, moved to 1.13.6 / 8.5.13 on 2 Dec 2026 (owner ruling: not 1.14.0), then to 1.14.2 / 8.6.1 on 21 Dec 2026 (owner ruling: follow upstream to 8.6). Independent of the pools | release notes |
 | Language/ini | `session.use_strict_mode` 0→1, `session.cookie_httponly` 0→1, `session.cookie_samesite` → `Lax`; `trim()` strips `\f`; many `ValueError`s for NUL bytes; no extension removed | php-src `UPGRADING` |
 
 ### 1.2 The same day shipped a security release for every minor rexenv pins
