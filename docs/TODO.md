@@ -284,8 +284,13 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   these assets in place every day (`static.yaml` 00:00 UTC, `windows.yaml` 08:00 UTC), so a re-mirror must
   publish the day its digests are read. ✓ 21 Dec 2026, dev Mac: `manifest_sweep_check` PASS (every
   FrankenPHP target among them); `frankenphp_fetch` through the provider: "FrankenPHP v1.14.2 PHP 8.6.1 Caddy
-  v2.11.9", licences beside it. **Not run yet:** `frankenphp_fetch` on Linux and Windows, a FrankenPHP site
-  through a built app on any OS. 1.13.6, below, never shipped in a release.
+  v2.11.9", licences beside it; `frankenphp_serve` (embedded PHP 8.6.1 on a loopback port, admin off),
+  `frankenphp_edge_serve` (ng.test → pool 8.3.38, fp.test → FrankenPHP 8.6.1, both through the edge's TLS) and
+  `frankenphp_mail_catch_check` PASS. `frankenphp_edge_serve` had been failing since Sep 2026 for its own
+  reason: a new site's docroot holds the starter page, not phpinfo(), so it now writes phpinfo() itself and
+  reads the embedded PHP off the pin. ✓ 22 Dec 2026, 22.04 VM (aarch64): `frankenphp_fetch` — the same
+  version line, licences beside it. **Not run yet:** anything on Windows (the Dell's tunnel answered 530),
+  an x86_64 host, a FrankenPHP site through a built app on any OS. 1.13.6, below, never shipped in a release.
   **Before it — 1.13.6 (PHP 8.5.13, 2 Dec 2026):** owner ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0
   (PHP 8.6 embedded). Published from runtimes main
   `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS
