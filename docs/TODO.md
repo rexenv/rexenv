@@ -193,10 +193,16 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   passes (the Laravel rows on a second run: the machine's saved Composer GitHub token had expired, and the app
   named it); on the Ubuntu 22.04 VM (aarch64) `php_tools_check` and `php_versions_check` on all eight and
   `site_matrix_check` on 7.4.33, 8.3.38, 8.5.14 and 8.6.1, 36 combinations, all pass (binaries built in the
-  linux-check image, the VM's disk being too small to build). **Not run:** anything on Windows (the Dell was
-  unreachable), `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
-  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), an x86_64 host of either OS, and the
-  VC++ 14.52 floor on a real PC. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
+  linux-check image, the VM's disk being too small to build). ✓ 22 Dec 2026, the Dell (Win10 22H2 19045,
+  x86_64, VC++ runtime 14.52.37029 — the floor itself), examples cross-built with cargo-xwin:
+  `windows_runtime_check` (PHP runs, the verdict does not block), `windows_php_pool_check`,
+  `windows_php_cli_check` on all eight (8.6.1: 24 extensions, no startup warning, no imap) and `php_tools_check`
+  (WP-CLI and Composer on all eight) PASS. `windows_php_cli_check` was itself stale twice and is fixed: it ran
+  WP-CLI's default tarball download, not the product's zip (#604), and PharData cut a `php-ai-client` name and
+  found no `tar`; and it expected imap on 8.6, which has none on Windows (PLAN-php-86 O1). **Not run:**
+  `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
+  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), an x86_64 Mac or Linux host, and a
+  Windows PC BELOW 14.52 (the blocking banner). FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
@@ -289,8 +295,11 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `frankenphp_mail_catch_check` PASS. `frankenphp_edge_serve` had been failing since Sep 2026 for its own
   reason: a new site's docroot holds the starter page, not phpinfo(), so it now writes phpinfo() itself and
   reads the embedded PHP off the pin. ✓ 22 Dec 2026, 22.04 VM (aarch64): `frankenphp_fetch` — the same
-  version line, licences beside it. **Not run yet:** anything on Windows (the Dell's tunnel answered 530),
-  an x86_64 host, a FrankenPHP site through a built app on any OS. 1.13.6, below, never shipped in a release.
+  version line, licences beside it. ✓ 22 Dec 2026, the Dell (Win10, x86_64): `frankenphp_fetch` — "FrankenPHP
+  1.14.2 PHP 8.6.1 Caddy v2.11.9" — and `frankenphp_serve` (embedded PHP 8.6.1, admin off, dotfiles 404) PASS.
+  **Not run:** `frankenphp_edge_serve` on Windows (the edge was not ready in 20 s; the example has no recorded
+  Windows run — Windows' edge has its own checks), an x86_64 Mac or Linux host, a FrankenPHP site through a
+  built app on any OS. 1.13.6, below, never shipped in a release.
   **Before it — 1.13.6 (PHP 8.5.13, 2 Dec 2026):** owner ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0
   (PHP 8.6 embedded). Published from runtimes main
   `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS

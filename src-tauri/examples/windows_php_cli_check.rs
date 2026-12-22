@@ -81,7 +81,13 @@ mod windows {
         let docroot = root.join("wp");
         std::fs::create_dir_all(&docroot).unwrap();
         let path = format!("--path={}", docroot.display());
-        let dl = wordpress::wp_cli(&php, &wp, &["core", "download", &path], None);
+        // The product's own download (ledger #604): the zip, never WP-CLI's default tarball, whose
+        // PharData extraction cuts long member names — on the Dell (22 Dec 2026) it died writing a
+        // truncated `php-ai-client/…/WithRequestAuthenticationInterface.` and found no `tar` to fall back on.
+        let mut args = wordpress::core_download_args(&wordpress::core_zip_url("en_US", None, false).expect("zip url"));
+        args.push(path);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let dl = wordpress::wp_cli(&php, &wp, &args, None);
         let dl_err = dl.as_ref().map(|o| String::from_utf8_lossy(&o.stderr).into_owned()).unwrap_or_default();
         check.is("wp core download reaches wordpress.org over HTTPS", dl.as_ref().is_ok_and(|o| o.status.success()) && docroot.join("wp-load.php").exists(), &dl_err);
 
@@ -108,17 +114,27 @@ mod windows {
             let ini = php_cgi::write_ini(&*plat, &group, version, &dir, &format!("{minor}.check"), None, &[]);
             let pre = ini.and_then(|ini| php_cgi::preflight(&*plat, &group, version, &dir, &ini));
             check.is(&format!("PHP {version}: the group's preflight passes"), pre.is_ok(), &format!("{pre:?}"));
-            // #802: the clone phase's extension check, asked of this real php.exe — imap loads on
-            // every minor (8.4+ through the PECL addon, #801), swoole on none.
+            // #802: the clone phase's extension check, asked of this real php.exe — swoole loads on
+            // no minor; imap on every minor whose model names it (8.4 / 8.5 through the PECL addon,
+            // #801). 8.6 has none — PECL publishes no 8.6 build (PLAN-php-86 O1) — so there the
+            // refusal must name BOTH.
             let project = root.join(format!("ext-{minor}"));
             std::fs::create_dir_all(&project).unwrap();
             std::fs::write(project.join("composer.json"), r#"{"require":{"ext-imap":"*","ext-swoole":"*"}}"#).unwrap();
             let why = rexenv_lib::core::repo::ext_requirement_refused_in(&project, &minor, &php);
-            check.is(
-                &format!("PHP {version}: a project needing imap + swoole is refused for swoole alone"),
-                why.as_deref().is_some_and(|w| w.contains("extension swoole,") && !w.contains("imap")),
-                &format!("{why:?}"),
-            );
+            if expected.contains(&"imap") {
+                check.is(
+                    &format!("PHP {version}: a project needing imap + swoole is refused for swoole alone"),
+                    why.as_deref().is_some_and(|w| w.contains("extension swoole,") && !w.contains("imap")),
+                    &format!("{why:?}"),
+                );
+            } else {
+                check.is(
+                    &format!("PHP {version}: no imap here, so imap + swoole is refused for both"),
+                    why.as_deref().is_some_and(|w| w.contains("imap") && w.contains("swoole")),
+                    &format!("{why:?}"),
+                );
+            }
         }
 
         let _ = std::fs::remove_dir_all(&root);
