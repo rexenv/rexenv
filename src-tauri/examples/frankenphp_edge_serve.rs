@@ -39,6 +39,11 @@ fn fetch(domain: &str, ca_pem: &str) -> (String, String) {
     let body = String::from_utf8_lossy(&body);
     let ver = body.split("PHP Version ").nth(1)
         .and_then(|s| s.split('<').next()).map(|s| s.trim().to_string()).unwrap_or_default();
+    if ver.is_empty() {
+        // Say WHAT came back: a 200 without phpinfo is a different failure from a dead route.
+        let head: String = body.chars().take(400).collect();
+        eprintln!("  {domain}: no \"PHP Version\" in the body; it begins:\n{head}");
+    }
     (String::from_utf8_lossy(&code).trim().to_string(), ver)
 }
 
@@ -106,7 +111,12 @@ async fn main() {
             git_build_assets: false,
             starter_db: false,
     }).expect("provision fp");
-    let _ = &ng;
+    // A new site's docroot holds rexenv's starter page (templates/starter/index.php) since
+    // Sep 2026, not phpinfo(): "PHP Version" was never in the body, so this check failed
+    // with http=200 and an empty version for both sites. Each docroot gets phpinfo() here.
+    for site in [&ng, &fp] {
+        std::fs::write(std::path::Path::new(&site.path).join("index.php"), "<?php phpinfo();\n").expect("phpinfo page");
+    }
 
     // Backends: php-fpm pool (for ng.test) + a FrankenPHP backend (for fp.test).
     let mut pools = PhpFpmPools::default();
@@ -211,9 +221,11 @@ async fn main() {
     fp_child.stop();
     pools.stop_all(&*plat);
 
-    // ng.test served by the pool (8.3.x); fp.test by FrankenPHP embedded PHP (8.5.x).
+    // ng.test served by the pool (8.3.x); fp.test by FrankenPHP's embedded PHP — read off
+    // the pin, which moved 8.5 → 8.6 with FrankenPHP 1.14.2.
+    let embedded = binaries::pins().frankenphp_embedded_php;
     let ok = ng_code == "200" && ng_ver.starts_with("8.3")
-        && fp_code == "200" && fp_ver.starts_with("8.5");
+        && fp_code == "200" && fp_ver == embedded;
     if ok {
         println!("\nOK — edge routes nginx + FrankenPHP sites to different backends; both TLS via our CA.");
     } else {
