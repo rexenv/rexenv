@@ -196,7 +196,7 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   linux-check image, the VM's disk being too small to build). **Not run:** anything on Windows (the Dell was
   unreachable), `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
   pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), an x86_64 host of either OS, and the
-  VC++ 14.52 floor on a real PC. **FrankenPHP still embeds 8.5.13** — the 17 Dec fixes need its own rebuild.
+  VC++ 14.52 floor on a real PC. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
@@ -273,9 +273,21 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `serverselect.js`, `newsite-live.js` green. WebKit only — the real webviews are SMOKE's 8.6 row.
 - [ ] **No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable** (`XdebugStatus::NoStableRelease`, checked
   30 Nov 2026). Then: bottles for sonoma and the ventura-era tier, loaded into our 8.6 build, a row per tier.
-- [ ] **FrankenPHP 1.13.6 (PHP 8.5.13, the 19 Nov security release) is pinned on all four targets — open for
-  a FrankenPHP site served through an installed app on each OS, and for the release that carries it.** Owner
-  ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0 (PHP 8.6 embedded). Published from runtimes main
+- [ ] **FrankenPHP 1.14.2 (PHP 8.6.1, the 17 Dec security release; 16 FrankenPHP advisories across 1.14.1 /
+  1.14.2) is pinned on all four targets — open for a FrankenPHP site served through an installed app on each
+  OS, and for the release that carries it.** Owner ruling 21 Dec 2026: follow upstream to 8.6 — every
+  FrankenPHP site moves from 8.5 to 8.6 (same major, so `ensure_server_runs_php` still holds). Published from
+  runtimes main `575e350` (PR #71): `frankenphp-1.14.2-1` (our Intel Mac build, run 50796524039: 79/79
+  extensions, 2255/2255 functions, 174/174 Go modules against upstream's arm64), `frankenphp-1.14.2-2`
+  (upstream's macOS arm64 + Linux, mirrored, run 50808395948), `frankenphp-windows-3` (upstream's zip,
+  mirrored, run 50796560394) — immutable, all eleven digests equal to full downloads. Upstream now rebuilds
+  these assets in place every day (`static.yaml` 00:00 UTC, `windows.yaml` 08:00 UTC), so a re-mirror must
+  publish the day its digests are read. ✓ 21 Dec 2026, dev Mac: `manifest_sweep_check` PASS (every
+  FrankenPHP target among them); `frankenphp_fetch` through the provider: "FrankenPHP v1.14.2 PHP 8.6.1 Caddy
+  v2.11.9", licences beside it. **Not run yet:** `frankenphp_fetch` on Linux and Windows, a FrankenPHP site
+  through a built app on any OS. 1.13.6, below, never shipped in a release.
+  **Before it — 1.13.6 (PHP 8.5.13, 2 Dec 2026):** owner ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0
+  (PHP 8.6 embedded). Published from runtimes main
   `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS
   arm64 + Linux, mirrored), `frankenphp-windows-2` (upstream's zip, mirrored) — immutable, digests equal to
   full downloads. ✓ `manifest_sweep_check` PASS; `frankenphp_fetch` through the provider on the dev Mac
@@ -284,8 +296,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   beside the pins. ✓ **Through a built app at `3fecf9ab` on all three OSes (2 Dec 2026, ledger #957):** an
   existing 0.9.9 FrankenPHP site moved from 8.5.12 to 8.5.13 at launch on macOS (15.8 VM) and Linux (22.04 VM);
   on the Dell it moved on `rex site restart` (1.13.6 was pre-cached, row below); a new site on each answered
-  `PHP/8.5.13`. **Open for the release that carries it** — 0.9.9 users stay on 8.5.12 for FrankenPHP sites
-  until then.
+  `PHP/8.5.13`. 0.9.9 users stay on 1.13.3 / 8.5.12 for FrankenPHP sites until the release that carries
+  1.14.2.
 - [x] **The launch moves a running service onto a re-pinned binary only when THIS launch fetched it.** ✓ Fixed 2
   Dec 2026 (ledger #984): `ServiceManager::running_off_pin` asks each running service which bytes it executes
   and adds a survivor on another cached version to the move; L0 + plants; live on macOS, Linux and the Dell with

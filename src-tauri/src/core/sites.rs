@@ -6157,7 +6157,7 @@ mod tests {
     }
 
     /// FrankenPHP serves a site with the PHP compiled into FrankenPHP, so a
-    /// 7.4 site on FrankenPHP would silently run 8.5 — a different language, not
+    /// 7.4 site on FrankenPHP would silently run 8.6 — a different language, not
     /// a version skew. All THREE ways to form that pair are refused; covering
     /// only create and server-switch would leave the php-switch door open, which
     /// is the shape of guard this repo keeps getting bitten by.
@@ -6174,7 +6174,9 @@ mod tests {
         // reason (W12).
         let err = create_on(&conn, n, "macos").unwrap_err().to_string();
         assert!(err.contains("FrankenPHP embeds its own PHP"), "{err}");
-        assert!(err.contains("7.4") && err.contains("8.5"), "names both: {err}");
+        // The embedded minor is read off the pin, not typed: it moved 8.5 → 8.6 with FrankenPHP 1.14.2.
+        let embedded = php::minor_of(binaries::pins().frankenphp_embedded_php);
+        assert!(err.contains("7.4") && err.contains(&embedded), "names both: {err}");
 
         // (2) switch the SERVER of an existing 7.4 site
         let mut a = sample("A", "a.test");

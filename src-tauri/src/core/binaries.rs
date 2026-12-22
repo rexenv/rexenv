@@ -90,15 +90,15 @@ const WP_CLI_VERSION: &str = "2.12.0";
 const COMPOSER_VERSION: &str = "2.10.2";
 /// Pinned FrankenPHP version (one static binary: embedded PHP + Caddy). Used as a
 /// per-site override server on an internal loopback port — Phase 2 §2.
-const FRANKENPHP_VERSION: &str = "1.13.6";
+const FRANKENPHP_VERSION: &str = "1.14.2";
 /// The PHP compiled INTO the pinned FrankenPHP binary. FrankenPHP does not use
 /// rexenv's php-fpm pools — a FrankenPHP site is served by THIS PHP whatever its
 /// `php_version` says. Recorded as data (it was only ever a sentence in the
 /// re-pin comment below) so `core::sites` can refuse a combination FrankenPHP
 /// cannot honour, instead of the site quietly running something else.
 /// **Moves with `FRANKENPHP_VERSION`** — the re-pin procedure prints it
-/// (`frankenphp version` → "FrankenPHP v1.13.6 PHP 8.5.13 Caddy v2.11.9").
-const FRANKENPHP_EMBEDDED_PHP: &str = "8.5.13";
+/// (`frankenphp version` → "FrankenPHP v1.14.2 PHP 8.6.1 Caddy v2.11.9").
+const FRANKENPHP_EMBEDDED_PHP: &str = "8.6.1";
 /// Default PostgreSQL version (theseus-rs portable build — a full bin/lib/share
 /// tree, like MySQL). Phase 2 §5.3. Must be in [`POSTGRES_VERSIONS`].
 const POSTGRES_VERSION: &str = "18.6.0";
@@ -999,14 +999,26 @@ const CLOUDFLARED_2026_6_1_MAC_AMD64_SHA256: &str = "d7a66b525fe76820da6e5406611
 // `rexenv/runtimes` [`FRANKENPHP_UPSTREAM_MIRROR_TAG`] (immutable, gated by `frankenphp-upstream.yml`:
 // pinned digest == GitHub's, php/frankenphp provenance verified, run on macos-15 / ubuntu-22.04 /
 // ubuntu-22.04-arm), and as their distributor rexenv ships their licences beside them.
+// **1.14.2 (21 Dec 2026): PHP 8.6.1, php.net's 17 Dec 2026 security release, and 16 FrankenPHP
+// advisories fixed across 1.14.1 / 1.14.2 — all four targets together.** Upstream's static builds embed
+// PHP 8.6 since 1.14.0, so every FrankenPHP site moves from 8.5 to 8.6 (owner ruling, 21 Dec 2026:
+// follow upstream). `rexenv/runtimes` PR #71, published from main `575e350`, all three releases
+// immutable, every digest below from a full download and equal to GitHub's:
+// - Intel Mac: ours, `frankenphp-1.14.2-1` (run 50796524039) — upstream's build-static.sh at tag commit
+//   8a98937b, held to upstream's arm64: 79/79 extensions, 2255/2255 functions, 174/174 Go modules,
+//   `vcs.modified=false`.
+// - macOS arm64 + Linux: upstream's assets, mirrored as `frankenphp-1.14.2-2` (run 50808395948); the
+//   arm64 binary run on the dev Mac: "FrankenPHP v1.14.2 PHP 8.6.1 Caddy v2.11.9".
+// - Windows: upstream's zip, mirrored as `frankenphp-windows-3` (run 50796560394), 82 files. Upstream's
+//   `windows.yaml` now rebuilds the latest release's zip EVERY DAY at 08:00 UTC from the same tag, and
+//   `static.yaml` the macOS / Linux binaries at 00:00 UTC — the mirrors are what make a pin hold.
 // **1.13.6 (2 Dec 2026): PHP 8.5.13, php.net's 19 Nov 2026 security release, and Caddy v2.11.9 — all
 // four targets together, the day after 0.9.9 moved the pools.** One FrankenPHP version serves
 // every target, and the Intel Mac build took four failed runs: Homebrew's OpenSSL 3 headers in
 // `/usr/local/include` ahead of the build tool's own (its curl compiled against 3, linked to 4.1); the
 // module labelled v1.14.0 by xcaddy; the Caddy plugins unversioned, so mercure v1.1.7 — released between
 // two runs — was linked where upstream's asset has v1.1.6; and a licence download that died without a
-// word. `rexenv/runtimes` PR #65 has each. Published from main `9ccca6c`, all three releases immutable,
-// every digest below from a full download and equal to GitHub's:
+// word. `rexenv/runtimes` PR #65 has each. Published from main `9ccca6c`, all three releases immutable:
 // - Intel Mac: ours, `frankenphp-1.13.6-1` (run 46810059797) — upstream's build-static.sh at tag commit
 //   67751387, held to upstream's arm64: 80/80 extensions, 2200/2200 functions, 175/175 Go modules at the
 //   same versions, `vcs.modified=false`.
@@ -1014,29 +1026,29 @@ const CLOUDFLARED_2026_6_1_MAC_AMD64_SHA256: &str = "d7a66b525fe76820da6e5406611
 //   digest == GitHub's, php/frankenphp provenance, run on macos-15 / ubuntu-22.04 / ubuntu-22.04-arm);
 //   the arm64 binary run on the dev Mac: "FrankenPHP v1.13.6 PHP 8.5.13 Caddy v2.11.9".
 // - Windows: upstream's zip, mirrored as `frankenphp-windows-2` (run 46810065817), 83 files as before.
-// 1.14.0 (21 Nov 2026) was NOT taken: it embeds PHP 8.6, a different PHP for every FrankenPHP site —
-// owner ruling, 2 Dec 2026.
-const FRANKENPHP_1_13_6_MAC_ARM64_SHA256: &str = "7548cb696349f6831f2a3b06da83fed33f3ba1eba0b202cf9baad3b7eed9253c";
-const FRANKENPHP_1_13_6_LICENSES_MAC_ARM64_SHA256: &str = "b2fe0fcc5d45efbc79d0fb9a352157e3eef7ea349bec9b07b6891bbfe36ea434";
+// 1.14.0 (21 Nov 2026) was NOT taken then: it embeds PHP 8.6, a different PHP for every FrankenPHP site —
+// owner ruling, 2 Dec 2026, reversed for 1.14.2 above.
+const FRANKENPHP_1_14_2_MAC_ARM64_SHA256: &str = "8df0433d6f93c637c612cf82542819d2470f83f8dc3db4a98670f10bcc77a14b";
+const FRANKENPHP_1_14_2_LICENSES_MAC_ARM64_SHA256: &str = "d37e6854707f4362882ed352f6d17d17d59411f3762c14ac5e2fba89cfc91500";
 /// The `rexenv/runtimes` release mirroring upstream's macOS arm64 and Linux FrankenPHP binaries.
-pub(crate) const FRANKENPHP_UPSTREAM_MIRROR_TAG: &str = "frankenphp-1.13.6-2";
-const FRANKENPHP_1_13_6_MAC_AMD64_SHA256: &str = "27c864e9210aa16e98c2918fbc49bc564b94477e0240a4d1808bc097dd5a240e";
-const FRANKENPHP_1_13_6_LICENSES_MAC_AMD64_SHA256: &str = "332edde463e838d76f598e6f8497839eab2de70921e0e06fb0cfbdd04328b080";
+pub(crate) const FRANKENPHP_UPSTREAM_MIRROR_TAG: &str = "frankenphp-1.14.2-2";
+const FRANKENPHP_1_14_2_MAC_AMD64_SHA256: &str = "07ce312b45bdb329e272d995fb8ee27d59add806524b4ce957fc6f8f18efe262";
+const FRANKENPHP_1_14_2_LICENSES_MAC_AMD64_SHA256: &str = "3a54d8b36fba118642486ff2bb4487e8c1c6329fc760b825f3937bf9a56b254c";
 /// The `rexenv/runtimes` release serving the Intel Mac FrankenPHP.
-pub(crate) const FRANKENPHP_MAC_X86_64_TAG: &str = "frankenphp-1.13.6-1";
+pub(crate) const FRANKENPHP_MAC_X86_64_TAG: &str = "frankenphp-1.14.2-1";
 // Windows: upstream's own `frankenphp-windows-x86_64.zip` — `frankenphp.exe` beside the
 // official `php8ts.dll` and its `ext/*.dll`, a tree, not the single static binary the other
 // OSes get; its embedded PHP is the same `FRANKENPHP_EMBEDDED_PHP`
 // as everywhere (docs/archive/PLAN-windows-servers.md D3). **MIRRORED on `rexenv/runtimes`
-// ([`FRANKENPHP_WINDOWS_TAG`]; `frankenphp-windows-1` was 1.13.3), not pinned at upstream's URL:** upstream REPLACED the 1.13.3 asset in
+// ([`FRANKENPHP_WINDOWS_TAG`]; `frankenphp-windows-1` was 1.13.3, `-2` 1.13.6), not pinned at upstream's URL:** upstream REPLACED the 1.13.3 asset in
 // place on 24 Oct 2026 (sha256 c744d35c… at 12:44 the day before, eb6cbfc5… at 08:16Z — a
 // rebuilt frankenphp.exe under the same name), and the first FrankenPHP site on the Dell
 // met "checksum mismatch … the upstream file changed" from a pin taken hours earlier. The
 // mirror's gate re-reads GitHub's own digest for the asset, so the pin below is the bytes
 // upstream serves at mirror time, frozen; its licences ride beside it.
-const FRANKENPHP_1_13_6_WIN_AMD64_SHA256: &str = "076c319a28b37a428b9c757ffa11b98dfc6ede42ec064c61629d279a2a9e5ad9";
-pub(crate) const FRANKENPHP_WINDOWS_TAG: &str = "frankenphp-windows-2";
-const FRANKENPHP_1_13_6_LICENSES_WINDOWS_SHA256: &str = "9b0ed88054affa6b8e16ee6927a9941c58d0d96d243ca09477afa0a9f5a24f3a";
+const FRANKENPHP_1_14_2_WIN_AMD64_SHA256: &str = "d2ae54817369ff8486a81bdff93a060867dfc8b66ca7255968729bfc6c194cc6";
+pub(crate) const FRANKENPHP_WINDOWS_TAG: &str = "frankenphp-windows-3";
+const FRANKENPHP_1_14_2_LICENSES_WINDOWS_SHA256: &str = "0b4628fc831d33c29bcb3d02ca985e5f370c8c73005f5bb4fdfade7933683b3e";
 
 // ── Apache httpd on Windows (docs/archive/PLAN-windows-servers.md D1) ──────────────────
 // The ASF publishes no Windows build; Apache Lounge's VS18 build of 2.4.69
@@ -1897,14 +1909,14 @@ const MAILPIT_1_30_3_LINUX_AMD64_SHA256: &str = "6c7af993fb4054def4adfc7c85b40f9
 const MAILPIT_1_30_3_LINUX_ARM64_SHA256: &str = "4211e158fcf46862b9b15bacd1fb10253a1865617ed5f38f27cbec230f89ec84";
 const CLOUDFLARED_2026_6_1_LINUX_AMD64_SHA256: &str = "5861a10a438fe8ddcfebb3b830f83966cbf193edafce0fe2eeb198fbae1f7a22";
 const CLOUDFLARED_2026_6_1_LINUX_ARM64_SHA256: &str = "59816ce9b16db71f5bc2a86d59b3632a96c8c3ee934bde2bc8641ee83a6070eb";
-// 1.13.6 (see the macOS pins for the move). 1.13.3 before it: attested like the macOS arm64 (static.yaml,
+// 1.14.2 (see the macOS pins for the move), 1.13.6 before it. 1.13.3 before that: attested like the macOS arm64 (static.yaml,
 // refs/tags/v1.13.3, ae3d5b94), built for the baseline CPU — 1.13.2's died with SIGILL without SHA-NI.
 // Mirrored with the macOS arm64 binary (#957, [`FRANKENPHP_UPSTREAM_MIRROR_TAG`]): upstream replaced both on 26 Oct
 // 2026 (d802c743… → f88db997…, 49f09d38… → 73bd5e8b…).
-const FRANKENPHP_1_13_6_LINUX_X86_64_SHA256: &str = "f0639ab1cdb0dd8c311c1d37b3278952b3c2b328106e09672b23f344f01d110a";
-const FRANKENPHP_1_13_6_LINUX_AARCH64_SHA256: &str = "6c73e46cd3475098f93d9f1565e1867fe8d034e688c463d0f6d869401521fd1c";
-const FRANKENPHP_1_13_6_LICENSES_LINUX_X86_64_SHA256: &str = "2934a5dd16c6f6ebfd3a3d55427b3c94a1956ea3b6196965904aefa0a4953e24";
-const FRANKENPHP_1_13_6_LICENSES_LINUX_AARCH64_SHA256: &str = "12193012e6c085a9fd4da40e0cc488e76790f12fdb83e898572af70efc33b72f";
+const FRANKENPHP_1_14_2_LINUX_X86_64_SHA256: &str = "fcb8206f9653f11487d8a18702eb179e5ba0542352d36763bf7d2f9f2c2acd1d";
+const FRANKENPHP_1_14_2_LINUX_AARCH64_SHA256: &str = "63bef689dc12cd3cd674222a49e8db18c7e47297d6520168e8a321564359685a";
+const FRANKENPHP_1_14_2_LICENSES_LINUX_X86_64_SHA256: &str = "bf0f6988d278ca301aca6e93f65d5d9fc408e5c4406fefaa1e51961bfb5d2cc8";
+const FRANKENPHP_1_14_2_LICENSES_LINUX_AARCH64_SHA256: &str = "a9d5e888b0bbc25ada9de1a7d1c97e537f54289c937da088fd41b4eb8f50f118";
 
 /// Where a Linux PHP comes from: our release for the versions we build, static-php.dev otherwise.
 fn php_linux_url(kind: &str, version: &str, arch: Arch) -> String {
@@ -2852,21 +2864,21 @@ fn licenses_spec(url: &str, name: &str, version: &str, arch: Arch) -> Result<Opt
         ),
         // The Windows zip is mirrored (one artifact for every `Arch`): one tarball, told from
         // the Intel Mac one by its URL, never by the host.
-        ("frankenphp", "1.13.6") if url.contains("frankenphp-windows") => (
-            FRANKENPHP_1_13_6_LICENSES_WINDOWS_SHA256,
-            FRANKENPHP_1_13_6_LICENSES_WINDOWS_SHA256,
+        ("frankenphp", "1.14.2") if url.contains("frankenphp-windows") => (
+            FRANKENPHP_1_14_2_LICENSES_WINDOWS_SHA256,
+            FRANKENPHP_1_14_2_LICENSES_WINDOWS_SHA256,
             format!("licenses-frankenphp-{version}-windows.tar.gz"),
         ),
         // Linux: upstream's binaries, mirrored (#957) — we distribute them, so their licences ride along.
-        ("frankenphp", "1.13.6") if url.contains("frankenphp-linux-") => (
-            FRANKENPHP_1_13_6_LICENSES_LINUX_AARCH64_SHA256,
-            FRANKENPHP_1_13_6_LICENSES_LINUX_X86_64_SHA256,
+        ("frankenphp", "1.14.2") if url.contains("frankenphp-linux-") => (
+            FRANKENPHP_1_14_2_LICENSES_LINUX_AARCH64_SHA256,
+            FRANKENPHP_1_14_2_LICENSES_LINUX_X86_64_SHA256,
             format!("licenses-frankenphp-{version}-linux-{}.tar.gz", linux_arch(arch)),
         ),
         // macOS: Intel is ours; arm64 is upstream's, mirrored since #957 — both distributed by rexenv.
-        ("frankenphp", "1.13.6") => (
-            FRANKENPHP_1_13_6_LICENSES_MAC_ARM64_SHA256,
-            FRANKENPHP_1_13_6_LICENSES_MAC_AMD64_SHA256,
+        ("frankenphp", "1.14.2") => (
+            FRANKENPHP_1_14_2_LICENSES_MAC_ARM64_SHA256,
+            FRANKENPHP_1_14_2_LICENSES_MAC_AMD64_SHA256,
             format!("licenses-frankenphp-{version}-mac-{}.tar.gz", match arch { Arch::Arm64 => "arm64", Arch::X86_64 => "x86_64" }),
         ),
         // Our macOS PostgreSQL (the legacy tiers): one release per version, both arches in it.
@@ -3278,7 +3290,7 @@ pub fn manifest(name: &str, version: &str, os: &str, arch: Arch) -> Option<Binar
             archive: Archive::TarGzTree { strip: 1 },
             member: "bin/postgres", // primary binary within the extracted tree
         }),
-        ("frankenphp", "macos", "1.13.6") => Some(BinarySpec {
+        ("frankenphp", "macos", "1.14.2") => Some(BinarySpec {
             // One static binary per arch (raw, not an archive). arm64 is upstream's asset, mirrored
             // (#957); x86_64 is ours, because upstream stopped publishing one (see the pins).
             url: match arch {
@@ -3287,8 +3299,8 @@ pub fn manifest(name: &str, version: &str, os: &str, arch: Arch) -> Option<Binar
             },
             checksum: Checksum::Sha256(pick(
                 arch,
-                FRANKENPHP_1_13_6_MAC_ARM64_SHA256,
-                FRANKENPHP_1_13_6_MAC_AMD64_SHA256,
+                FRANKENPHP_1_14_2_MAC_ARM64_SHA256,
+                FRANKENPHP_1_14_2_MAC_AMD64_SHA256,
             )),
             archive: Archive::Raw,
             member: "frankenphp",
@@ -3361,9 +3373,9 @@ pub fn manifest(name: &str, version: &str, os: &str, arch: Arch) -> Option<Binar
         }),
         // Upstream's Windows FrankenPHP, mirrored (the constants say why): a flat zip
         // (`frankenphp.exe`, `php8ts.dll`, `ext/`).
-        ("frankenphp", "windows", "1.13.6") => Some(BinarySpec {
+        ("frankenphp", "windows", "1.14.2") => Some(BinarySpec {
             url: format!("{RUNTIMES_RELEASE_BASE}/{FRANKENPHP_WINDOWS_TAG}/frankenphp-windows-x86_64.zip"),
-            checksum: Checksum::Sha256(FRANKENPHP_1_13_6_WIN_AMD64_SHA256.to_string()),
+            checksum: Checksum::Sha256(FRANKENPHP_1_14_2_WIN_AMD64_SHA256.to_string()),
             archive: Archive::ZipTree { strip: 0 },
             member: "frankenphp.exe",
         }),
@@ -3470,10 +3482,10 @@ pub fn manifest(name: &str, version: &str, os: &str, arch: Arch) -> Option<Binar
             archive: Archive::TarGzTree { strip: 1 },
             member: "bin/postgres",
         }),
-        ("frankenphp", "linux", "1.13.6") => Some(BinarySpec {
+        ("frankenphp", "linux", "1.14.2") => Some(BinarySpec {
             // Upstream's static musl binaries, mirrored (#957) — the pin above says why.
             url: format!("{RUNTIMES_RELEASE_BASE}/{FRANKENPHP_UPSTREAM_MIRROR_TAG}/frankenphp-linux-{}", linux_arch(arch)),
-            checksum: Checksum::Sha256(pick(arch, FRANKENPHP_1_13_6_LINUX_AARCH64_SHA256, FRANKENPHP_1_13_6_LINUX_X86_64_SHA256)),
+            checksum: Checksum::Sha256(pick(arch, FRANKENPHP_1_14_2_LINUX_AARCH64_SHA256, FRANKENPHP_1_14_2_LINUX_X86_64_SHA256)),
             archive: Archive::Raw,
             member: "frankenphp",
         }),
@@ -8347,7 +8359,7 @@ mod tests {
         assert!(fp.url.ends_with("frankenphp-windows-x86_64.zip") && fp.member == "frankenphp.exe", "{}", fp.url);
         assert!(fp.url.starts_with(RUNTIMES_RELEASE_BASE) && fp.url.contains(FRANKENPHP_WINDOWS_TAG), "mirrored, never upstream's replaceable URL: {}", fp.url);
         let fp_lic = licenses_spec(&fp.url, "frankenphp", FRANKENPHP_VERSION, Arch::X86_64).unwrap().expect("the mirror owes its licences");
-        assert!(fp_lic.url.ends_with(&format!("/{FRANKENPHP_WINDOWS_TAG}/licenses-frankenphp-1.13.6-windows.tar.gz")), "{}", fp_lic.url);
+        assert!(fp_lic.url.ends_with(&format!("/{FRANKENPHP_WINDOWS_TAG}/licenses-frankenphp-1.14.2-windows.tar.gz")), "{}", fp_lic.url);
         assert_eq!(checksum_hex(&fp_lic.checksum).len(), 64);
         let mac_x86 = manifest("frankenphp", FRANKENPHP_VERSION, "macos", Arch::X86_64).unwrap();
         let mac_lic = licenses_spec(&mac_x86.url, "frankenphp", FRANKENPHP_VERSION, Arch::X86_64).unwrap().unwrap();
