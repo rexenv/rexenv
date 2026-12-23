@@ -17,6 +17,10 @@
 //! of the pinned tree. Run it on a PC with the redistributable (the consistent-positive case) AND on
 //! one without (SMOKE §Windows "No Visual C++ runtime") — the same check judges both.
 //!
+//! And on one with an OLDER runtime than `vc_runtime_rules::MINIMUM` (14.44 is what
+//! `aka.ms/vs/17` installs): every pinned PHP is run, and the verdict must be the warning — not a
+//! block — while each PHP that warning names refuses by name and every other one runs.
+//!
 //! Fixture-owned: a sandboxed platform under `%TEMP%\rexenv-runtime-check` (removed), the real
 //! binary cache read-only. `demo` tier: Windows.
 
@@ -65,10 +69,55 @@ mod windows {
                 verdict.as_ref().is_some_and(|p| p.blocking && p.url.starts_with("https://aka.ms/")),
                 &format!("{verdict:?}"),
             );
+        } else if refuses_runtime(&out) {
+            check.is(
+                "PHP refuses this runtime by name, and the verdict WARNS that it needs a newer one",
+                verdict.as_ref().is_some_and(|p| !p.blocking && p.message.contains(needs_for(binaries::pins().php))),
+                &format!("{verdict:?}"),
+            );
         } else {
             check.is("php -v either ran or failed in the loader", false, &format!("exit {code:?}: {}", String::from_utf8_lossy(&out.stderr)));
         }
+
+        // Every pinned PHP, against the runtime this PC has. The verdict's warning names who
+        // needs more than what is here (`NEEDS`); those must refuse, and the rest must run —
+        // otherwise the warning either cries wolf or misses a PHP that cannot start.
+        for v in binaries::pins().php_versions {
+            let Ok(php) = binaries::resolve_program(&*plat, "php", v).await else {
+                check.is(&format!("PHP {v} resolves"), false, "resolve_program failed");
+                continue;
+            };
+            let out = Command::new(&php).arg("-v").output().expect("run php -v");
+            let named = verdict.as_ref().is_some_and(|p| !p.blocking && p.message.contains(needs_for(v)));
+            let first = String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").to_string();
+            let said = format!("exit {:?}: {first} {}", out.status.code(), String::from_utf8_lossy(&out.stderr).trim());
+            println!("  · PHP {v}: {said}");
+            if named {
+                check.is(&format!("PHP {v}: the warning names it, and it refuses this runtime by name"), refuses_runtime(&out), &said);
+            } else {
+                check.is(&format!("PHP {v}: the verdict does not name it, and it runs"), out.status.success(), &said);
+            }
+        }
         let _ = std::fs::remove_dir_all(&root);
         check.verdict()
+    }
+
+    /// php.net's own startup refusal: "'vcruntime140.dll' 14.44 is not compatible with this PHP
+    /// build linked with 14.52" (8.6, the Dell, 30 Nov 2026). It prints that and stops.
+    fn refuses_runtime(out: &std::process::Output) -> bool {
+        let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        !out.status.success() && all.contains("is not compatible with this PHP build")
+    }
+
+    /// The words the verdict's warning uses for the need that covers PHP `version`, or a string
+    /// no message contains when no need covers it.
+    fn needs_for(version: &str) -> &'static str {
+        if version.starts_with("8.6.") {
+            "PHP 8.6 needs"
+        } else if version.starts_with("8.4.") || version.starts_with("8.5.") {
+            "PHP 8.4 and newer need"
+        } else {
+            "\u{0}no need names this version"
+        }
     }
 }
