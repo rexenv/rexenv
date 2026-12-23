@@ -2791,9 +2791,10 @@ fn nginx_site_for(
         php_fpm_port: pool_port_for_site(s),
         rewrite: rewrite_mode_for(s.multisite),
         body_limit: body_limits.get(&php::minor_of(&s.php_version)).copied(),
+        // nginx must not give up before PHP does (`php::WEB_READ_TIMEOUT_SECS`).
+        read_timeout: Some(php::WEB_READ_TIMEOUT_SECS),
         // Sites run on their pool's own settings — only the Adminer vhost (§5.2)
         // overrides ini per request.
-        read_timeout: None,
         php_value: None,
         // Valet's `/storage/*` mapping, for Laravel projects that have the
         // directory. Emitted whether or not `public/storage` exists: when the
@@ -6272,6 +6273,9 @@ mod tests {
         let no_env = std::collections::HashMap::new();
         let na = nginx_site_for(&a, &no_limits, &no_env, &Default::default());
         let nb = nginx_site_for(&b, &no_limits, &no_env, &Default::default());
+        // Every site's nginx block waits for PHP rather than answering 504 at nginx's own
+        // 60 s over a request PHP then finishes (measured on the VM, 24 Dec 2026).
+        assert_eq!(na.read_timeout, Some(php::WEB_READ_TIMEOUT_SECS));
         // Each site routes to its own version's pool port — not a hardcoded one.
         assert_eq!(na.php_fpm_port, php::fpm_port("8.1").unwrap()); // 9781
         assert_eq!(nb.php_fpm_port, php::fpm_port("8.3").unwrap()); // 9783
