@@ -1048,6 +1048,14 @@ pub fn fixture_db(tag: &str) -> (rusqlite::Connection, FixtureDb) {
 // Plain HTTP probe
 // ---------------------------------------------------------------------------
 
+/// Where curl's `-o` throws a body away: `/dev/null` is a path Windows does not have.
+pub const NULL_DEVICE: &str = if cfg!(windows) { "NUL" } else { "/dev/null" };
+
+/// What curl needs to trust OUR local CA. On Windows `curl.exe` is Schannel's, which asks the CA
+/// for its revocation list — ours publishes none, so every request failed before a byte of HTTP
+/// (`000`), and `frankenphp_edge_serve` read the edge as never ready (the Dell, 23 Dec 2026).
+pub const CURL_LOCAL_CA: &[&str] = if cfg!(windows) { &["--ssl-no-revoke"] } else { &[] };
+
 /// The edge's HTTPS status for `host`, or `"000"` when it answered nothing.
 ///
 /// `curl` through our own CA with an explicit `--resolve`, because that is what
@@ -1055,6 +1063,7 @@ pub fn fixture_db(tag: &str) -> (rusqlite::Connection, FixtureDb) {
 /// here would be a second set of TLS behaviours to reason about.
 pub fn https_status(host: &str, port: u16, ca_pem: &Path) -> String {
     let out = std::process::Command::new("curl").args(["--max-time", "60"])
+        .args(CURL_LOCAL_CA)
         .args([
             "-s",
             "--resolve",
@@ -1062,7 +1071,7 @@ pub fn https_status(host: &str, port: u16, ca_pem: &Path) -> String {
             "--cacert",
             &ca_pem.display().to_string(),
             "-o",
-            "/dev/null",
+            NULL_DEVICE,
             "-w",
             "%{http_code}",
             &format!("https://{host}:{port}/"),

@@ -297,9 +297,22 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   reads the embedded PHP off the pin. ✓ 22 Dec 2026, 22.04 VM (aarch64): `frankenphp_fetch` — the same
   version line, licences beside it. ✓ 22 Dec 2026, the Dell (Win10, x86_64): `frankenphp_fetch` — "FrankenPHP
   1.14.2 PHP 8.6.1 Caddy v2.11.9" — and `frankenphp_serve` (embedded PHP 8.6.1, admin off, dotfiles 404) PASS.
-  **Not run:** `frankenphp_edge_serve` on Windows (the edge was not ready in 20 s; the example has no recorded
-  Windows run — Windows' edge has its own checks), an x86_64 Mac or Linux host, a FrankenPHP site through a
-  built app on any OS. 1.13.6, below, never shipped in a release.
+  ✓ 23 Dec 2026, `frankenphp_edge_serve` on the Dell: ng.test → pool 8.3.38, fp.test → FrankenPHP 8.6.1. It
+  had never run on Windows and died "not ready within 20s" with the edge up: Windows' `curl.exe` is Schannel's,
+  which asks our local CA for a revocation list it does not publish, so every probe came back `000` — the
+  examples now pass `--ssl-no-revoke` there (`common::CURL_LOCAL_CA`) and `-o NUL` (`common::NULL_DEVICE`).
+  ✓ **Through a built app at `42b69ebc` on all three OSes (23 Dec 2026):** the Dell (Windows app cross-built
+  with `scripts/windows-app-build.sh`, launched from a `schtasks /it` task), the 22.04 VM (aarch64, built in
+  the linux-check image) and the dev Mac (arm64; no schema change since 0.9.9, so the dev build shared the
+  installed app's data). On the Dell the three existing FrankenPHP sites moved at launch, on the VM the two
+  (log: "frankenphp still runs another build than the cached 1.14.2 — moving it", after the launch's PHP
+  repair); every existing site and a new `--server frankenphp --php 8.6` site on each answered `server:
+  FrankenPHP Caddy`, `x-powered-by: PHP/8.6.1`. Test sites deleted, the installed 0.9.9 restored on each.
+  ✓ x86_64, emulated (no Intel host here): `frankenphp-mac-x86_64` under Rosetta on the dev Mac and
+  `frankenphp-linux-x86_64` in an `ubuntu:22.04` `linux/amd64` container — each "FrankenPHP v1.14.2 PHP 8.6.1",
+  79 extensions with opcache, PDO mysql/pgsql/sqlite, `mb_split`; the Intel Mac binary `minos 12.0` — the same
+  79 as upstream's arm64. **Open only for the release that carries it** — and for real Intel hardware, which
+  this pass did not have. 1.13.6, below, never shipped in a release.
   **Before it — 1.13.6 (PHP 8.5.13, 2 Dec 2026):** owner ruling 2 Dec 2026: 1.13.6, not upstream's 1.14.0
   (PHP 8.6 embedded). Published from runtimes main
   `9ccca6c` (PR #65): `frankenphp-1.13.6-1` (our Intel Mac build), `frankenphp-1.13.6-2` (upstream's macOS
