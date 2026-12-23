@@ -1185,6 +1185,7 @@ mod tests {
         let signals = super::super::view::ServingSignals {
             edge_answers_ours: false,
             tcp_443_open: false,
+            edge_ours_elsewhere: false,
             serving_manager: false,
             holder: None,
             https_port: 443,

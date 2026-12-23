@@ -542,30 +542,43 @@ pub async fn auto_start_services<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
 /// `Ok(None)` = everything started; `Ok(Some(note))` = started with a caveat
 /// (edge skipped); `Err` = aborted (nothing/partial started, reason inside).
 async fn auto_start_inner(state: &State<'_, AppState>) -> Result<Option<String>> {
-    let (sites, php_minors, php_settings, site_env, site_aliases, db_versions, php_patches, adminer_version, catch_mail, edge_ports) =
+    let (mut sites, mut php_minors, mut php_settings, mut site_env, mut site_aliases, mut db_versions, mut php_patches, mut adminer_version, mut catch_mail, mut edge_ports) =
         start_inputs(state)?;
     // Guard 1: strictly offline. Every needed binary must already be cached
     // (the decision fn lives in core::downloads with its own test).
     // The EFFECTIVE patches, or login-start checks the pin's cache and then starts
     // pools that need the selection — downloading on the one path whose whole
     // contract is that it never does (ledger #175).
-    let plan_now = || {
-        core::downloads::plan_for_start_with(
+    let mut plan = core::downloads::plan_for_start_with(
+        state.platform.as_ref(),
+        &sites,
+        &php_minors,
+        &db_versions,
+        &php_patches,
+        &adminer_version,
+    );
+    // Not ready NOW may be ready in a moment: the launch task is fetching it (see
+    // `LaunchFetch`). Wait for that — still downloading nothing here — then ask again.
+    if !core::downloads::uncached_names(&plan).is_empty() && LAUNCH_FETCH.running() {
+        log::info!("auto-start: waiting for the launch's binary repair before starting");
+        LAUNCH_FETCH.settled(LOGIN_FETCH_WAIT).await;
+        // ...and READ THE INPUTS AGAIN. The wait can last minutes (the launch repairs every pool
+        // it finds incomplete), and the app is fully usable meanwhile: a site created during it
+        // is in the database but not in a snapshot taken before it, and the edge config below is
+        // built from — and reloaded with — the snapshot. That dropped the new site's route from
+        // the RUNNING edge (23 Dec 2026, the dev Mac: `race1.test`, created 11:27:18 while the
+        // repair ran to 11:28:54, served 200 at once and read "blocked" minutes later, with only
+        // rexenv's edge on :443).
+        (sites, php_minors, php_settings, site_env, site_aliases, db_versions, php_patches, adminer_version, catch_mail, edge_ports) =
+            start_inputs(state)?;
+        plan = core::downloads::plan_for_start_with(
             state.platform.as_ref(),
             &sites,
             &php_minors,
             &db_versions,
             &php_patches,
             &adminer_version,
-        )
-    };
-    let mut plan = plan_now();
-    // Not ready NOW may be ready in a moment: the launch task is fetching it (see
-    // `LaunchFetch`). Wait for that — still downloading nothing here — then ask again.
-    if !core::downloads::uncached_names(&plan).is_empty() && LAUNCH_FETCH.running() {
-        log::info!("auto-start: waiting for the launch's binary repair before starting");
-        LAUNCH_FETCH.settled(LOGIN_FETCH_WAIT).await;
-        plan = plan_now();
+        );
     }
     let missing = core::downloads::uncached_names(&plan);
     if !missing.is_empty() {
@@ -1019,6 +1032,12 @@ mod launch_fetch_tests {
         let wait = svc[inner..].find("LAUNCH_FETCH.settled(").expect("login-start waits") + inner;
         let refuse = svc[inner..].find("binaries not ready yet").expect("the refusal") + inner;
         assert!(wait < refuse, "login-start must wait for the fetch before it refuses");
+        // ...and must read the sites AGAIN after that wait, before it builds the edge config:
+        // a site created during the minutes-long repair is not in the first snapshot, and the
+        // edge reloaded with that snapshot lost the new site's route (23 Dec 2026, `race1.test`).
+        let reread = svc[wait..].find("start_inputs(state)?").expect("the inputs are read again after the wait") + wait;
+        let core_start = svc[inner..].find("mgr.start_core(").expect("start_core") + inner;
+        assert!(wait < reread && reread < core_start, "wait → re-read the sites → build and reload the edge");
     }
 }
 
