@@ -3355,6 +3355,13 @@ IPC surface — which is how a reader ends up designing against a system with on
   removes it), and swept for every WordPress site at launch — the launch pass is what
   makes it true for sites that predate it. The real elimination of the bug class is a
   PHP build using curl's threaded resolver (open, `docs/TODO.md`).
+- **WordPress updates and PHP's time limit** (`core/wp_update_time.rs`): rexenv's PHP counts
+  `max_execution_time` in wall time, and a WordPress update downloads and unzips thousands of
+  files inside one request. On the Dell (24 Dec 2026) a core update died in the unzip at 60 s
+  and left the site in maintenance mode. The auto-managed mu-plugin `rexenv-updates.php` gives
+  the request 600 s on `upgrader_pre_download` (every `WP_Upgrader`, manual or automatic), and
+  never lowers a limit (0 and anything from 600 up are left alone). Installed, swept and
+  re-installed exactly like `rexenv-dns.php`; live sync never pushes it (`mu-plugins/rexenv-*`).
 - **Tunnels** (`core/tunnels.rs` + `core/wp_tunnel.rs` + `commands/tunnels.rs`):
   per-site cloudflared quick tunnel, scoped to ONE site Host, outbound-only. **The
   origin is the backend that serves THAT site** (`tunnels::origin_port`, 15 Aug 2026):

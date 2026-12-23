@@ -466,6 +466,11 @@ pub fn cleanup_muplugin_artifacts(site: &Site, remove_dir: bool) {
     if let Err(e) = crate::core::wp_dns::remove(docroot) {
         log::warn!("sites: could not remove the loopback-DNS mu-plugin for {}: {e}", site.domain);
     }
+    // The update-time file: domain-agnostic, swept and re-installed exactly like
+    // the DNS file above.
+    if let Err(e) = crate::core::wp_update_time::remove(docroot) {
+        log::warn!("sites: could not remove the update-time mu-plugin for {}: {e}", site.domain);
+    }
     // The mail catcher. Domain-agnostic like the DNS file, and swept for the
     // same reason: a preserved docroot must not keep files we wrote.
     if let Err(e) = crate::core::wp_mail_catch::remove(docroot) {
