@@ -403,12 +403,19 @@ impl<'a> ReadCtx<'a> {
         .map(|r| r.is_ok())
         .unwrap_or(false);
 
+        // This host got no marker, yet something listens: is it OUR edge refusing only this
+        // name? The console host is routed in every Caddyfile and its probe path answers at
+        // the edge, so a marker there means :443 is ours (`ServingSignals::edge_ours_elsewhere`).
+        let edge_ours_elsewhere = !edge_answers_ours
+            && tcp_443_open
+            && core::proxy::edge_answers_as_ours(core::adminer::ADMINER_HOST, https_port).await;
+
         // Only when something ELSE holds :443: name it, the way the Services
         // screen does (lsof on the listener — no request to it).
-        let holder = (!edge_answers_ours && tcp_443_open)
+        let holder = (!edge_answers_ours && tcp_443_open && !edge_ours_elsewhere)
             .then(|| self.state.platform.supervisor().port_conflict_help(https_port, false).holder)
             .flatten();
-        ServingSignals { edge_answers_ours, tcp_443_open, serving_manager, holder, https_port }
+        ServingSignals { edge_answers_ours, tcp_443_open, edge_ours_elsewhere, serving_manager, holder, https_port }
     }
 
     /// The RAW tail of the site's WordPress debug log (the caller scrubs), capped

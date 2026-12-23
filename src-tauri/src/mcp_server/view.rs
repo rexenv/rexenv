@@ -88,6 +88,12 @@ pub struct ServingSignals {
     pub edge_answers_ours: bool,
     /// WIRE: something is listening on :443 (to tell "stopped" from "blocked").
     pub tcp_443_open: bool,
+    /// WIRE: when THIS host got no marker, OUR edge still answered it for the console host
+    /// (`adminer.rexenv.rex`, routed in every Caddyfile). Then :443 is ours and only this
+    /// site's route or certificate is missing — not another server (23 Dec 2026: a new
+    /// FrankenPHP site on the dev Mac read "another server answers :443" with only rexenv's
+    /// edge listening). Asked only after the site's own probe failed.
+    pub edge_ours_elsewhere: bool,
     /// MANAGER belief: edge up AND this site's upstream up (the Sites-page bool).
     pub serving_manager: bool,
     /// WHO holds :443 when it isn't our edge, as the port-conflict help
@@ -118,6 +124,9 @@ pub enum ServingVerdict {
     StoppedByUser,
     /// A non-rexenv server holds :443.
     EdgeBlocked,
+    /// rexenv's edge holds :443 and answers other hosts, but not this site's: its route or
+    /// certificate is not in the running edge yet.
+    EdgeNoRoute,
     /// Nothing is serving on :443 (the stack looks stopped).
     EdgeDown,
 }
@@ -168,6 +177,17 @@ impl ServingSignals {
         //    2026 `legacy-mwp.rex`: a TLS error, which the unguarded order read
         //    as another server on 443).
         if !self.edge_answers_ours && (!self.tcp_443_open || provisioned) {
+            if self.tcp_443_open && self.edge_ours_elsewhere {
+                return (EdgeNoRoute,
+                    format!(
+                        "rexenv's edge is running on port {} and answers other sites, but not this \
+                         one — the running edge has no route or certificate for it yet. Restarting \
+                         the edge loads it (`rex service restart edge`, or Restart on the edge in \
+                         rexenv's Services screen); an agent can't do it.",
+                        self.https_port
+                    ),
+                    UserActionInRexenv);
+            }
             return if self.tcp_443_open {
                 // Name the holder when the port-conflict help can (the owner's
                 // Local router, 12 Sep 2026, read as "can't identify"); keep the
@@ -597,7 +617,7 @@ mod tests {
     }
 
     fn sig(edge_ours: bool, tcp443: bool, mgr: bool) -> ServingSignals {
-        ServingSignals { edge_answers_ours: edge_ours, tcp_443_open: tcp443, serving_manager: mgr, holder: None, https_port: 443 }
+        ServingSignals { edge_answers_ours: edge_ours, tcp_443_open: tcp443, edge_ours_elsewhere: false, serving_manager: mgr, holder: None, https_port: 443 }
     }
 
     /// A holder the port-conflict help can name replaces the "can't identify"
@@ -611,6 +631,26 @@ mod tests {
         assert!(detail.starts_with("Local's router") && !detail.contains("can't identify"), "{detail}");
         let (_, detail, _) = sig(false, true, false).classify(true, true);
         assert!(detail.contains("can't identify"), "without a name the scope stays stated: {detail}");
+    }
+
+    /// OUR edge refusing one name is not another server on :443 (23 Dec 2026, the dev Mac: a
+    /// new FrankenPHP site read "another server answers :443" with only rexenv's edge listening).
+    /// The console host answering as ours is what tells them apart — and it names no holder.
+    #[test]
+    fn our_edge_missing_one_route_is_not_a_foreign_server() {
+        use ServingVerdict::*;
+        let mut s = sig(false, true, false);
+        s.edge_ours_elsewhere = true;
+        let (verdict, detail, resolution) = s.classify(true, true);
+        assert_eq!(verdict, EdgeNoRoute);
+        assert!(detail.contains("rexenv's edge is running") && detail.contains("rex service restart edge"), "{detail}");
+        assert!(!detail.contains("Another server"), "{detail}");
+        assert_eq!(resolution, Resolution::UserActionInRexenv);
+        assert_eq!(serde_json::to_value(&verdict).unwrap(), serde_json::json!("edge-no-route"));
+        // Without that evidence, a listener that is not answering as ours stays EdgeBlocked.
+        assert_eq!(sig(false, true, false).classify(true, true).0, EdgeBlocked);
+        // A site whose setup never finished has no route by design: still SetupIncomplete.
+        assert_eq!(s.classify(false, true).0, SetupIncomplete);
     }
 
     #[test]

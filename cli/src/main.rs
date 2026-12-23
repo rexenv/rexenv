@@ -1268,6 +1268,7 @@ fn info_state(data: &Value) -> String {
         Some("backend-down") => "down — the edge is up, but this site's PHP/web backend is not (`rex start`)".into(),
         Some("edge-down") => "down — nothing answers :443; the stack looks stopped (`rex start`)".into(),
         Some("edge-blocked") => "blocked — another server answers :443, not rexenv's edge (`rex doctor`)".into(),
+        Some("edge-no-route") => "not routed — rexenv's edge is up but has no route for this site yet (`rex service restart edge`)".into(),
         _ => if data["serving"] == json!(true) { "serving".into() } else { "down".into() },
     }
 }
@@ -4968,6 +4969,7 @@ mod tests {
         assert!(super::info_state(&info("backend-down", false)).starts_with("down — the edge is up"));
         assert!(super::info_state(&info("edge-down", false)).starts_with("down — nothing answers :443"));
         assert!(super::info_state(&info("edge-blocked", false)).starts_with("blocked"));
+        assert!(super::info_state(&info("edge-no-route", false)).contains("rex service restart edge"));
         // An older app sends no verdict: the boolean, as before.
         assert_eq!(super::info_state(&json!({"site": {}, "serving": true})), "serving");
         assert_eq!(super::info_state(&json!({"site": {}, "serving": false})), "down");
