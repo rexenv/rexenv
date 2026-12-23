@@ -201,8 +201,20 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   WP-CLI's default tarball download, not the product's zip (#604), and PharData cut a `php-ai-client` name and
   found no `tar`; and it expected imap on 8.6, which has none on Windows (PLAN-php-86 O1). **Not run:**
   `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
-  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), an x86_64 Mac or Linux host, and a
-  Windows PC BELOW 14.52 (the blocking banner). FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
+  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), and an x86_64 Mac or Linux host. ✓ 23 Dec 2026,
+  the Dell BELOW the floor (14.52.37029 uninstalled, `aka.ms/vs/17`'s 14.44.35211 installed, then its files forced
+  with `msiexec /fa … REINSTALLMODE=amus`, because uninstalling 14.52 under a running Explorer left its 14.52 DLLs
+  in System32 and 14.44's installer will not downgrade them): `windows_runtime_check`, now run on every pinned PHP,
+  PASS. The verdict is the WARNING "PHP 8.6 needs 14.52", not a block; 7.4.33 to 8.5.14 run; 8.6.1 exits 1 with
+  php.net's own "'C:\WINDOWS\SYSTEM32\VCRUNTIME140.dll' 14.44 is not compatible with this PHP build linked with
+  14.52". `windows_php_pool_check` with `POOL_MINOR=8.6` refused with "PHP refused its configuration (…php-cgi-8.6.ini)
+  … (exit -1)", which blamed the ini and gave no link. It now says "PHP 8.6 cannot start on this PC's Microsoft
+  Visual C++ Redistributable: it needs 14.52 or later, and this PC has 14.44. Install the current one from
+  Microsoft (https://aka.ms/vs/18/release/vc_redist.x64.exe)…" (`php_cgi::runtime_refusal`), measured there. In
+  the in-between state (registry 14.44, DLLs 14.52) 8.6.1 RAN and the warning still named it: the verdict reads
+  the registry, PHP checks the loaded DLL. That state needs a downgrade, so it is noted and not fixed. Restored
+  afterwards: `aka.ms/vs/18` now installs 14.52.37025; both checks PASS on it, 8.6 pool included. The banner
+  itself was not looked at by eye. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
