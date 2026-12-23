@@ -24,11 +24,13 @@ pub const ACTION: &str = "Download from Microsoft";
 
 /// The runtimes the pinned builds need, oldest first, each with who needs it (ledger #982): 14.30 is the first
 /// of the Visual Studio 2022 toolset PHP 8.4 and 8.5 (`vs17`) are built with; 14.52 is what
-/// PHP 8.6 (`vs18`) is linked with and checks for itself at startup. MySQL and the `vs16` PHPs
-/// need less than either.
+/// PHP 8.6 (`vs18`) is linked with and checks for itself at startup. FrankenPHP is named with it:
+/// on Windows it runs php.net's 8.6.1 (`frankenphp_embedded_php`), and on the Dell's 14.44 (23 Dec
+/// 2026) every FrankenPHP site refused to start with the same "14.44 is not compatible … linked
+/// with 14.52" — sites listed as PHP 8.3 among them. MySQL and the `vs16` PHPs need less than either.
 pub const NEEDS: [((u32, u32), &str); 2] = [
     ((14, 30), "PHP 8.4 and newer need"),
-    ((14, 52), "PHP 8.6 needs"),
+    ((14, 52), "PHP 8.6 and FrankenPHP need"),
 ];
 
 /// The runtime every pinned build runs on — the newest of [`NEEDS`].
@@ -109,7 +111,7 @@ mod tests {
         // exactly that — measured on the Dell, where 8.6 refused 14.44 by name.
         for have in [(14, 30), (14, 44), (14, 51)] {
             let mid = judge(v(have.0, have.1), true).expect("older than PHP 8.6's runtime");
-            assert!(!mid.blocking && mid.message.contains("PHP 8.6 needs 14.52"), "{mid:?}");
+            assert!(!mid.blocking && mid.message.contains("PHP 8.6 and FrankenPHP need 14.52"), "{mid:?}");
             assert!(!mid.message.contains("8.4"), "8.4 and 8.5 run on it: {mid:?}");
             assert_eq!(mid.url, VC_REDIST_URL);
         }

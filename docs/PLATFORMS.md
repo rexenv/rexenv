@@ -305,7 +305,8 @@ back it up first, with its `-wal` and `-shm`.
   proceed because VCRUNTIME140.dll was not found" and the child waits behind it, unstarted, while
   its parent waits on the child — a user's provisioning hung there (8 Oct 2026). php.net's PHP and
   Oracle's MySQL need the Visual C++ runtime, which a fresh Windows may lack; every test machine
-  already had it. **PHP 8.6 needs a NEWER one than everything before it** (14.51; `vs/17`'s
+  already had it. **PHP 8.6 needs a NEWER one than everything before it** (14.52 since 8.6.1, and FrankenPHP with it:
+  on Windows it runs php.net's 8.6.1; `vs/17`'s
   redistributable stops at 14.44 and PHP 8.6 exits 1 naming the two versions — the Dell,
   30 Nov 2026), so the link everywhere is `aka.ms/vs/18` and an older registered runtime
   is a warning that says which PHP it stops (`vc_runtime_rules::NEEDS`). `main.rs` sets `SEM_FAILCRITICALERRORS` before boot (inherited, so the child

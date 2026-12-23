@@ -7,54 +7,54 @@ App version **0.9.9** (`src-tauri/tauri.conf.json`). Open rows in `docs/TODO.md`
 ### Now — actionable code/test work — 18
 
 - `TODO.md:181` PHP's 17 Dec 2026 security release — pinned on all three OSes (rexenv#12, 21 Dec 2026) and offered to insta…
-- `TODO.md:239` PHP 8.6 — shipped in 0.9.9 (1 Dec 2026) and serving sites on all three OSes; open for what was not looked a…
-- `TODO.md:257` PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release for 8.6
-- `TODO.md:292` No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable
-- `TODO.md:294` FrankenPHP 1.14.2 (PHP 8.6.1, the 17 Dec security release; 16 FrankenPHP advisories across 1.14.1 / 1.14.2)…
-- `TODO.md:351` One update channel — open for the three SMOKE rows live per OS
-- `TODO.md:366` Windows Defender flags the PUBLISHED 0.8.11 `setup.exe` as `Trojan:Win32/Bearfoos.B!ml`
-- `TODO.md:383` macOS 13 floor — open: the macOS 14 VM run
-- `TODO.md:389` Start all probes the edge's port ONCE, right after its admin socket answers
-- `TODO.md:394` The edge daemon's log opens every start with two harmless errors
-- `TODO.md:399` A user's Mac refused `127.0.0.1:443` beside a healthy edge
-- `TODO.md:411` Windows: PHP's own curl has no CA bundle
-- `TODO.md:414` Windows: WebView2's `downloadBootstrapper` on a PC without WebView2
-- `TODO.md:417` A public tunnel for `mstest.rex` was running that this session never started
-- `TODO.md:450` Private-window flags for Arc, ChatGPT Atlas, Orion
-- `TODO.md:461` Radicle-hosted repos are unverified
-- `TODO.md:466` Why that `rex` instance went deaf was never diagnosed
-- `TODO.md:469` Windows `setup.exe /S` over a running app + agent sometimes exits 2
+- `TODO.md:260` PHP 8.6 — shipped in 0.9.9 (1 Dec 2026) and serving sites on all three OSes; open for what was not looked a…
+- `TODO.md:278` PHP 8.6 lacks swoole, apcu and redis (macOS, Linux) and imap (Windows) — open until each has a release for 8.6
+- `TODO.md:313` No Xdebug for PHP 8.6 — open until Xdebug 3.6.0 is stable
+- `TODO.md:315` FrankenPHP 1.14.2 (PHP 8.6.1, the 17 Dec security release; 16 FrankenPHP advisories across 1.14.1 / 1.14.2)…
+- `TODO.md:372` One update channel — open for the three SMOKE rows live per OS
+- `TODO.md:387` Windows Defender flags the PUBLISHED 0.8.11 `setup.exe` as `Trojan:Win32/Bearfoos.B!ml`
+- `TODO.md:404` macOS 13 floor — open: the macOS 14 VM run
+- `TODO.md:410` Start all probes the edge's port ONCE, right after its admin socket answers
+- `TODO.md:415` The edge daemon's log opens every start with two harmless errors
+- `TODO.md:420` A user's Mac refused `127.0.0.1:443` beside a healthy edge
+- `TODO.md:432` Windows: PHP's own curl has no CA bundle
+- `TODO.md:435` Windows: WebView2's `downloadBootstrapper` on a PC without WebView2
+- `TODO.md:438` A public tunnel for `mstest.rex` was running that this session never started
+- `TODO.md:471` Private-window flags for Arc, ChatGPT Atlas, Orion
+- `TODO.md:482` Radicle-hosted repos are unverified
+- `TODO.md:487` Why that `rex` instance went deaf was never diagnosed
+- `TODO.md:490` Windows `setup.exe /S` over a running app + agent sometimes exits 2
 
 ### Ledger-driven proof backlog — 1
 
-- `TODO.md:492` `wp_plugins_check` failed its deactivate assertion once and has not reproduced — the product-bug flag raise…
+- `TODO.md:513` `wp_plugins_check` failed its deactivate assertion once and has not reproduced — the product-bug flag raise…
 
 ### Release gates (human, scripted — see the docs named) — 9
 
-- `TODO.md:565` The in-app update's remaining human rows (macOS)
-- `TODO.md:575` Release 5.4 — clean-Mac smoke test
-- `TODO.md:582` Tunnel probe session
-- `TODO.md:586` In-app verifies owed
-- `TODO.md:605` Windows: the Sites takeback banner names Valet/Herd and a "resolver file"
-- `TODO.md:617` The live pool swap is still L3
-- `TODO.md:621` SMOKE §M1/§M2a/§M2b — the MCP human gates, PARTLY RUN
-- `TODO.md:629` Install WordPress into an empty LINKED folder
-- `TODO.md:636` `rex` design-first set — ONE item left: raw `wp` passthrough
+- `TODO.md:586` The in-app update's remaining human rows (macOS)
+- `TODO.md:596` Release 5.4 — clean-Mac smoke test
+- `TODO.md:603` Tunnel probe session
+- `TODO.md:607` In-app verifies owed
+- `TODO.md:626` Windows: the Sites takeback banner names Valet/Herd and a "resolver file"
+- `TODO.md:638` The live pool swap is still L3
+- `TODO.md:642` SMOKE §M1/§M2a/§M2b — the MCP human gates, PARTLY RUN
+- `TODO.md:650` Install WordPress into an empty LINKED folder
+- `TODO.md:657` `rex` design-first set — ONE item left: raw `wp` passthrough
 
 ### Blocked on external work — 5
 
-- `TODO.md:643` The pinned wp-cli phar (2.12.0) is not PHP 8.5-clean
-- `TODO.md:686` Homebrew publishes NO Intel macOS bottle for `redis` or `mariadb` any more
-- `TODO.md:697` Xdebug on PHP 8.0
-- `TODO.md:702` SMAppService privileged helper
-- `TODO.md:704` Developer ID signing + notarization
+- `TODO.md:664` The pinned wp-cli phar (2.12.0) is not PHP 8.5-clean
+- `TODO.md:707` Homebrew publishes NO Intel macOS bottle for `redis` or `mariadb` any more
+- `TODO.md:718` Xdebug on PHP 8.0
+- `TODO.md:723` SMAppService privileged helper
+- `TODO.md:725` Developer ID signing + notarization
 
 ### Phase 4+ (next era) — 4
 
-- `TODO.md:709` The web UI's sign-in — one hardening item owed before Phase 1b is called done: (3) the stack is open to eve…
-- `TODO.md:722` Headless rexenv on a VPS — open: the rest of Phase 1b
-- `TODO.md:736` Headless mode on macOS and Windows — open: a fresh Windows PC's first headless setup
-- `TODO.md:743` WordPress live ↔ local sync — open: the owner's read of L13's agent pass; the GUI presses of the 16 Oct row…
+- `TODO.md:730` The web UI's sign-in — one hardening item owed before Phase 1b is called done: (3) the stack is open to eve…
+- `TODO.md:743` Headless rexenv on a VPS — open: the rest of Phase 1b
+- `TODO.md:757` Headless mode on macOS and Windows — open: a fresh Windows PC's first headless setup
+- `TODO.md:764` WordPress live ↔ local sync — open: the owner's read of L13's agent pass; the GUI presses of the 16 Oct row…
 
 ## Claim ledger (`scripts/ledger-tally.sh`)
 

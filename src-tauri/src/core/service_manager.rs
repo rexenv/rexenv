@@ -3382,6 +3382,11 @@ async fn wait_until_ready(
 ) -> Result<()> {
     if wait_until(cond, tries).await {
         Ok(())
+    } else if let Some(sentence) = log_tail(log).and_then(|text| super::php_cgi::runtime_refusal(service, &text)) {
+        // php.net's own Visual C++ check refused, and said so only in the service's log: name it
+        // rather than the timeout. A FrankenPHP site on the Dell's 14.44 read "did not start
+        // within 10s — see …stdout.log" (23 Dec 2026), the reason four lines down that file.
+        Err(Error::Other(format!("{sentence} — see {}", log.display())))
     } else {
         Err(Error::Other(format!(
             "{service} did not start within {}s{} — see {}",
@@ -3390,6 +3395,17 @@ async fn wait_until_ready(
             log.display()
         )))
     }
+}
+
+/// The last 64 KiB of a service's log, for naming why it did not start.
+fn log_tail(log: &Path) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(log).ok()?;
+    let len = f.metadata().ok()?.len();
+    f.seek(SeekFrom::Start(len.saturating_sub(64 * 1024))).ok()?;
+    let mut bytes = Vec::new();
+    f.read_to_end(&mut bytes).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
 }
 
 /// The macOS-version half of a start failure, when there is one.
@@ -4870,6 +4886,30 @@ mod tests {
             .to_string();
         assert!(err.contains("MySQL"), "error names the service: {err}");
         assert!(err.contains("mysql-stdout.log"), "error names the log: {err}");
+    }
+
+    /// A FrankenPHP site on the Dell's VC++ 14.44 (23 Dec 2026): FrankenPHP logs php.net's refusal as
+    /// JSON and never binds. The failure names the runtime and Microsoft's link, not the timeout.
+    #[tokio::test]
+    async fn a_start_that_php_refused_for_its_runtime_names_the_runtime() {
+        let dir = std::env::temp_dir().join(format!("rexenv-vc-refusal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let log = dir.join("frankenphp-a.rex-stdout.log");
+        std::fs::write(
+            &log,
+            "{\"level\":\"info\",\"msg\":\"started\"}\n\
+             {\"level\":\"warn\",\"logger\":\"frankenphp\",\"msg\":\"PHP Warning:  'C:\\\\WINDOWS\\\\SYSTEM32\\\\VCRUNTIME140.dll' 14.44 is not compatible with this PHP build linked with 14.52 in Unknown on line 0\",\"syslog_level\":\"warning\"}\n",
+        )
+        .unwrap();
+        let err = wait_until_ready("FrankenPHP (a.rex)", &log, 1, || false, None).await.unwrap_err().to_string();
+        assert!(err.starts_with("FrankenPHP (a.rex) cannot start on this PC's Microsoft Visual C++ Redistributable"), "{err}");
+        assert!(err.contains("needs 14.52") && err.contains("has 14.44") && err.contains("aka.ms/vs/18"), "{err}");
+        assert!(err.contains("frankenphp-a.rex-stdout.log") && !err.contains("did not start within"), "{err}");
+        // A log without the refusal keeps the timeout sentence.
+        std::fs::write(&log, "{\"level\":\"info\"}\n").unwrap();
+        let err = wait_until_ready("FrankenPHP (a.rex)", &log, 1, || false, None).await.unwrap_err().to_string();
+        assert!(err.contains("did not start within"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// **A start failure names the macOS mismatch, and nothing else does.**

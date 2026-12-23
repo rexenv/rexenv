@@ -113,7 +113,7 @@ mod windows {
     /// no message contains when no need covers it.
     fn needs_for(version: &str) -> &'static str {
         if version.starts_with("8.6.") {
-            "PHP 8.6 needs"
+            "PHP 8.6 and FrankenPHP need"
         } else if version.starts_with("8.4.") || version.starts_with("8.5.") {
             "PHP 8.4 and newer need"
         } else {

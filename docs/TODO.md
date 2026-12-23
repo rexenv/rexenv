@@ -213,8 +213,29 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   Microsoft (https://aka.ms/vs/18/release/vc_redist.x64.exe)…" (`php_cgi::runtime_refusal`), measured there. In
   the in-between state (registry 14.44, DLLs 14.52) 8.6.1 RAN and the warning still named it: the verdict reads
   the registry, PHP checks the loaded DLL. That state needs a downgrade, so it is noted and not fixed. Restored
-  afterwards: `aka.ms/vs/18` now installs 14.52.37025; both checks PASS on it, 8.6 pool included. The banner
-  itself was not looked at by eye. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
+  afterwards: `aka.ms/vs/18` now installs 14.52.37025; both checks PASS on it, 8.6 pool included.
+  ✓ **Through a built app at master `dae8e7ab` + this change, 23 Dec 2026 (#17, #18 and the banner):**
+  - The 22.04 VM (aarch64): `race5.rex`, created while the launch's PHP repair ran (13:14:24, the repair to
+    13:15:11), still answered 200 / serving after it. With its route dropped from the running edge through
+    the admin API, `site info` read "not routed — … (`rex service restart edge`)" and that command brought it
+    back. Caddy answers an unrouted name there with an EMPTY 200 (`server: Caddy`), so only the verdict tells.
+    `.test` could not be used: its resolver needs pkexec, which SSH has no agent for.
+  - The Dell: no launch repair ran, so the race was not reachable there. The route drop read "not routed"
+    and the restart brought it back. The first try read "down": `scripts/windows-app-build.sh` never rebuilt
+    an existing `rex.exe` (`if [ ! -f … ]`), so the CLI and the app's sidecar came from that morning's build,
+    older than #17. It now always builds it.
+  - The Dell on a real 14.44.35211: the Services banner, seen by eye, read "…PHP 8.6 needs 14.52…" and its
+    button opens `aka.ms/vs/18`. `rex service restart php-8.6` named the runtime and the link (#18). **New: every
+    FrankenPHP site refused too.** On Windows FrankenPHP 1.14.2 runs php.net's 8.6.1 (`php-cli` prints the
+    same "14.44 is not compatible … linked with 14.52" and dies `0xC0000005`), including sites listed as PHP
+    8.3. A FrankenPHP start read only "did not start within 10s — see …stdout.log", three times, then
+    gave up. The banner now says "PHP 8.6 and FrankenPHP need 14.52" (`vc_runtime_rules::NEEDS`). A start
+    whose log carries php.net's refusal now says so with the link (`service_manager::wait_until_ready`).
+    Both were seen there: the banner by eye, and the health log's "FrankenPHP (fpw.rex) cannot start on this
+    PC's Microsoft Visual C++ Redistributable: it needs 14.52 or later, and this PC has 14.44. …".
+  - Restored: 14.52.37025, Stop all / Start all, then 8.6 (`lv86w.rex`) and the FrankenPHP sites served 200.
+    `w86w.rex` answered 503: WordPress's own core auto-update to 7.2 started at 21:15 and was still
+    unpacking. The installed 0.9.9 is running again. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`
