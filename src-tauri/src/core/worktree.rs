@@ -742,9 +742,15 @@ pub fn is_rexenv_owned(porcelain_line: &str) -> bool {
 }
 
 /// Every mu-plugin file rexenv writes into a site: login, mail catch, scratch
-/// mail, loopback DNS, tunnel.
-pub const REXENV_MU_PLUGINS: [&str; 5] =
-    ["rexenv-login.php", "rexenv-mail.php", "rexenv-scratch-mail.php", "rexenv-dns.php", "rexenv-tunnel.php"];
+/// mail, loopback DNS, update time, tunnel.
+pub const REXENV_MU_PLUGINS: [&str; 6] = [
+    "rexenv-login.php",
+    "rexenv-mail.php",
+    "rexenv-scratch-mail.php",
+    "rexenv-dns.php",
+    "rexenv-updates.php",
+    "rexenv-tunnel.php",
+];
 
 /// `git worktree remove` — git deletes the folder. Run from the REPOSITORY the
 /// worktree belongs to (`repo_dir`), never from inside the worktree itself.

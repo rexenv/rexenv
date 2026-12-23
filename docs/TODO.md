@@ -199,9 +199,10 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   `windows_php_cli_check` on all eight (8.6.1: 24 extensions, no startup warning, no imap) and `php_tools_check`
   (WP-CLI and Composer on all eight) PASS. `windows_php_cli_check` was itself stale twice and is fixed: it ran
   WP-CLI's default tarball download, not the product's zip (#604), and PharData cut a `php-ai-client` name and
-  found no `tar`; and it expected imap on 8.6, which has none on Windows (PLAN-php-86 O1). **Not run:**
+  found no `tar`; and it expected imap on 8.6, which has none on Windows (PLAN-php-86 O1). **Not run then:**
   `laravel_postgres_check` on the VM (the installed stack held :15432 and `rex stop` waited on a
-  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), and an x86_64 Mac or Linux host. ✓ 23 Dec 2026,
+  pkexec prompt; the matrix's Laravel × PostgreSQL rows ran there instead), and an x86_64 Mac or Linux host
+  (both run 24 Dec, below). ✓ 23 Dec 2026,
   the Dell BELOW the floor (14.52.37029 uninstalled, `aka.ms/vs/17`'s 14.44.35211 installed, then its files forced
   with `msiexec /fa … REINSTALLMODE=amus`, because uninstalling 14.52 under a running Explorer left its 14.52 DLLs
   in System32 and 14.44's installer will not downgrade them): `windows_runtime_check`, now run on every pinned PHP,
@@ -236,6 +237,35 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   - Restored: 14.52.37025, Stop all / Start all, then 8.6 (`lv86w.rex`) and the FrankenPHP sites served 200.
     `w86w.rex` answered 503: WordPress's own core auto-update to 7.2 started at 21:15 and was still
     unpacking. The installed 0.9.9 is running again. FrankenPHP reached the 17 Dec fixes on 21 Dec through its own move to 1.14.2 / 8.6.1 (row below).
+  ✓ **The three left open, 24 Dec 2026, master `9a82d79e`:**
+  - `laravel_postgres_check` on the 22.04 VM (aarch64), built in the linux-check image: all green. Every
+    minor's pdo_pgsql agrees with its record (7.4.33 absent, 8.0.30 to 8.6.1 loaded), and a Laravel app
+    migrates onto PostgreSQL. The installed stack was stopped first (app killed, its cluster
+    `pg_ctl stop -m fast`) to free :15432, and relaunched after.
+  - The race (#17) on the Dell, through the built app: `php-8.2.36` moved out of the installed data's
+    `bin/`, the dev app launched `--hidden`, and "auto-start: waiting for the launch's binary repair" was
+    logged 4 s later (01:22:35). `race7.rex` was created during the repair (done by 01:22:59; the repair
+    fetched 8.2.37 to 8.6.1 until 01:23:28) and still read `serving` with a 200 six minutes later. Note:
+    the dev build's launch swept the installed 0.9.9's older PHP trees (`gc_outdated_php_caches`), so the
+    0.9.9 relaunched afterwards fetched what it needed again.
+  - x86_64: no Intel Mac or x86_64 Linux machine is at hand, so the x86_64 MACOS build ran under Rosetta
+    on the dev Mac instead. `php_versions_check` (all 8 resolve and are x86_64), `php_tools_check` and
+    `laravel_postgres_check` PASS. Rosetta is not the hardware, so this proves the x86_64 pins and
+    artifacts, not the CPU. `site_matrix_check` was not run: the installed app held :13306.
+  - **New, fixed: a WordPress update did not survive PHP's time limit.** On the Dell a core auto-update
+    (7.1.5 to 7.2) died in the unzip on `w86w.rex` (twice), `w7check.rex` and `smoke1w.rex`: "Maximum
+    execution time of 60 seconds exceeded in …\wp-admin\includes\class-wp-filesystem-direct.php". Each
+    site was left with `.maintenance` (503 for ten minutes, then retried) and the half-unpacked release in
+    `wp-content/upgrade/`. rexenv's PHP counts the limit in wall time, the release is 3,612 files,
+    Defender scans every write, and WordPress raises the limit only in `update_core()`, after the unzip.
+    Fix: the auto-managed mu-plugin `rexenv-updates.php` (`core::wp_update_time`) gives a request 600 s
+    when an upgrader starts its download, and never lowers a limit. Measured on the Dell with two fresh
+    sites on 7.1.5, each driving `wp_maybe_auto_update()` over HTTP with 20 s left: without the file it
+    died at 20 s in the same `class-wp-filesystem-direct.php` and kept `.maintenance`; with it, the update
+    reached 7.2 and left nothing behind. On an idle Dell the same update with the full 60 s fitted, so the
+    real failures needed the load right after a launch. The three sites' leftovers were removed (with the
+    owner's agreement). Still open: nginx answers a request it waited 60 s on with 504 while PHP goes on
+    (seen there), so a MANUAL update from wp-admin shows 504 although it finishes.
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`

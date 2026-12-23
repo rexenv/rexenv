@@ -831,6 +831,10 @@ pub fn run() {
                     // fixes it is installed per site at provision; this pass is
                     // what covers the sites that predate it, or lost the file.
                     core::wp_dns::ensure_all(&conn, &sites);
+                    // A WordPress update writes thousands of files inside ONE request, and
+                    // PHP's limit here is wall time: on the Dell a core update died at 60 s
+                    // in the unzip and left the site in maintenance (24 Dec 2026).
+                    core::wp_update_time::ensure_all(&conn, &sites);
                     // The mail catcher: an SMTP plugin replaces PHPMailer's
                     // transport, after which the pool's `sendmail_path` is never
                     // consulted and a site imported from production delivers for

@@ -92,6 +92,7 @@ pub mod tunnels;
 pub mod updates;
 pub mod wp_dns;
 pub mod wp_login;
+pub mod wp_update_time;
 pub mod wporg;
 pub mod wp_mail_catch;
 pub mod wp_mailtag;
