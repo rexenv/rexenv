@@ -239,6 +239,7 @@ pub fn generate_config(
          TypesConfig \"{basedir}/{mime}\"\n\
          DocumentRoot \"{docroot}\"\n\
          DirectoryIndex index.php index.html\n\
+         ProxyTimeout {read_timeout}\n\
          <Directory \"/\">\n\
          \tAllowOverride None\n\
          \tRequire all denied\n\
@@ -259,6 +260,9 @@ pub fn generate_config(
          RewriteRule \"(^|/)\\.(?!well-known(/|$))\" - [R=404,L]\n\
          {routing}",
         basedir = path_for_conf(os, basedir),
+        // Unset, it follows `Timeout` (60 s): Apache answered 504 while PHP went on
+        // (`php::WEB_READ_TIMEOUT_SECS`).
+        read_timeout = crate::core::php::WEB_READ_TIMEOUT_SECS,
         mime = layout.mime_types,
         fcgi_suffix = layout.fcgi_url_suffix,
         fcgi_fixup = layout.fcgi_fixup,
@@ -477,6 +481,9 @@ mod tests {
         assert!(!c.contains("443"));
         // .php → the site's SHARED php-fpm pool (not an embedded PHP).
         assert!(c.contains("SetHandler \"proxy:fcgi://127.0.0.1:9783\""));
+        // Apache waits for PHP: unset, ProxyTimeout follows `Timeout` (60 s) and answers
+        // 504 over a request PHP then finishes (measured on the VM, 24 Dec 2026).
+        assert!(c.contains(&format!("ProxyTimeout {}\n", crate::core::php::WEB_READ_TIMEOUT_SECS)), "{c}");
         // Edge-terminated TLS reaches PHP as HTTPS=on (WordPress is_ssl()).
         assert!(c.contains("RewriteCond %{HTTP:X-Forwarded-Proto} =https"));
         assert!(c.contains("RewriteRule .* - [E=HTTPS:on]"));

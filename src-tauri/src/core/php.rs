@@ -1012,6 +1012,20 @@ pub fn default_body_limit() -> u64 {
     d("upload_max_filesize").max(d("post_max_size"))
 }
 
+/// How long a site's web server (nginx, Apache, OpenLiteSpeed) waits for PHP to answer, in
+/// SECONDS: the largest `max_execution_time` rexenv accepts, so the web server is never the
+/// one that gives up while PHP is still working.
+///
+/// Measured 24 Dec 2026 on the 22.04 VM with a `sleep(75)` page (0.9.9): nginx answered 504
+/// at 60 s, Apache 504 at 60 s and OpenLiteSpeed 500 at 31 s, and PHP finished the request
+/// each time. That is what a WordPress update from wp-admin met on the Dell: "504 Gateway
+/// Time-out" over an update that completed. PHP's own limits are what end a request
+/// (`max_execution_time`, wall time on rexenv's builds, and php-fpm's
+/// `request_terminate_timeout`), and they actually stop the work; a web-server timeout only
+/// hides it. The value follows the setting's maximum rather than each minor's stored value
+/// because a request may raise its own limit (`set_time_limit`, `core::wp_update_time`).
+pub const WEB_READ_TIMEOUT_SECS: u64 = 86_400;
+
 /// The nginx `client_max_body_size` each minor needs so nginx never 413s a body
 /// PHP would accept: max(effective upload_max_filesize, effective post_max_size),
 /// in bytes, for every minor that stores either key. Minors with neither key set
@@ -1808,6 +1822,15 @@ mod tests {
         for bad in ["banana", "", "M", "12MB", "1.5G", "-1", "12 M"] {
             assert_eq!(parse_php_size(bad), None, "{bad} should not parse");
         }
+    }
+
+    /// The web tier's wait covers every `max_execution_time` the settings accept, so no
+    /// stored value can outlast it.
+    #[test]
+    fn the_web_tier_waits_at_least_as_long_as_any_allowed_execution_time() {
+        let spec = setting_spec("max_execution_time").expect("whitelisted");
+        let SettingKind::Int { max, .. } = spec.kind else { panic!("an integer setting") };
+        assert!(WEB_READ_TIMEOUT_SECS >= max as u64, "{WEB_READ_TIMEOUT_SECS} < {max}");
     }
 
     #[test]

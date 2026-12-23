@@ -3362,6 +3362,12 @@ IPC surface — which is how a reader ends up designing against a system with on
   the request 600 s on `upgrader_pre_download` (every `WP_Upgrader`, manual or automatic), and
   never lowers a limit (0 and anything from 600 up are left alone). Installed, swept and
   re-installed exactly like `rexenv-dns.php`; live sync never pushes it (`mu-plugins/rexenv-*`).
+- **The web server waits for PHP** (`php::WEB_READ_TIMEOUT_SECS`, 24 Dec 2026): every site's
+  nginx block, Apache config and OpenLiteSpeed config waits 86400 s for PHP (OpenLiteSpeed
+  10000, the most it accepts; a larger value silently becomes 30). With the servers' defaults
+  nginx and Apache answered 504 at 60 s and OpenLiteSpeed 500 at 31 s over a request PHP then
+  finished. What ends a long request is PHP: `max_execution_time` (wall time on rexenv's
+  builds) and php-fpm's `request_terminate_timeout`.
 - **Tunnels** (`core/tunnels.rs` + `core/wp_tunnel.rs` + `commands/tunnels.rs`):
   per-site cloudflared quick tunnel, scoped to ONE site Host, outbound-only. **The
   origin is the backend that serves THAT site** (`tunnels::origin_port`, 15 Aug 2026):

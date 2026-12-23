@@ -264,8 +264,20 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
     died at 20 s in the same `class-wp-filesystem-direct.php` and kept `.maintenance`; with it, the update
     reached 7.2 and left nothing behind. On an idle Dell the same update with the full 60 s fitted, so the
     real failures needed the load right after a launch. The three sites' leftovers were removed (with the
-    owner's agreement). Still open: nginx answers a request it waited 60 s on with 504 while PHP goes on
-    (seen there), so a MANUAL update from wp-admin shows 504 although it finishes.
+    owner's agreement). nginx answered a request it had waited 60 s on with 504 while PHP went on (seen
+    there), so a MANUAL update from wp-admin showed 504 although it finished: fixed, next item.
+  - **Fixed 24 Dec 2026: the web server gave up before PHP did, on all three servers.** Measured on the
+    22.04 VM with a `sleep(75)` page, 0.9.9: nginx 504 at 60 s (`fastcgi_read_timeout`'s default), Apache
+    504 at 60 s (`ProxyTimeout` follows `Timeout`), OpenLiteSpeed 500 at 31 s ("Connection idle time too
+    long: 31"), and PHP finished every one. Now every site's server waits `php::WEB_READ_TIMEOUT_SECS`
+    (86400, the largest `max_execution_time` the settings accept): nginx `fastcgi_read_timeout` /
+    `fastcgi_send_timeout`, Apache `ProxyTimeout`, OpenLiteSpeed `connTimeout` and the pool's
+    `initTimeout`. OpenLiteSpeed 1.9.3 takes at most 10000: 86400 logged "invalid value of
+    <connTimeout>:86400, use default=30" and waited 30 s, so its value is capped there; and with
+    `initTimeout` left at 60 a 75 s request never answered at all. Through the built app on the VM
+    afterwards all three answered 200 at 75 s. PHP's own limits still end a request. Not measured on
+    Windows (the same generated lines; the Dell is where nginx's 504 was first seen). FrankenPHP has no
+    FastCGI hop and was not part of this.
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`

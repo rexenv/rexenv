@@ -229,6 +229,20 @@ fn htaccess_fingerprint_now(docroot: &Path) -> Option<String> {
     Some(format!("{}-{mtime}", meta.len()))
 }
 
+/// The largest `connTimeout` OpenLiteSpeed 1.9.3 accepts, in seconds. Measured 24 Dec 2026 on
+/// the 22.04 VM: 10000 is taken, 10001 and 86400 log "invalid value of <connTimeout>:…, use
+/// default=30" and the server then runs on 30. That default is what answered 500 at 31 s
+/// ("Connection idle time too long: 31") to a request PHP was still working on, so the
+/// config asks for `php::WEB_READ_TIMEOUT_SECS` capped here: a value over the cap is not a
+/// longer wait, it is the 30 s one.
+///
+/// The pool's `initTimeout` takes the same value. With `connTimeout` raised and
+/// `initTimeout` still 60, a 40 s request answered and a 75 s one never did (no response
+/// in 100 s, though PHP had finished at 75); with both at 10000 it answered 200 at 75 s.
+const CONN_TIMEOUT_MAX: u64 = 10_000;
+// The cap is what binds: were the shared wait ever shorter, the config would ask for less.
+const _: () = assert!(crate::core::php::WEB_READ_TIMEOUT_SECS >= CONN_TIMEOUT_MAX);
+
 /// Render the site's `httpd_config.conf`: one loopback listener, no admin, no remote fetch,
 /// `.php` to the site's pool, the vhost INLINE (one file, so the reconcile's config diff sees
 /// every serving input), `.htaccess` honoured, the edge's `X-Forwarded-Proto: https` mapped to
@@ -276,6 +290,7 @@ pub fn generate_config(c: &ConfigInput) -> String {
          \x20 restrictedPermissionMask 000\n\
          }}\n\
          tuning {{\n\
+         \x20 connTimeout              {read_timeout}\n\
          \x20 shmDefaultDir            {root}/shm\n\
          \x20 quicEnable               0\n\
          \x20 quicShmDir               {root}/shm\n\
@@ -286,7 +301,7 @@ pub fn generate_config(c: &ConfigInput) -> String {
          \x20 type                     fcgi\n\
          \x20 address                  127.0.0.1:{fpm_port}\n\
          \x20 maxConns                 10\n\
-         \x20 initTimeout              60\n\
+         \x20 initTimeout              {read_timeout}\n\
          \x20 retryTimeout             0\n\
          \x20 persistConn              1\n\
          \x20 respBuffer               0\n\
@@ -341,6 +356,7 @@ pub fn generate_config(c: &ConfigInput) -> String {
          \x20 privateExpireInSeconds   3600\n\
          }}\n",
         account = c.account,
+        read_timeout = crate::core::php::WEB_READ_TIMEOUT_SECS.min(CONN_TIMEOUT_MAX),
         mime = mime_path(c.basedir).display(),
         docroot = c.docroot.display(),
         fpm_port = c.fpm_port,
@@ -443,6 +459,15 @@ mod tests {
                 crate::core::apache::site_port(domain) - crate::core::apache::APACHE_BASE_PORT
             );
         }
+    }
+
+    /// The value must be one OpenLiteSpeed ACCEPTS: over 10000 it logs a warning and waits
+    /// 30 s, which is the bug (see `CONN_TIMEOUT_MAX`).
+    #[test]
+    fn the_server_waits_for_php_and_asks_for_no_more_than_it_accepts() {
+        let c = cfg(RewriteMode::Single, &[]);
+        assert!(c.contains("  connTimeout              10000\n"), "{c}");
+        assert!(c.contains("  initTimeout              10000\n"), "{c}");
     }
 
     #[test]

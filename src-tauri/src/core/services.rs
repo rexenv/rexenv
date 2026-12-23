@@ -391,11 +391,12 @@ pub struct NginxSite {
     /// but uploads still fail" lie). `None` ⇒ the http-level default applies.
     pub body_limit: Option<u64>,
     /// FastCGI read/send timeout in SECONDS, or `None` for nginx's own 60s
-    /// default. Set it only where nginx must NOT be the component that gives up:
-    /// a timeout here returns 504 while php-fpm keeps working, so the user sees
-    /// a failure over a job that is still running (a half-loaded database, for an
-    /// import). php-fpm's `request_terminate_timeout` is the guard that should
-    /// fire — it actually ends the work.
+    /// default. nginx must NOT be the component that gives up: a timeout here
+    /// returns 504 while PHP keeps working, so the user sees a failure over a job
+    /// that is still running (a half-loaded database, for an import; a WordPress
+    /// update that then completes). PHP's `max_execution_time` and php-fpm's
+    /// `request_terminate_timeout` are the guards that should fire — they actually
+    /// end the work. Every site sets it (`php::WEB_READ_TIMEOUT_SECS`, 24 Dec 2026).
     pub read_timeout: Option<u64>,
     /// Per-request `PHP_VALUE` ini lines for this vhost (`key=value`, one per
     /// line), or `None` for the pool's own settings. php-fpm applies these OVER
