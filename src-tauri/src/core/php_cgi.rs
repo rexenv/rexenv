@@ -257,7 +257,7 @@ pub fn preflight(platform: &dyn Platform, group: &CgiGroup, version: &str, php_d
     let status = child.wait()?;
     let output = std::fs::read_to_string(&probe).unwrap_or_default();
     preflight_verdict(group, version, status.success(), &output).map_err(|why| {
-        if let Some(sentence) = runtime_refusal(version, &output) {
+        if let Some(sentence) = runtime_refusal(&format!("PHP {version}"), &output) {
             return Error::Other(format!("{sentence} (PHP said: {why})"));
         }
         // A php-cgi the loader refused prints nothing at all: the exit code is the whole story.
@@ -274,14 +274,16 @@ const VC_REDIST_URL: &str = "https://aka.ms/vs/18/release/vc_redist.x64.exe";
 /// 14.44 is not compatible with this PHP build linked with 14.52" (8.6.1 on the Dell's 14.44, 23 Dec
 /// 2026). Said as what it is, with the link that fixes it, rather than as "PHP refused its
 /// configuration": the ini is not at fault, and the user's next step is Microsoft's installer.
-pub fn runtime_refusal(version: &str, output: &str) -> Option<String> {
+/// `who` names what refused (`PHP 8.6`, `FrankenPHP (a.rex)`); FrankenPHP prints the same line,
+/// because on Windows it runs php.net's own PHP 8.6.1 (`service_manager::wait_until_ready`).
+pub fn runtime_refusal(who: &str, output: &str) -> Option<String> {
     const SAYS: &str = " is not compatible with this PHP build linked with ";
     let line = output.lines().find(|l| l.contains(SAYS))?;
     let (before, after) = line.split_once(SAYS)?;
     let have = before.rsplit(' ').next().filter(|v| !v.is_empty())?;
     let needs = after.split_whitespace().next()?;
     Some(format!(
-        "PHP {version} cannot start on this PC's Microsoft Visual C++ Redistributable: it needs {needs} or later, \
+        "{who} cannot start on this PC's Microsoft Visual C++ Redistributable: it needs {needs} or later, \
          and this PC has {have}. Install the current one from Microsoft ({VC_REDIST_URL}), then try again"
     ))
 }
@@ -542,15 +544,15 @@ mod tests {
     #[test]
     fn a_runtime_refusal_is_named_as_the_runtime_with_its_link() {
         let said = "PHP Warning:  'C:\\WINDOWS\\SYSTEM32\\VCRUNTIME140.dll' 14.44 is not compatible with this PHP build linked with 14.52 in Unknown on line 0";
-        let sentence = runtime_refusal("8.6.1", said).expect("the refusal is recognised");
+        let sentence = runtime_refusal("PHP 8.6.1", said).expect("the refusal is recognised");
         assert!(sentence.contains("PHP 8.6.1") && sentence.contains("needs 14.52") && sentence.contains("has 14.44"), "{sentence}");
         assert!(sentence.contains(VC_REDIST_URL), "{sentence}");
         assert!(!sentence.contains("configuration"), "{sentence}");
         // The preflight still refuses it: the warning is a startup warning.
         assert!(preflight_verdict(&GROUP, "8.6.1", false, said).is_err());
         // Any other warning is not this.
-        assert_eq!(runtime_refusal("8.3", "PHP Warning:  PHP Startup: Unable to load dynamic library 'x'"), None);
-        assert_eq!(runtime_refusal("8.3", ""), None);
+        assert_eq!(runtime_refusal("PHP 8.3", "PHP Warning:  PHP Startup: Unable to load dynamic library 'x'"), None);
+        assert_eq!(runtime_refusal("PHP 8.3", ""), None);
     }
 
     /// One link for the runtime, everywhere the app names it.

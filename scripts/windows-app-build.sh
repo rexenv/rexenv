@@ -43,9 +43,12 @@ echo "==> rex sidecar ($PROFILE_DIR)"
 # tauri_build validates `externalBin` against the HOST triple at build time, and build.rs only
 # stages the macOS ones (`#[cfg(target_os = "macos")]`), so the Windows sidecar must be here
 # before the app compiles or the build refuses with a missing-binary error.
-if [ ! -f "$REX" ]; then
-  (cd cli && CARGO_TARGET_DIR=target/xwin cargo xwin build ${CARGO_PROFILE_ARGS[@]+"${CARGO_PROFILE_ARGS[@]}"} --target "$TARGET")
-fi
+# ALWAYS built: cargo is incremental, so an up-to-date `rex.exe` costs seconds. This was once
+# `if [ ! -f "$REX" ]`, which never rebuilt an existing one: on 23 Dec 2026 the Dell got an app
+# built from master with a `rex.exe` from 10:44 that morning, older than the CLI change it was
+# testing (`edge-no-route`). `rex site info` printed "down" where the app's verdict said "not
+# routed". The same stale binary would have gone into the app as its sidecar.
+(cd cli && CARGO_TARGET_DIR=target/xwin cargo xwin build ${CARGO_PROFILE_ARGS[@]+"${CARGO_PROFILE_ARGS[@]}"} --target "$TARGET")
 cp "$REX" "$SIDECAR"
 trap 'rm -f "$ROOT/$SIDECAR"' EXIT
 

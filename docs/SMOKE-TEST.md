@@ -4410,14 +4410,22 @@ stall is recorded here, not as a defect.**
 ### PHP 8.6 on Windows (1 Dec 2026, ledger #981, #982)
 <!-- Run on the Dell, 0.9.9, 1 Dec 2026 (runtime 14.52, so NOT the banner row below): 8.6 installs, a WordPress and a
      Laravel + PostgreSQL site answer 200 as PHP/8.6.0, the site card names imap. The 14.44 row stays open. -->
-- [ ] **With the VC++ runtime `aka.ms/vs/17` installs (14.44):** Services shows the amber banner
-  "…version 14.44.x; PHP 8.6 needs 14.51 or later and may not start", its button opens
-  `aka.ms/vs/18/release/vc_redist.x64.exe`, and it names no other PHP. A site on 8.6 does not serve
-  and the group's log carries PHP's own line (`VCRUNTIME140.dll 14.44 is not compatible with this
-  PHP build linked with 14.51`); sites on 8.5 and older are untouched. Install Microsoft's
-  redistributable (UAC), Start all: the banner is gone and the 8.6 site answers `PHP/8.6.0`.
-  To get back to 14.44 for this row: `vc_redist.x64.exe /uninstall` of the 14.5x one, then the
-  `vs/17` installer.
+<!-- Run on the Dell, a dev build of master + the sidecar/FrankenPHP fix, 23 Dec 2026, on a real 14.44.35211:
+     banner seen by eye with exactly the text below; `rex service restart php-8.6` and a FrankenPHP site's start
+     each named the runtime and the link; after the 14.52 reinstall and Stop all / Start all, 8.6 and every
+     FrankenPHP site answered PHP/8.6.1. Uninstalling 14.52 under a running Explorer LEAVES its DLLs in System32,
+     and the 14.44 installer will not downgrade them: force them (below) or the row tests nothing. -->
+- [x] **With the VC++ runtime `aka.ms/vs/17` installs (14.44):** Services shows the amber banner
+  "…version 14.44.x; PHP 8.6 and FrankenPHP need 14.52 or later and may not start", its button opens
+  `aka.ms/vs/18/release/vc_redist.x64.exe`, and it names no other PHP. An 8.6 pool refuses with "PHP 8.6
+  cannot start on this PC's Microsoft Visual C++ Redistributable: it needs 14.52 or later, and this PC has
+  14.44. Install the current one from Microsoft (…)", and a FrankenPHP site (FrankenPHP runs php.net's
+  8.6.1 on Windows, whatever PHP its card shows) with the same sentence, naming its log. Sites on the
+  PHP-CGI pools 8.5 and older are untouched. Install Microsoft's redistributable (UAC), Stop all / Start
+  all: the banner is gone and the 8.6 and FrankenPHP sites answer `PHP/8.6.1`.
+  To get to 14.44 for this row: `vc_redist.x64.exe /uninstall` of the 14.5x one, the `vs/17` installer,
+  then `msiexec /fa {product code of each 2022 X64 Minimum/Additional Runtime 14.44} REINSTALLMODE=amus`
+  (check `System32\vcruntime140.dll`'s file version reads 14.44).
 - [ ] Settings → PHP versions: 8.6 carries a `no imap` chip (hover: the sentence, "stay on PHP
   8.5"); New Site's PHP select reads `8.6 — no imap`. A WordPress site on 8.6 installs and serves;
   `php -m` in its Terminal lists no `imap` and prints no startup warning (the ini has no
