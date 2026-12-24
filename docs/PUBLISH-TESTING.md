@@ -103,6 +103,55 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
+## A) 🚧 0.9.10 — DRAFTED 24 Dec 2026 (the second cut) — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender · not published yet
+
+**Run 51567030744, source `c3120f0b` (tag `v0.9.10`), 16 assets.** The macOS lane was cancelled twice ("The job was
+not acquired by Runner of type hosted even after multiple attempts" — GitHub's macOS arm64 capacity, 15 minutes
+each) and went green on the third try of `gh run rerun --failed`; the other lanes were green first time and were not
+rebuilt. setup.exe `cecf1cab…`, zip `088b1229…`, arm64 deb `86338ee2…`, amd64 deb `9b2be0d0…`, dmg `86c712a3…`,
+app.tar.gz `2e632b23…`, AppImages `3fa553ca…` (aarch64) and `c8dc11d1…` (amd64); each passed its `.sha256`. `verify` on
+the bump and on the last fix: all green (windows-check and linux-check ran). `verify-full` was not run.
+What 0.9.10 changes: php.net's 17 Dec 2026 security release on every OS (8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1, and
+7.4.33 / 8.0.30 / 8.1.34 rebuilt with the backports); FrankenPHP 1.14.2 (PHP 8.6.1 inside); the site created during a
+launch repair (#17); the VC++ 14.52 rule and refusals (#18, #19); the WordPress update time limit (#20); the web
+servers' wait for PHP (#21); the launch's config move (#23); the Windows PHP patch offer (#983); the launch move of a
+pre-cached pin (#984).
+**This is the second cut, and why.** The first draft (run 51548842651, source `0825ec24`, dmg `8f273166…`) passed
+§A0, the three installs below and Defender (`1.467.149.0`). Its install over a running 0.9.9 showed that the timeout
+fix (#21) had not reached the running nginx: the 15.8 VM's `nginx.conf` carried it on 2 blocks, the Dell's nginx kept
+its workers of 02:55. Owner ruling: fix first, cut again. #23 is that fix; the draft and its tag (never published)
+were deleted and `v0.9.10` was tagged again on `c3120f0b` with the same notes.
+**§A0 ✅ by hand on the dmg:** `rexenv` universal; `Dist_Archive_Command` ×5 in EACH slice; `minos 13.0` both;
+`codesign --verify --deep --strict` valid; Info.plist `0.9.10`. (The archive's extracted bundle was checked by hand
+on the first draft only; CI checks it on every run.)
+**Each install below: the PUBLISHED 0.9.9 put back first, its stack started, then a `sleep(75)` PHP page asked on
+0.9.9, the draft installed over the running stack, and the same page asked again with nothing restarted by hand.**
+**Linux ✅ on the 22.04 arm64 VM, the deb (`86338ee2`) by `dpkg -i`:** 0.9.9: nginx 504 at 60 s, Apache 504 at 60 s,
+OpenLiteSpeed 500 at 31 s. After: `rex 0.9.10`, built from `c3120f0`; "launch: the running stack is on this build's
+config"; nginx's master pid kept, one new worker; **all three 200 at 75 s**; the fifteen sites answer what they
+answered before (six 200, the rest the fixture rot earlier runs named); pools on 7.4.33, 8.3.38, 8.6.1, FrankenPHP
+1.14.2; `rexenv-edge` and `rexenv-dns-route` active; `dpkg -V` clean; `rex doctor` green.
+**§A ✅ on the 15.8 VM, the dmg (`86c712a3`):** 0.9.9: nginx 504 at 60 s. The new app over `/Applications` (ditto to
+a temp, `mv`) with a synthetic quarantine (`spctl`: rejected) → `xattr -rd` → `rex 0.9.10`, built from `c3120f0`; the
+same log line; `nginx.conf` carries the timeout on 13 blocks; **200 at 82.7 s** (the request was asked while the
+pools were still moving); MySQL and PostgreSQL keep their pids; the thirteen sites as before (twelve 200, `smoke-lv`
+503 "Stopped by you"); FrankenPHP 1.14.2; `rexenv-updates.php` in 7 WordPress sites; `rex doctor` green but for the
+CLI not on PATH. **The Gatekeeper sheet itself was not clicked through.**
+**Windows ✅ on the Dell (through the tunnel), `setup.exe /S` (`cecf1cab`) from the desktop session:** 0.9.9: nginx
+504 at 60 s. After: `rex 0.9.10`, built from `c3120f0`; the same log line; nginx's master pid kept, one new worker;
+**200 at 75 s**; fourteen of sixteen sites 200 (`runall-*` 403, as before); php-cgi groups on 8.2.37, 8.3.38, 8.4.29,
+8.6.1, FrankenPHP 1.14.2; `rex doctor` green. Both installers exited 0.
+**Defender ✅ on the Dell, signatures `1.467.151.0`:** "found no threats" for the setup.exe AND the zip, exit 0.
+**Seen on the first draft's Dell install, not a 0.9.10 change:** the page loads that read the sites under 0.9.9
+started WordPress's core auto-update on five sites; four died at PHP's 60 s (the bug #20 fixes, in 0.9.9), and
+`smoke1w.rex`'s was mid-copy when the launch's pool move ended its php-cgi group: `version.php` reads 7.2 with
+`.maintenance` and the unpacked release left behind. The leftovers are still on `smoke1w`, `w7check`, `w86w`, `wtw`
+and `feature-x.wtw`. No PHP fatal was logged under 0.9.10 on either install.
+**Not run on this draft:** the AppImages, the x86_64 Linux lane's artefacts, §M (the in-app update — it needs the
+published descriptors), the 24.04 server through apt, anything by eye, and a WordPress auto-update running to its end
+under 0.9.10 on an installed machine (#20 was measured through a built app on two fresh sites, 24 Dec).
+**Left on the machines:** both VMs and the Dell run this draft; the VMs are powered off (`poweroff` / `shutdown -h`).
+
 ## A) ✅ 0.9.9 — PUBLISHED 1 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, the six descriptors, cask and apt green · winget submitted · §M on all three and the cask audit green 2 Dec
 
 **Run 46643884031, source `b9ead3f2` (tag `v0.9.9`), every lane green first time, 16 assets.**
