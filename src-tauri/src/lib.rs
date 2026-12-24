@@ -1180,6 +1180,9 @@ pub fn run() {
                         // …and the rest of the stack the same way: nginx, an engine,
                         // Mailpit or an override server this build moved or re-pinned.
                         commands::services::launch_refetch_stack(&state).await;
+                        // …and onto this build's CONFIG: an adopted nginx still runs the
+                        // one the previous build wrote (`launch_apply_configs`).
+                        commands::services::launch_apply_configs(&state).await;
                         drop(launch_fetch);
 
                         // Refresh the SIGNED update manifest, so the catalog is
