@@ -103,7 +103,18 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
-## A) 🚧 0.9.10 — DRAFTED 24 Dec 2026 (the second cut) — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender · not published yet
+## A) ✅ 0.9.10 — PUBLISHED 24 Dec 2026 (the second cut) — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, cask, apt, six descriptors · §M not run
+
+**Published 24 Dec 2026, 12:28 UTC, by the owner.** After it: `Release published` green; the cask reads `0.9.10` with
+the dmg's digest (`86c712a3…`), "Update cask" and "Notify the website" green; `rexenv/apt` run 51585138947 green and
+`check-apt-repo.sh` all green (good signature, amd64 and arm64 at 0.9.10); six descriptor dry-runs, each naming the
+digest tested below, then six publishes (runs 51586544597 … 51586619852; serials macOS 31, Windows 26, the four Linux
+documents 17), and `check-app-manifest.sh` all green for each of the six. Every signing run was approved by the owner.
+The tap's "Install scripts" run (51585050427): seven jobs green, `unix (macos-latest, app)` cancelled for want of a
+macOS arm64 runner — the same annotation as the release lane's, and as that job's on 14 and 21 Dec; rerun queued.
+**Not run after the publish:** §M (an installed 0.9.9 taking the in-app update) on any OS, `apt upgrade` on a machine,
+`brew upgrade`, winget.
+
 
 **Run 51567030744, source `c3120f0b` (tag `v0.9.10`), 16 assets.** The macOS lane was cancelled twice ("The job was
 not acquired by Runner of type hosted even after multiple attempts" — GitHub's macOS arm64 capacity, 15 minutes
