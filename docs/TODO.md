@@ -266,6 +266,36 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
     real failures needed the load right after a launch. The three sites' leftovers were removed (with the
     owner's agreement). nginx answered a request it had waited 60 s on with 504 while PHP went on (seen
     there), so a MANUAL update from wp-admin showed 504 although it finished: fixed, next item.
+  - **Fixed 25 Dec 2026, found on the Dell under the published 0.9.10: WordPress took the 600 s back.**
+    `set_time_limit()` replaces the limit, and WordPress calls it with 300 after the download: in
+    `update_core()` before the copy, and in `WP_Upgrader::install_package()` before it moves a plugin or
+    theme. So the item above covered the download and the unzip, and the copy had 300 s. Four sites
+    started the 7.2 update in the same minutes (the page loads of a check set them off, 24 Dec 22:22 UTC): `wtw`
+    and `feature-x.wtw` finished, and `w7check.rex` logged "Maximum execution time of 300 seconds
+    exceeded in …\class-wp-filesystem-direct.php" at 22:29:17, left with 1,300 core files of 7.2 under
+    7.1.5's `version.php`. Now the mu-plugin raises again at `update_feedback` and
+    `upgrader_pre_install`, the first filters WordPress passes after each of those calls. Measured on the
+    22.04 VM, one site on 7.1.5, a harness page that installs a plugin and runs `Core_Upgrader::upgrade()`
+    and records `max_execution_time` at each filter: 0.9.10 read 300 at `upgrader_pre_install` and at all
+    six `update_feedback` messages ("Copying the required files…" among them); this build read 600 at
+    every one, and both reached 7.2. **Not measured:** an update that actually needs more than 300 s,
+    and Windows. **Not changed:** php-fpm's `request_terminate_timeout` (max(300, `max_execution_time`))
+    still ends a request at 300 s on macOS and Linux whatever PHP's limit says; Windows (php-cgi) has no
+    such guard.
+  - **Fixed 25 Dec 2026: `rex wp <site> core switch <v>` could not repair a core that does not load.**
+    On the Dell's `w7check.rex` (above) it answered "wp eval failed (exit 255): Fatal error: Cannot
+    redeclare wp_kses_html_error()" and changed nothing: `wp core update` boots WordPress first, and the
+    version gate passed because `version.php` already named 7.1.5. Now, when the update did not succeed
+    AND WordPress does not load, the release's no-content zip is forced over the docroot
+    (`core_force_files`, what `core_reinstall` already did for the installed version). Measured on the
+    22.04 VM with `function get_option() {}` appended to `wp-includes/deprecated.php`: 0.9.10 failed
+    with the redeclare error and `core verify-checksums` still failed; this build answered "core is now
+    7.1.5", checksums verify, the front page and `wp-login.php` 200.
+    The Dell's five sites were put right by hand (owner's request): `.maintenance` and the unpacked
+    release removed from all five; `w7check` given 7.1.5's files with WP-CLI's `core download --force`
+    and its 180 files of 7.2 removed; `w86w` switched to 7.1.5; ten files 7.2 no longer ships removed
+    from `smoke1w`. All five verify against their checksums and answer 200. `smoke1w`, `wtw` and
+    `feature-x.wtw` are on 7.2 with the database upgrade (61833 to 64486) still to run.
   - **Fixed 24 Dec 2026: the web server gave up before PHP did, on all three servers.** Measured on the
     22.04 VM with a `sleep(75)` page, 0.9.9: nginx 504 at 60 s (`fastcgi_read_timeout`'s default), Apache
     504 at 60 s (`ProxyTimeout` follows `Timeout`), OpenLiteSpeed 500 at 31 s ("Connection idle time too

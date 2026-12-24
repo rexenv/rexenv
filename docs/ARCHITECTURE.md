@@ -3360,7 +3360,11 @@ IPC surface — which is how a reader ends up designing against a system with on
   files inside one request. On the Dell (24 Dec 2026) a core update died in the unzip at 60 s
   and left the site in maintenance mode. The auto-managed mu-plugin `rexenv-updates.php` gives
   the request 600 s on `upgrader_pre_download` (every `WP_Upgrader`, manual or automatic), and
-  never lowers a limit (0 and anything from 600 up are left alone). Installed, swept and
+  again on `update_feedback` and `upgrader_pre_install` — WordPress sets the limit back to 300 s
+  in `update_core()` and `install_package()`, and those are the first filters it passes after
+  each (25 Dec 2026). It
+  never lowers a limit (0 and anything from 600 up are left alone). php-fpm's
+  `request_terminate_timeout` still ends a request at max(300, `max_execution_time`). Installed, swept and
   re-installed exactly like `rexenv-dns.php`; live sync never pushes it (`mu-plugins/rexenv-*`).
 - **The web server waits for PHP** (`php::WEB_READ_TIMEOUT_SECS`, 24 Dec 2026): every site's
   nginx block, Apache config and OpenLiteSpeed config waits 86400 s for PHP (OpenLiteSpeed

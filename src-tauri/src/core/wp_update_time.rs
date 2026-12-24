@@ -24,6 +24,30 @@
 //! LOWERS a limit: 0 (unlimited) and anything at or above 600 are left alone. The
 //! user's own `max_execution_time` still governs every other request.
 //!
+//! **And WordPress takes it back** (found 25 Dec 2026, the Dell, 0.9.10 installed).
+//! `set_time_limit()` REPLACES the limit, and WordPress calls it with 300 after
+//! the download: in `update_core()` before it copies the release
+//! (`update-core.php`), and in `WP_Upgrader::install_package()` before it moves a
+//! plugin or theme (`class-wp-upgrader.php`). So the 600 s above lasted until the
+//! copy began, and the copy had 300:
+//!
+//! ```text
+//! [24-Dec-2026 22:29:17 UTC] PHP Fatal error:  Maximum execution time of 300 seconds
+//!   exceeded in …\w7check.rex\wp-admin\includes\class-wp-filesystem-direct.php
+//! ```
+//!
+//! — four sites updating to 7.2 in the same minutes; two finished, and this one was
+//! left with 1,300 core files of one release under another's `version.php`. The
+//! plugin therefore raises again at the two filters WordPress passes right AFTER
+//! each of its own calls: `update_feedback` (core: "Verifying the unpacked files…",
+//! before the copy) and `upgrader_pre_install` (plugins, themes, translations).
+//!
+//! What this file cannot move: php-fpm's `request_terminate_timeout`
+//! (`core::services`: max(300, max_execution_time)) counts from the request's
+//! start and ends it whatever PHP's own limit says. On macOS and Linux an update
+//! that needs more than that is still cut off; Windows runs php-cgi, which has no
+//! such guard, and Windows is where both failures were measured.
+//!
 //! Byte-identical for every site, like `core::wp_dns`, so a domain change needs
 //! no rewrite. Installed for every WordPress site on every platform: the limit is
 //! wall time everywhere, and a slow disk anywhere hits the same wall.
@@ -48,15 +72,23 @@ const MU_PLUGIN: &str = r#"<?php
 // left in maintenance mode with the half-unpacked release in wp-content/upgrade/.
 // WordPress raises the limit itself only later, in update_core(), after the unzip.
 //
-// Below: when any upgrader starts its download, give the request a fresh budget.
+// Below: give the request a fresh budget when any upgrader starts its download,
+// and again after each place WordPress itself sets the limit back to 300 s:
+// update_core() does before it copies the release, and install_package() before
+// it moves a plugin or theme. Each of the three filters below is the first one
+// WordPress passes after one of those points.
 // A limit of 0 (unlimited) or one already this high is left as it is.
-add_filter('upgrader_pre_download', function ($reply) {
+$rexenv_update_time = function ($value = null) {
     $limit = (int) ini_get('max_execution_time');
     if ($limit > 0 && $limit < 600 && function_exists('set_time_limit')) {
         @set_time_limit(600);
     }
-    return $reply;
-}, 1);
+    return $value;
+};
+add_filter('upgrader_pre_download', $rexenv_update_time, 1);
+add_filter('update_feedback', $rexenv_update_time, 1);
+add_filter('upgrader_pre_install', $rexenv_update_time, 1);
+unset($rexenv_update_time);
 "#;
 
 /// Path to the mu-plugin within a docroot, under the site's RECORDED content dir
@@ -164,11 +196,16 @@ mod tests {
         // real core update finish was measured on the Dell (24 Dec 2026, docs/TODO.md).
         assert!(MU_PLUGIN.starts_with("<?php\n"), "a leading byte before <?php is sent as output");
         for needle in [
-            "add_filter('upgrader_pre_download'", // every WP_Upgrader passes it before downloading
-            "return $reply;",                     // a filter: the download must go ahead unchanged
-            "$limit > 0",                         // 0 is unlimited: never turned into a limit
-            "$limit < 600",                       // never lowers a higher limit
+            "add_filter('upgrader_pre_download', $rexenv_update_time, 1);", // before any upgrader downloads
+            // WordPress sets 300 s again in update_core() and install_package(); these
+            // are the first filters it passes after each (25 Dec 2026, the Dell).
+            "add_filter('update_feedback', $rexenv_update_time, 1);",
+            "add_filter('upgrader_pre_install', $rexenv_update_time, 1);",
+            "return $value;",  // filters: what WordPress passed goes back unchanged
+            "$limit > 0",      // 0 is unlimited: never turned into a limit
+            "$limit < 600",    // never lowers a higher limit
             "@set_time_limit(600)",
+            "unset($rexenv_update_time);", // a mu-plugin runs in the global scope
         ] {
             assert!(MU_PLUGIN.contains(needle), "mu-plugin missing: {needle}");
         }
