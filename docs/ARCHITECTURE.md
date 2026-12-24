@@ -3368,6 +3368,13 @@ IPC surface — which is how a reader ends up designing against a system with on
   nginx and Apache answered 504 at 60 s and OpenLiteSpeed 500 at 31 s over a request PHP then
   finished. What ends a long request is PHP: `max_execution_time` (wall time on rexenv's
   builds) and php-fpm's `request_terminate_timeout`.
+- **A launch moves survivors onto this build's config** (`commands::services::
+  launch_apply_configs`, 24 Dec 2026): services outlive the app, and an adopted nginx runs the
+  config the previous build wrote. After the binary move (`launch_refetch_stack`) the launch
+  runs the ordinary reload once: nginx on a freshly generated config, an Apache or
+  OpenLiteSpeed backend restarted when its config file differs, the edge only when its
+  Caddyfile changed. It downloads nothing — it runs only when this build's nginx and caddy
+  are already cached.
 - **Tunnels** (`core/tunnels.rs` + `core/wp_tunnel.rs` + `commands/tunnels.rs`):
   per-site cloudflared quick tunnel, scoped to ONE site Host, outbound-only. **The
   origin is the backend that serves THAT site** (`tunnels::origin_port`, 15 Aug 2026):

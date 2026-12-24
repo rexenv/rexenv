@@ -278,6 +278,22 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
     afterwards all three answered 200 at 75 s. PHP's own limits still end a request. Not measured on
     Windows (the same generated lines; the Dell is where nginx's 504 was first seen). FrankenPHP has no
     FastCGI hop and was not part of this.
+  - **Fixed 24 Dec 2026, found on the first 0.9.10 draft: an update did not bring the running stack onto
+    the new config.** Adoption keeps a surviving nginx on the config the PREVIOUS build wrote, and the
+    launch moved binaries only. After the draft's install over a running 0.9.9, the macOS 15.8 VM's
+    `nginx.conf` still had the timeout on 2 blocks (the consoles), and the Dell's file was rewritten
+    but nginx kept its workers of 02:55; `rex service restart nginx` gave it to all 12. So the fix above
+    reached an updated machine only at its next Stop all/Start all. Now the launch reloads the survivors
+    onto this build's config after the binary move (`commands::services::launch_apply_configs`: the
+    ordinary `ServiceManager::reload`, only when nginx and caddy are already cached, nothing downloaded).
+    Measured on the 22.04 VM: the published 0.9.9 with its stack running and one site per server
+    (`sleep(75)`: nginx 504 at 60 s, Apache 504 at 60 s, OpenLiteSpeed 500 at 31 s), the binary swapped
+    for this build and the app relaunched, nothing else touched: "launch: the running stack is on this
+    build's config", nginx's master pid kept and a new worker, and all three answered 200 at 75 s. The
+    draft and its tag were removed and 0.9.10 cut again from the commit that carries this (owner ruling).
+    Also seen on the Dell during that install: the launch's pool move ended a WordPress core update that
+    was mid-copy on `smoke1w.rex` (`version.php` reads 7.2, `.maintenance` and the unpacked release left
+    behind). The move does not wait for a request in flight; not changed here.
 
 - [x] **PHP's 19 Nov 2026 security release — shipped in 0.9.9 (published 1 Dec 2026) and offered to 0.9.8 by
   the three signed manifests.** ✓ 1 Dec 2026 — A7's Windows half on the Dell over the LAN: `php_tools_check`

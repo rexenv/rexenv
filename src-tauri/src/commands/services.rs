@@ -483,6 +483,56 @@ pub async fn launch_refetch_stack(state: &AppState) {
     sweep_asides(platform);
 }
 
+/// The CONFIG half of the launch move, run right after [`launch_refetch_stack`]: bring the
+/// survivors onto the config THIS build generates. Reload nginx on a freshly generated
+/// config, and let the reconcile restart an Apache or OpenLiteSpeed backend whose config
+/// file no longer matches what this build would write (`ServiceManager::reload`). The edge
+/// reload inside it is skipped when its Caddyfile is byte-identical.
+///
+/// Why: services outlive the app, and adoption leaves a running nginx on the config the
+/// PREVIOUS build wrote. Measured on the 0.9.10 draft, 24 Dec 2026: 0.9.10 gives every site
+/// `fastcgi_read_timeout 86400s`, and after an install over a running 0.9.9 the nginx on the
+/// macOS 15.8 VM and on the Dell still had the old workers and the old 60 s — the fix did
+/// not apply until a Stop all/Start all. `launch_refetch_stack` moves BINARIES; nothing
+/// moved configs.
+///
+/// Nothing is downloaded here: an adopted session has no `bins`, and resolving them under
+/// the lock would fetch an nginx or caddy pin the launch fetch could not get (offline). So
+/// it runs only when both pins are already cached, and says so when they are not.
+pub async fn launch_apply_configs(state: &AppState) {
+    let platform = state.platform.as_ref();
+    let Ok((sites, ..)) = start_inputs(state) else {
+        log::warn!("launch: the running stack keeps its old config — the stack's inputs could not be read");
+        return;
+    };
+    let pins = core::binaries::pins();
+    let checks = {
+        let mut mgr = state.services.lock().await;
+        if !mgr.is_running() {
+            return; // nothing survived: the next start writes this build's config anyway
+        }
+        if !core::binaries::is_cached(platform, "nginx", pins.nginx) || !core::binaries::is_cached(platform, "caddy", pins.caddy) {
+            log::warn!("launch: the running stack keeps its old config until the next Start all — this build's nginx or caddy is not downloaded yet");
+            return;
+        }
+        if let Err(e) = mgr.ensure_bins(platform).await {
+            log::warn!("launch: the running stack keeps its old config: {e}");
+            return;
+        }
+        match mgr.reload(platform, &state.ca, &sites, false).await {
+            Ok(checks) => checks,
+            Err(e) => {
+                log::warn!("launch: the running stack could not be moved onto this build's config: {e}");
+                return;
+            }
+        }
+    };
+    match core::service_manager::await_ready(checks).await {
+        Ok(()) => log::info!("launch: the running stack is on this build's config"),
+        Err(e) => log::warn!("launch: the reload onto this build's config was not confirmed: {e}"),
+    }
+}
+
 /// The trees a re-fetch moved aside while something still ran from them — gone once the
 /// restarts above released them (`binaries::sweep_stale_trees`).
 fn sweep_asides(platform: &dyn crate::platform::traits::Platform) {
@@ -1012,6 +1062,23 @@ mod launch_fetch_tests {
     /// otherwise see IDLE and refuse), releases it after the fetch, and login-start asks the
     /// gate before it refuses on an uncached plan. Text order — the behaviour half is the
     /// SMOKE row (a login launch right after an update that re-pinned PHP).
+    /// The launch's config move must never download (an offline launch would hang on the
+    /// services lock) and must go through the ONE reload every site change uses, so nginx,
+    /// the per-site servers and the edge are treated exactly as after a site create.
+    #[test]
+    fn the_launch_config_move_downloads_nothing_and_uses_the_ordinary_reload() {
+        let svc = crate::core::copy_scan::production_source(include_str!("services.rs"));
+        let start = svc.find("pub async fn launch_apply_configs(").expect("launch_apply_configs");
+        let body = &svc[start..start + svc[start..].find("\nfn sweep_asides(").expect("the next fn")];
+        let running = body.find("if !mgr.is_running()").expect("a stopped stack is left alone");
+        let nginx = body.find("is_cached(platform, \"nginx\", pins.nginx)").expect("nginx must already be cached");
+        let caddy = body.find("is_cached(platform, \"caddy\", pins.caddy)").expect("caddy must already be cached");
+        let resolve = body.find("mgr.ensure_bins(platform)").expect("the adopted session's bins");
+        let reload = body.find("mgr.reload(platform, &state.ca, &sites, false)").expect("the ordinary reload");
+        assert!(running < nginx && nginx < resolve && caddy < resolve && resolve < reload, "running → cached → resolve → reload");
+        assert!(!body.contains("prefetch("), "the config move must not download");
+    }
+
     #[test]
     fn the_launch_holds_the_gate_across_the_fetch_and_login_start_waits_on_it() {
         let lib = crate::core::copy_scan::production_source(include_str!("../lib.rs"));
@@ -1020,9 +1087,12 @@ mod launch_fetch_tests {
         let fetch = lib.find("&format!(\"Repair PHP {minor}\")").expect("the fetch");
         let release = lib.find("drop(launch_fetch);").expect("the gate is released");
         let rest = lib.find("commands::services::launch_refetch_stack(&state).await").expect("the non-PHP fetch");
+        // The config move comes after the binaries (it reloads with THIS build's nginx) and
+        // before the release, so login-start never starts on a half-moved stack.
+        let configs = lib.find("commands::services::launch_apply_configs(&state).await").expect("the config move");
         assert!(
-            begin < spawn && spawn < fetch && fetch < rest && rest < release,
-            "begin → spawn → PHP fetch → the rest of the stack → release"
+            begin < spawn && spawn < fetch && fetch < rest && rest < configs && configs < release,
+            "begin → spawn → PHP fetch → the rest of the stack → its config → release"
         );
         let login = lib.find("if LOGIN_START.ready(hidden_launch) {").expect("login-start");
         assert!(begin < login, "the gate must exist before login-start can look at it");
