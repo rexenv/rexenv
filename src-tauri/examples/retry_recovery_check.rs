@@ -12,10 +12,10 @@
 //! site must end up genuinely served.
 //!
 //! "Genuinely served" is the important part. When a reload fails, nginx keeps
-//! its previously loaded config and answers an unknown Host from the DEFAULT
-//! server — the first block for that listen address — so a 200 proves nothing.
-//! This compares BODIES against another site to tell real serving from the
-//! fallback, which is the mistake that nearly derailed the original diagnosis.
+//! its previously loaded config, which has no block for the new site: that Host
+//! gets the catch-all's 421 (before #985 it got the FIRST site's 200, which nearly
+//! derailed the original diagnosis). This compares BODIES against another site, so
+//! neither answer can pass for real serving.
 //!
 //! Runs entirely in a sandbox (throwaway app-data root, fixture port), so the
 //! user's stack is untouched.
@@ -126,8 +126,8 @@ async fn main() {
     println!("  {FIRST:<18} -> {}", a.trim());
     println!("  {SECOND:<18} -> {}", b.trim());
     let genuinely_served = b.contains("SECOND-SITE");
-    // The trap: a failed reload leaves nginx on its old config, where an unknown
-    // Host is answered by the DEFAULT server — 200, with the FIRST site's body.
+    // A failed reload leaves nginx on its old config, where this Host is unknown:
+    // the default server answers it, never the new site.
     let not_the_fallback = a.trim() != b.trim();
     println!("  serves its own content : {genuinely_served}");
     println!("  not the default server : {not_the_fallback}");

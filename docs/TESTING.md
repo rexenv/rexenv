@@ -376,7 +376,8 @@ it can:
   say what comes back over the wire. The failure the design exists to prevent is
   precisely a wire fact: with no block of its own, a Host can fall through to a
   NEIGHBOUR's block and publish someone else's site at the stopped site's address, which
-  is exactly what `override_fallthrough_check` measured for override sites. So this one
+  is exactly what `override_fallthrough_check` measured for override sites (it now asserts the
+  421 that replaced it, #985). So this one
   runs a real nginx and a real edge over the real generated configs and asserts on bytes:
   both sites serving their own marker first (without that control, "the stopped site did
   not serve its marker" cannot be told from "this fixture never served anything"), then

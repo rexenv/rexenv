@@ -1,24 +1,21 @@
-//! Live check (#13's PREMISE): a site on an override server has no nginx vhost,
-//! so a request carrying its Host falls through to a DIFFERENT site's content.
+//! Live check (#13, #985): a site on an override server has no nginx vhost, so a
+//! request carrying its Host must be REFUSED (421) — never answered with a
+//! DIFFERENT site's content.
 //!
 //!   cargo run --example override_fallthrough_check      (service tier)
 //!
-//! This is the premise under `tunnels.rs:110`'s refusal to share an override-server
-//! site. The refusal itself is unit-proven; what was never shown is that the thing
-//! it refuses would actually publish someone else's site.
+//! Until the catch-all block (`services::unknown_host_block`) existed, this check
+//! asserted the opposite: nginx handed the unknown Host to its first server block,
+//! and another site's bytes came back. That measurement is why `tunnels::origin_port`
+//! sends an override site's tunnel to its own backend, and it still does — a tunnel
+//! to the shared nginx would now get a 421 instead of a neighbour's site.
 //!
 //! # Why there is no tunnel here
 //!
-//! The first design stood a real quick tunnel up. It does not need one, and
-//! saying why is the useful part: a tunnel's ENTIRE contribution to this
-//! mechanism is `--http-host-header <domain>`, which is a Host header on a
-//! loopback request to the shared nginx. `tunnel_exposure_check` leg 3 already
-//! measured, through a real tunnel, that the Host arriving at nginx is the
-//! site's own domain. So the premise is two halves — "the tunnel supplies that
-//! Host" (proven live, there) and "nginx with an unknown Host serves another
-//! site" (proven here) — and re-standing a public tunnel would re-prove the half
-//! that is already done while adding a public URL to a question that has nothing
-//! to do with Cloudflare.
+//! A tunnel's entire contribution to this mechanism is `--http-host-header <domain>`,
+//! which is a Host header on a loopback request to the shared nginx.
+//! `tunnel_exposure_check` leg 3 measured, through a real tunnel, that the Host
+//! arriving at nginx is the site's own domain, so this sends that Host directly.
 //!
 //! Everything runs on FIXTURE ports against static files: no php-fpm, no edge,
 //! no public exposure.
@@ -122,8 +119,8 @@ async fn main() {
         common::http_get_timeout(NGINX_PORT, host, "/index.html", Duration::from_secs(5))
     };
 
-    // Controls FIRST: vhost routing works, so a fallthrough below is a
-    // fallthrough and not "this nginx serves one thing to everybody".
+    // Controls FIRST: vhost routing works, so a refusal below is a
+    // refusal of THAT Host and not "this nginx refuses everybody".
     println!(
         "nginx listening on :{NGINX_PORT} = {}",
         rexenv_lib::core::ports::is_listening(NGINX_PORT)
@@ -135,49 +132,33 @@ async fn main() {
     println!("control — Host {FIRST} serves its own marker: {a_ok}");
     println!("control — Host {SECOND} serves its own marker: {b_ok}");
 
-    // The premise: the override site's Host, which is exactly what cloudflared
-    // would send with `--http-host-header`.
-    let o = get(OVERRIDE_SITE);
-    let served_first = o.contains(&marker(FIRST));
-    let served_second = o.contains(&marker(SECOND));
-    let served_own = o.contains(&marker(OVERRIDE_SITE));
-    println!(
-        "premise  — Host {OVERRIDE_SITE} served: first={served_first} second={served_second} own={served_own}"
-    );
+    // The override site's Host, which is exactly what cloudflared would send with
+    // `--http-host-header`, and a name rexenv never knew.
+    let refused = |host: &str| -> bool {
+        let r = get(host);
+        let ok = r.starts_with("HTTP/1.1 421")
+            && ![FIRST, SECOND, OVERRIDE_SITE].iter().any(|d| r.contains(&marker(d)));
+        println!("refusal  — Host {host} gets 421 and nobody's content: {ok}");
+        if !ok {
+            println!("  body: {r:.200}");
+        }
+        ok
+    };
+    let override_refused = refused(OVERRIDE_SITE);
+    let stranger_refused = refused("never-heard-of-it.rex");
 
     nginx.reap();
 
-    let controls_ok = a_ok && b_ok;
-    // The premise is CONFIRMED when another site's bytes come back. Note the
-    // assertion is that the bad thing happens: this check exists to show the
-    // refusal in tunnels.rs is load-bearing, so a green run here means the
-    // refusal is protecting against something real.
-    let premise_confirmed = (served_first || served_second) && !served_own;
-
-    if !controls_ok {
+    if !(a_ok && b_ok) {
         eprintln!(
-            "\n✗ CONTROLS BROKEN — this run proves NOTHING about the fallthrough.\n  \
-             Host-based routing did not serve each nginx site its own marker, so \"another \
-             site's content came back\" cannot be distinguished from \"this nginx serves the \
-             same thing to every Host\"."
+            "\n✗ CONTROLS BROKEN — this run proves NOTHING about the refusal: Host-based routing \
+             did not serve each nginx site its own marker."
         );
         std::process::exit(1);
     }
-    if premise_confirmed {
-        println!(
-            "\nOK — #13's premise CONFIRMED: an override site has no nginx vhost, and a request \
-             carrying its Host is served ANOTHER site's content.\n     \
-             That is what tunnels.rs:110 refuses to publish, and it is refusing something real."
-        );
-    } else {
-        eprintln!(
-            "\n✗ #13's premise did NOT reproduce: Host {OVERRIDE_SITE} returned neither other \
-             site's marker (own={served_own}).\n  \
-             If nginx now rejects an unknown Host instead of falling through, the refusal in \
-             tunnels.rs may be guarding a hazard that no longer exists — worth re-reading \
-             rather than deleting, since the refusal is cheap and the fallthrough is \
-             configuration-dependent.\n  body: {o:.200}"
-        );
+    if !(override_refused && stranger_refused) {
+        eprintln!("\n✗ nginx answered a Host that no site names with something other than a bare 421.");
         std::process::exit(1);
     }
+    println!("\nOK — a Host no nginx vhost names is refused with 421, never served another site.");
 }

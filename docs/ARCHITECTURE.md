@@ -400,7 +400,7 @@ Two decisions worth keeping:
   with a request it cannot match.
 - **The route stays.** Dropping it hands the browser a TLS failure — or, next to
   a subdomain-multisite block, somebody ELSE's site at this site's address (the
-  fallthrough `override_fallthrough_check` measured). A 503 that says the site is
+  fallthrough `override_fallthrough_check` measured before #985). A 503 that says the site is
   stopped is the honest answer, and it keeps the certificate warm so starting the
   site again is a reload rather than a name the browser has never been given a
   cert for.
@@ -730,6 +730,19 @@ Live-proven end to end by `site_stop_start_check`.
   primary — WordPress owns its canonical address (`siteurl`), and rexenv does not
   rewrite it. The card and `rex site domains` say so rather than leaving the
   redirect to be discovered.
+- **A Host no site names gets 421 from the shared nginx, never a site.** The first
+  server block is an explicit `default_server` with no root and no PHP
+  (`services::unknown_host_block`). Without it nginx picks the first block for an
+  unknown name, which is somebody's site.
+- **A public alias is a name only the shared nginx answers on**
+  (`core/public_alias.rs`; `rex site domains <site> --add-alias <host>`). It is for a
+  real public name whose DNS and TLS belong to a reverse proxy in front of rexenv
+  that forwards to nginx with that Host. It joins the site's `server_name` and
+  nothing else: no certificate, no Caddy route, no resolver, so the popular-TLD
+  refusal of `--add` does not apply. It lives in `public-aliases.json` beside
+  `nginx.conf`, and every config rebuild re-reads it. A name another site already
+  answers on is refused, and a rebuild leaves a collision out. Only a site served by
+  nginx can take one.
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,
