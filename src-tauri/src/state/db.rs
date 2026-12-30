@@ -754,6 +754,29 @@ const MIGRATIONS: &[&str] = &[
         pinned         INTEGER NOT NULL DEFAULT 0,
         last_opened_at TEXT
     );",
+    // v47 — public aliases: a real public hostname that ONLY the shared nginx
+    // answers on for a site (`core::public_alias`, ledger #986) — no certificate,
+    // no edge route, no resolver.
+    //
+    // A table of its own, not rows in `site_domains` (v42): every reader of that
+    // table issues a certificate SAN, an edge route or a resolver file for what it
+    // finds, and a public alias must get none of the three. A flag column there
+    // would be one forgotten `WHERE` away from taking `.com` into the resolver.
+    //
+    // The first cut kept these in `public-aliases.json` beside `nginx.conf`, so
+    // that an older rexenv would not refuse the database. The owner ruled it into
+    // SQLite (31 Dec 2026): app state in a second store is state a backup, a
+    // delete and a transaction each have to remember separately — the file's own
+    // "forget the deleted site's names" call was that, and is the cascade here.
+    //
+    // `host` is UNIQUE across sites, as `site_domains.domain` is. The cross-table
+    // half (a host equal to a primary or an extra domain, or under another site's
+    // subdomain network) cannot be expressed here and is `public_alias::resolve`.
+    "CREATE TABLE site_public_aliases (
+        site_id TEXT NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+        host    TEXT NOT NULL UNIQUE,
+        PRIMARY KEY (site_id, host)
+    );",
 ];
 
 /// Open the app database at `path`, creating parent dirs and applying migrations.

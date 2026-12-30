@@ -1080,7 +1080,7 @@ pub async fn valet_import_run<R: tauri::Runtime>(
         batch.tick("serving", 0, None, Some("serving extra domains and networks".into()), 0);
         let read = state.db.lock().map_err(|_| Error::Other("database lock poisoned".into()));
         match read.and_then(|conn| {
-            Ok((core::sites::list(&conn)?, crate::state::store::all_site_aliases(&conn)?))
+            Ok((core::sites::list(&conn)?, core::public_alias::SiteNames::read(&conn)?))
         }) {
             Ok((sites, aliases)) => {
                 super::sites::reload_for_domains(&state, sites, aliases).await.err()

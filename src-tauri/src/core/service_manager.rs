@@ -322,8 +322,9 @@ pub struct ServiceManager {
     /// command (mirrors `php_settings`). Source for the per-site nginx
     /// `fastcgi_param` lines and FrankenPHP `env` lines.
     site_env: HashMap<String, Vec<(String, String)>>,
-    /// Extra domains per site id (v42) — mirrored, same reason as `site_env`.
-    site_aliases: HashMap<String, Vec<String>>,
+    /// Extra domains (v42) and public aliases (v47) per site id — mirrored, same
+    /// reason as `site_env`. ONE value, so neither half can be refreshed alone.
+    site_aliases: crate::core::public_alias::SiteNames,
     /// Selected version per DB engine (per-engine version switch) — a mirror
     /// of the `db_version_<engine>` settings, refreshed by commands like
     /// `site_env`. Absent entry = the engine's default pin.
@@ -533,7 +534,7 @@ impl ServiceManager {
             edge_wire_slow: 0,
             php_settings: HashMap::new(),
             site_env: HashMap::new(),
-            site_aliases: HashMap::new(),
+            site_aliases: Default::default(),
             db_versions: HashMap::new(),
         }
     }
@@ -581,7 +582,7 @@ impl ServiceManager {
     /// Mirror the alias table into the manager (v42), like `set_site_env`: a
     /// config regeneration must not need the database, and the watchdog's
     /// respawn path has no connection at all.
-    pub fn set_site_aliases(&mut self, aliases: HashMap<String, Vec<String>>) {
+    pub fn set_site_aliases(&mut self, aliases: crate::core::public_alias::SiteNames) {
         self.site_aliases = aliases;
     }
 

@@ -457,8 +457,9 @@ pub struct NginxConfig {
 /// address. A public tunnel does exactly that — `cloudflared` proxies to the
 /// shared nginx with `--http-host-header <domain>` — so sharing a stopped site
 /// published somebody else's site to the internet. That is the same cross-site
-/// fallthrough `override_fallthrough_check` measures for override sites, and the
-/// reason `tunnels.rs` refuses to share those.
+/// fallthrough `override_fallthrough_check` measured for override sites. A Host no
+/// block names now gets 421 (`unknown_host_block`, #985); a stopped site still needs
+/// its own block to say that it is stopped.
 ///
 /// So the rule is: **every name rexenv knows must resolve to its OWN answer in
 /// every tier that can be reached directly.** A stopped site's answer is the
@@ -682,6 +683,22 @@ fn server_block(http_port: u16, site: &NginxSite) -> String {
     )
 }
 
+/// The catch-all for a Host no site names: 421 Misdirected Request on every
+/// path, no root, no PHP. `default_server` makes it nginx's choice for an unknown
+/// name whatever the block order.
+fn unknown_host_block(http_port: u16) -> String {
+    format!(
+        "\n\tserver {{\n\
+         \t\tlisten 127.0.0.1:{port} default_server;\n\
+         \t\tserver_name _;\n\
+         \t\tlocation / {{\n\
+         \t\t\treturn 421;\n\
+         \t\t}}\n\
+         \t}}\n",
+        port = http_port,
+    )
+}
+
 /// A stopped site's server block: 503 with rexenv's stopped page, for every
 /// path, and no PHP anywhere near it.
 ///
@@ -722,6 +739,13 @@ fn stopped_block(http_port: u16, site: &NginxStopped) -> String {
     )
 }
 
+/// The `server_names_hash_bucket_size` of the shared nginx: room for a 253-character
+/// hostname and its `*.` wildcard form, whatever the CPU's cache line is.
+pub const SERVER_NAMES_HASH_BUCKET: u32 = 512;
+// A 253-character name, its `*.` form, and nginx's own per-entry overhead:
+// checked when this compiles, so the constant cannot be lowered past a hostname.
+const _: () = assert!(SERVER_NAMES_HASH_BUCKET >= 253 + 2 + 16);
+
 /// Render the shared nginx config: one `http {}` with a `server {}` per site,
 /// each routed by `server_name` and proxying `.php` to php-fpm.
 pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
@@ -753,6 +777,12 @@ pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
     );
     s.push_str("\tdefault_type application/octet-stream;\n");
     s.push_str("\tsendfile on;\n");
+    // nginx sizes its `server_name` hash bucket from the CPU cache line (64 on
+    // x86_64, 128 on Apple silicon) and REFUSES the whole config when one name does
+    // not fit: `could not build server_names_hash` — measured 31 Dec 2026, a
+    // 120-character name on an arm64 Mac. One long public alias would then fail
+    // every site's reload, so the bucket holds the longest hostname there is (253).
+    s.push_str(&format!("\tserver_names_hash_bucket_size {SERVER_NAMES_HASH_BUCKET};\n"));
     // The global limit is the pools' DEFAULT body ceiling (max of the default
     // upload/post sizes), derived, so a minor with nothing stored — absent from
     // `nginx_body_limits` — never meets a 413 for a body PHP would take. A typed
@@ -768,6 +798,10 @@ pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
     ));
     // Map Caddy's X-Forwarded-Proto to an HTTPS flag for php (WordPress is_ssl()).
     s.push_str("\tmap $http_x_forwarded_proto $rexenv_https {\n\t\tdefault '';\n\t\thttps on;\n\t}\n");
+    // A Host that no block names gets 421 from this block, never a site. Without
+    // an explicit `default_server`, nginx answers it from the FIRST block, which is
+    // somebody's site (the #511 fallthrough, for names rexenv never knew at all).
+    s.push_str(&unknown_host_block(cfg.http_port));
     for site in &cfg.sites {
         s.push_str(&server_block(cfg.http_port, site));
     }
@@ -1314,8 +1348,9 @@ mod tests {
         // word (`fastcgi_param SERVER_NAME $server_name` is one too, and
         // counting it made this assertion fail for a reason unrelated to its
         // claim).
+        // The unknown-Host catch-all (`server_name _;`) is not a site's block.
         assert_eq!(
-            out.matches("\t\tserver_name ").count(),
+            out.matches("\t\tserver_name ").count() - out.matches("\t\tserver_name _;").count(),
             1,
             "one site must still be ONE server block: {out}"
         );
@@ -1335,13 +1370,49 @@ mod tests {
         );
     }
 
+    /// An unknown Host is refused by the one `default_server` block, which
+    /// comes before every site and has no root and no PHP.
+    #[test]
+    fn an_unknown_host_is_refused_instead_of_served_by_the_first_site() {
+        let out = generate_nginx_config(&nginx_cfg(RewriteMode::Single));
+        assert_eq!(out.matches("default_server").count(), 1, "{out}");
+        let block = out
+            .split("listen 127.0.0.1:18088 default_server;")
+            .nth(1)
+            .and_then(|b| b.split("\n\t}").next())
+            .expect("the catch-all block");
+        assert!(block.contains("server_name _;"), "{block}");
+        assert!(block.contains("return 421;"), "{block}");
+        assert!(!block.contains("root ") && !block.contains("fastcgi_pass"), "{block}");
+        assert!(
+            out.find("default_server").unwrap() < out.find("server_name acme.test;").unwrap(),
+            "{out}"
+        );
+    }
+
+    /// The longest hostname must fit nginx's `server_name` hash, or one long name
+    /// fails the config for every site.
+    #[test]
+    fn the_server_name_hash_holds_the_longest_hostname() {
+        let out = generate_nginx_config(&nginx_cfg(RewriteMode::Single));
+        assert!(
+            out.contains(&format!("\tserver_names_hash_bucket_size {SERVER_NAMES_HASH_BUCKET};\n")),
+            "{out}"
+        );
+        assert!(
+            out.find("server_names_hash_bucket_size").unwrap() < out.find("\tserver {").unwrap(),
+            "the directive belongs to http{{}}, before the first server block"
+        );
+    }
+
     /// **A stopped site has a block of its OWN, because "no block" means
     /// somebody else's site.**
     ///
     /// This is the defect the owner found the day after the switch shipped, and
     /// it is worth stating plainly because the first design was argued the other
-    /// way: with no `server_name` match, nginx answers from its DEFAULT server —
-    /// the first block in the file, i.e. another site. Everything that reaches
+    /// way: with no `server_name` match, nginx answered from its DEFAULT server —
+    /// then the first block in the file, i.e. another site (since #985, a 421).
+    /// Everything that reaches
     /// nginx without passing the edge therefore got a neighbour's content at the
     /// stopped site's address, and a public tunnel is exactly that path
     /// (`cloudflared --http-host-header <domain>` → shared nginx). Sharing a
