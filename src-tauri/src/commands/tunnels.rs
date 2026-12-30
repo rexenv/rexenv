@@ -560,7 +560,7 @@ pub async fn start_tunnel<R: tauri::Runtime>(
     // The origin is the backend that serves THIS site (per-backend origins,
     // 15 Aug 2026): nginx for vhosted sites, the site's own recorded override
     // port for Apache/FrankenPHP — never nginx's default server for a site it
-    // has no vhost for (#13's cross-site fallthrough). Resolved before
+    // has no vhost for (#13's cross-site fallthrough; a 421 since #985). Resolved before
     // anything spawns, on every path (UI and CLI both land here).
     let origin_port = tunnels::origin_port(&site)?;
     // For an override site, refuse when its backend isn't running. This is a

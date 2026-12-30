@@ -169,7 +169,8 @@ async fn main() -> ExitCode {
     let conf_text = std::fs::read_to_string(&cfg.nginx_conf).expect("read nginx conf");
     // The stopped site has a block of its OWN — not "no block", which is what
     // this check asserted for one day and what let a tunnel publish a
-    // neighbour's site (nginx answers unmatched names from its DEFAULT server).
+    // neighbour's site (nginx answers unmatched names from its DEFAULT server,
+    // which was the first site's block until #985 made it a 421).
     let stopped_block = conf_text
         .split(&format!("server_name {STOP};"))
         .nth(1)
@@ -225,7 +226,7 @@ async fn main() -> ExitCode {
     // the shared nginx with `--http-host-header <domain>`. With no server block
     // of its own, a stopped site's Host matched nothing and nginx answered from
     // its DEFAULT server — a NEIGHBOUR's site, published to the internet at the
-    // stopped site's address. So the direct-to-nginx path is probed here with
+    // stopped site's address (a 421 since #985). So the direct-to-nginx path is probed here with
     // exactly the request a tunnel makes.
     let direct = common::http_get(NGINX_PORT, STOP, "/index.html");
     checks.is(

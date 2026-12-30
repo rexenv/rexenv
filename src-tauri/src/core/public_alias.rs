@@ -10,7 +10,15 @@
 //!
 //! - no certificate SAN, no Caddy route, no resolver route, no TLD policy;
 //! - unique across every hostname rexenv knows (primaries, extra domains, the
-//!   console vhosts and other public aliases), so one name reaches one site;
+//!   console vhosts and other public aliases), so one name reaches one site —
+//!   WILDCARDS INCLUDED: a subdomain network answers on every `*.<its name>`,
+//!   so a name under another site's network is taken, and a network that takes
+//!   an alias also answers on `*.<alias>` (`services::server_block`), which may
+//!   not cover a name another site has;
+//! - decided in ONE place, [`resolve`], for the refusal in [`add`], the nginx
+//!   config and what `rex site domains` reports — an alias that is recorded and
+//!   not served (a later collision, a site moved off nginx, a damaged file) is
+//!   listed with its reason, never shown as served;
 //! - removed with `--remove-alias` and when the site is deleted;
 //! - re-read by every config rebuild, so it survives a regenerate and a
 //!   restart.
@@ -22,9 +30,10 @@
 
 use crate::error::{Error, Result};
 use crate::platform::traits::Platform;
+use crate::state::models::{MultisiteMode, Site};
 use crate::state::store;
 use rusqlite::Connection;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 
 /// Site id → that site's public aliases (sorted).
@@ -89,56 +98,201 @@ pub fn validate_host(host: &str) -> Result<String> {
     Ok(host)
 }
 
-/// Is `host` taken by anything rexenv already serves, other than `site_id`'s
-/// own public aliases? Returns the refusal.
-fn taken(conn: &Connection, map: &Map, site_id: &str, host: &str) -> Result<Option<String>> {
-    if host == crate::core::adminer::ADMINER_HOST || host == crate::core::phpmyadmin::PHPMYADMIN_HOST {
-        return Ok(Some(format!("\"{host}\" is one of rexenv's own console names")));
-    }
-    if let Some(other) = store::site_by_domain(conn, host)? {
-        return Ok(Some(format!("\"{host}\" is already the domain of the site \"{}\"", other.name)));
-    }
-    if let Some(owner) = store::site_id_for_alias(conn, host)? {
-        return Ok(Some(format!("\"{host}\" is already an extra domain of site id {owner}")));
-    }
-    for (owner, hosts) in map {
-        if owner != site_id && hosts.iter().any(|h| h == host) {
-            return Ok(Some(format!("\"{host}\" is already a public alias of site id {owner}")));
+/// What [`resolve`] needs to know of a site.
+#[derive(Debug, Clone, Copy)]
+pub struct SiteRef<'a> {
+    pub id: &'a str,
+    pub domain: &'a str,
+    /// A subdomain network: nginx answers on `*.<name>` for each of its names.
+    pub network: bool,
+    /// Served by the shared nginx (`sites::is_nginx_served`), running or stopped.
+    pub nginx: bool,
+}
+
+impl<'a> SiteRef<'a> {
+    pub fn of(site: &'a Site) -> Self {
+        Self {
+            id: &site.id,
+            domain: &site.domain,
+            network: matches!(site.multisite, MultisiteMode::Subdomain),
+            nginx: crate::core::sites::is_nginx_served(site),
         }
     }
-    Ok(None)
+}
+
+/// One hostname somebody already answers on.
+struct Claim {
+    /// The owning site's id; empty for rexenv's own console names.
+    site_id: String,
+    /// How a refusal names the owner.
+    owner: String,
+    host: String,
+    network: bool,
+}
+
+/// Every name the sites and rexenv's consoles hold before any public alias.
+fn base_claims(sites: &[SiteRef<'_>], aliases: &HashMap<String, Vec<String>>) -> Vec<Claim> {
+    let mut out = Vec::new();
+    for s in sites {
+        let own = std::iter::once(s.domain.to_string()).chain(aliases.get(s.id).into_iter().flatten().cloned());
+        for host in own {
+            out.push(Claim {
+                site_id: s.id.to_string(),
+                owner: format!("the site {}", s.domain),
+                host,
+                network: s.network,
+            });
+        }
+    }
+    for host in [crate::core::adminer::ADMINER_HOST, crate::core::phpmyadmin::PHPMYADMIN_HOST] {
+        out.push(Claim { site_id: String::new(), owner: "rexenv's own console".into(), host: host.into(), network: false });
+    }
+    out
+}
+
+/// Why `host` cannot be a public alias of `site` beside `claims`, if anything.
+///
+/// Three ways two sites end up answering one name, and the exact match is only
+/// the first: nginx prefers an exact `server_name` to a wildcard, so a name
+/// UNDER another site's subdomain network would take one of that network's
+/// sub-sites away from it; and a network's own alias brings `*.<alias>` with it.
+fn clash(claims: &[Claim], site: &SiteRef<'_>, host: &str) -> Option<String> {
+    for c in claims {
+        if c.host == host {
+            return Some(match c.site_id == site.id {
+                true => "this site already answers on it".to_string(),
+                false => format!("it is already a name of {}", c.owner),
+            });
+        }
+        if c.site_id == site.id {
+            continue;
+        }
+        if c.network && host.ends_with(&format!(".{}", c.host)) {
+            return Some(format!(
+                "it is under {}, a name of {}, which is a subdomain network and answers on every *.{}",
+                c.host, c.owner, c.host
+            ));
+        }
+        if site.network && c.host.ends_with(&format!(".{host}")) {
+            return Some(format!(
+                "{} is a subdomain network, so it would also answer on *.{host}, and {} is a name of {}",
+                site.domain, c.host, c.owner
+            ));
+        }
+    }
+    None
+}
+
+/// A recorded public alias that nginx does not answer on, and why.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Unserved {
+    pub site_id: String,
+    pub host: String,
+    pub why: String,
+}
+
+/// What the recorded public aliases come to.
+#[derive(Debug, Default)]
+pub struct Resolved {
+    /// The alias map the NGINX config is built from: the extra domains plus
+    /// every public alias that is served. The edge and the certificates keep
+    /// using the extra domains alone.
+    pub nginx: HashMap<String, Vec<String>>,
+    /// Recorded and NOT served.
+    pub unserved: Vec<Unserved>,
+}
+
+/// Decide every recorded public alias: served, or not and why.
+///
+/// The ONE decision, read by the config rebuild and by `rex site domains`. A
+/// public alias loses to every primary and extra domain (a site created on that
+/// name later keeps it) and to an earlier public alias; one of a site that is
+/// not on nginx has no block to join; one that is not a hostname is never
+/// written into `server_name` — the file is on disk and can be edited, and a
+/// name nginx cannot parse fails the reload for EVERY site. Names of sites that
+/// no longer exist are ignored.
+pub fn resolve(sites: &[SiteRef<'_>], aliases: &HashMap<String, Vec<String>>, public: &Map) -> Resolved {
+    let mut claims = base_claims(sites, aliases);
+    let mut out = Resolved { nginx: aliases.clone(), unserved: Vec::new() };
+    for site in sites {
+        for host in public.get(site.id).into_iter().flatten() {
+            let why = if validate_host(host).ok().as_deref() != Some(host.as_str()) {
+                Some("it is not a valid hostname".to_string())
+            } else if !site.nginx {
+                Some(format!("{} is not served by nginx", site.domain))
+            } else {
+                clash(&claims, site, host)
+            };
+            match why {
+                Some(why) => out.unserved.push(Unserved { site_id: site.id.to_string(), host: host.clone(), why }),
+                None => {
+                    claims.push(Claim {
+                        site_id: site.id.to_string(),
+                        owner: format!("the site {}", site.domain),
+                        host: host.clone(),
+                        network: site.network,
+                    });
+                    out.nginx.entry(site.id.to_string()).or_default().push(host.clone());
+                }
+            }
+        }
+    }
+    out
+}
+
+/// One site's recorded public aliases that are NOT served, host → reason.
+pub fn unserved_for_site(platform: &dyn Platform, conn: &Connection, site_id: &str) -> Result<BTreeMap<String, String>> {
+    let sites = crate::core::sites::list(conn)?;
+    let refs: Vec<SiteRef<'_>> = sites.iter().map(SiteRef::of).collect();
+    let resolved = resolve(&refs, &store::all_site_aliases(conn)?, &load(platform)?);
+    Ok(resolved.unserved.into_iter().filter(|u| u.site_id == site_id).map(|u| (u.host, u.why)).collect())
 }
 
 /// Record a public alias for a site. Idempotent for the same site.
 pub fn add(platform: &dyn Platform, conn: &Connection, site_id: &str, host: &str) -> Result<Vec<String>> {
     let host = validate_host(host)?;
     let sites = crate::core::sites::list(conn)?;
-    let site = sites
+    let refs: Vec<SiteRef<'_>> = sites.iter().map(SiteRef::of).collect();
+    let site = refs
         .iter()
         .find(|s| s.id == site_id)
         .ok_or_else(|| Error::Other(format!("site not found: {site_id}")))?;
     // Only the shared nginx answers on a public alias, and a site on another web
     // server has no block there: recording one would save a name nothing serves.
-    if !crate::core::sites::is_nginx_served(site) {
+    if !site.nginx {
         return Err(Error::Other(format!(
-            "{} runs on {} — a public alias needs a site served by nginx",
-            site.domain,
-            site.web_server.as_db()
+            "{} is not served by nginx — a public alias needs a site served by nginx",
+            site.domain
         )));
     }
-    let live: HashSet<&str> = sites.iter().map(|s| s.id.as_str()).collect();
+    let live: HashSet<&str> = refs.iter().map(|s| s.id).collect();
     let mut map = load(platform)?;
     // Entries of deleted sites hold no name.
     map.retain(|id, _| live.contains(id.as_str()));
-    if let Some(why) = taken(conn, &map, site_id, &host)? {
-        return Err(Error::Other(format!("{why} — one hostname can only reach one site")));
-    }
-    let hosts = map.entry(site_id.to_string()).or_default();
-    if !hosts.contains(&host) {
+    if !map.get(site_id).is_some_and(|hosts| hosts.contains(&host)) {
+        // Every recorded public alias holds its name, served or not: one that a
+        // collision keeps out of the config today is still somebody's.
+        let mut claims = base_claims(&refs, &store::all_site_aliases(conn)?);
+        for other in &refs {
+            for h in map.get(other.id).into_iter().flatten() {
+                claims.push(Claim {
+                    site_id: other.id.to_string(),
+                    owner: format!("the site {}", other.domain),
+                    host: h.clone(),
+                    network: other.network,
+                });
+            }
+        }
+        if let Some(why) = clash(&claims, site, &host) {
+            return Err(Error::Other(format!(
+                "\"{host}\" can't be a public alias: {why} — one hostname can only reach one site"
+            )));
+        }
+        let hosts = map.entry(site_id.to_string()).or_default();
         hosts.push(host);
         hosts.sort();
     }
-    let out = hosts.clone();
+    let out = map.get(site_id).cloned().unwrap_or_default();
     save(platform, &map)?;
     Ok(out)
 }
@@ -172,29 +326,6 @@ pub fn for_site(platform: &dyn Platform, site_id: &str) -> Result<Vec<String>> {
     Ok(load(platform)?.remove(site_id).unwrap_or_default())
 }
 
-/// The alias map the NGINX config is built from: the extra domains plus the
-/// public aliases of sites that exist. A public alias that collides with any
-/// other name (a primary, an extra domain, an earlier public alias) is left
-/// out and logged, never served twice. The edge and certificates keep using
-/// the extra domains alone.
-pub fn merged_for_nginx(sites: &[(&str, &str)], aliases: &HashMap<String, Vec<String>>, public: &Map) -> HashMap<String, Vec<String>> {
-    let mut taken: HashSet<String> = sites.iter().map(|(_, d)| d.to_string()).collect();
-    taken.extend(aliases.values().flatten().cloned());
-    taken.insert(crate::core::adminer::ADMINER_HOST.to_string());
-    taken.insert(crate::core::phpmyadmin::PHPMYADMIN_HOST.to_string());
-    let mut out = aliases.clone();
-    for (id, _) in sites {
-        for host in public.get(*id).into_iter().flatten() {
-            if taken.insert(host.clone()) {
-                out.entry(id.to_string()).or_default().push(host.clone());
-            } else {
-                log::warn!("public alias {host} of site {id} collides with another name; not served");
-            }
-        }
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,18 +343,93 @@ mod tests {
         }
     }
 
+    fn site<'a>(id: &'a str, domain: &'a str) -> SiteRef<'a> {
+        SiteRef { id, domain, network: false, nginx: true }
+    }
+
+    fn why<'a>(r: &'a Resolved, host: &str) -> &'a str {
+        r.unserved.iter().find(|u| u.host == host).map(|u| u.why.as_str()).unwrap_or_else(|| panic!("{host} is served: {r:?}"))
+    }
+
     #[test]
     fn nginx_gets_public_aliases_of_live_sites_and_never_a_taken_name() {
-        let sites = [("a", "a.rex"), ("b", "b.rex")];
+        let sites = [site("a", "a.rex"), site("b", "b.rex")];
         let aliases: HashMap<String, Vec<String>> = [("b".to_string(), vec!["shop.test".to_string()])].into();
         let public: Map = [
             ("a".to_string(), vec!["wp-a.example.online".to_string(), "shop.test".to_string(), "b.rex".to_string()]),
+            ("b".to_string(), vec!["wp-a.example.online".to_string()]),
             ("gone".to_string(), vec!["wp-gone.example.online".to_string()]),
         ]
         .into();
-        let out = merged_for_nginx(&sites, &aliases, &public);
-        assert_eq!(out["a"], vec!["wp-a.example.online"]);
-        assert_eq!(out["b"], vec!["shop.test"]);
-        assert!(!out.contains_key("gone"));
+        let out = resolve(&sites, &aliases, &public);
+        assert_eq!(out.nginx["a"], vec!["wp-a.example.online"]);
+        assert_eq!(out.nginx["b"], vec!["shop.test"]);
+        assert!(!out.nginx.contains_key("gone"));
+        // Every name left out is reported with its owner, never dropped silently.
+        assert!(why(&out, "shop.test").contains("the site b.rex"), "{out:?}");
+        assert!(why(&out, "b.rex").contains("the site b.rex"), "{out:?}");
+        assert_eq!(out.unserved.iter().filter(|u| u.host == "wp-a.example.online").count(), 1, "{out:?}");
+        assert_eq!(out.unserved.len(), 3, "{out:?}");
+    }
+
+    /// nginx prefers an exact name to a wildcard, so a public alias under another
+    /// site's subdomain network would take that network's sub-site.
+    #[test]
+    fn a_name_under_another_sites_network_is_never_served() {
+        let network = SiteRef { network: true, ..site("n", "multi.rex") };
+        let sites = [network, site("a", "a.rex")];
+        let aliases: HashMap<String, Vec<String>> = [("n".to_string(), vec!["net.test".to_string()])].into();
+        let public: Map = [
+            ("a".to_string(), vec!["x.multi.rex".to_string(), "deep.x.net.test".to_string(), "multi.rex.example.com".to_string()]),
+            // The network's own sub-name is its own already: redundant, not a clash.
+            ("n".to_string(), vec!["y.multi.rex".to_string()]),
+        ]
+        .into();
+        let out = resolve(&sites, &aliases, &public);
+        assert_eq!(out.nginx["a"], vec!["multi.rex.example.com"]);
+        assert!(why(&out, "x.multi.rex").contains("subdomain network"), "{out:?}");
+        assert!(why(&out, "deep.x.net.test").contains("*.net.test"), "{out:?}");
+        assert!(out.nginx["n"].contains(&"y.multi.rex".to_string()), "{out:?}");
+    }
+
+    /// A network's alias brings `*.<alias>` with it (`services::server_block`),
+    /// and that wildcard may not cover a name another site has.
+    #[test]
+    fn a_networks_alias_may_not_cover_another_sites_name() {
+        let sites = [site("a", "a.rex"), SiteRef { network: true, ..site("n", "multi.rex") }];
+        let aliases: HashMap<String, Vec<String>> = [("a".to_string(), vec!["shop.example.com".to_string()])].into();
+        let public: Map = [("n".to_string(), vec!["example.com".to_string(), "other.org".to_string()])].into();
+        let out = resolve(&sites, &aliases, &public);
+        assert_eq!(out.nginx["n"], vec!["other.org"]);
+        assert!(why(&out, "example.com").contains("*.example.com"), "{out:?}");
+        // The same name on a single site covers nothing but itself.
+        let single: Map = [("a".to_string(), vec!["rexenv.rex".to_string()])].into();
+        assert!(resolve(&sites, &aliases, &single).unserved.is_empty());
+        // …and on a network it would cover rexenv's console names.
+        let net: Map = [("n".to_string(), vec!["rexenv.rex".to_string()])].into();
+        assert!(why(&resolve(&sites, &aliases, &net), "rexenv.rex").contains("console"));
+    }
+
+    /// The file is on disk: a name that is not a hostname must never reach
+    /// `server_name`, where it would fail the reload for every site.
+    #[test]
+    fn a_damaged_name_in_the_file_is_never_written_into_the_config() {
+        let sites = [site("a", "a.rex")];
+        let bad = ["x.com; } server { listen 80", "Upper.example.com", "*.example.com", "a b.com", ""];
+        let mut hosts: Vec<String> = bad.iter().map(|b| b.to_string()).collect();
+        hosts.push("good.example.com".into());
+        let out = resolve(&sites, &HashMap::new(), &[("a".to_string(), hosts)].into());
+        assert_eq!(out.nginx["a"], vec!["good.example.com"]);
+        assert_eq!(out.unserved.len(), bad.len(), "{out:?}");
+        assert!(out.unserved.iter().all(|u| u.why.contains("not a valid hostname")), "{out:?}");
+    }
+
+    /// A site that moved to another web server has no nginx block to join.
+    #[test]
+    fn an_alias_of_a_site_off_nginx_is_reported_not_served() {
+        let sites = [SiteRef { nginx: false, ..site("f", "franken.rex") }];
+        let out = resolve(&sites, &HashMap::new(), &[("f".to_string(), vec!["pub.example.com".to_string()])].into());
+        assert!(!out.nginx.contains_key("f"), "{out:?}");
+        assert!(why(&out, "pub.example.com").contains("not served by nginx"), "{out:?}");
     }
 }

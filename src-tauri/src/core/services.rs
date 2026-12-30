@@ -739,6 +739,13 @@ fn stopped_block(http_port: u16, site: &NginxStopped) -> String {
     )
 }
 
+/// The `server_names_hash_bucket_size` of the shared nginx: room for a 253-character
+/// hostname and its `*.` wildcard form, whatever the CPU's cache line is.
+pub const SERVER_NAMES_HASH_BUCKET: u32 = 512;
+// A 253-character name, its `*.` form, and nginx's own per-entry overhead:
+// checked when this compiles, so the constant cannot be lowered past a hostname.
+const _: () = assert!(SERVER_NAMES_HASH_BUCKET >= 253 + 2 + 16);
+
 /// Render the shared nginx config: one `http {}` with a `server {}` per site,
 /// each routed by `server_name` and proxying `.php` to php-fpm.
 pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
@@ -770,6 +777,12 @@ pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
     );
     s.push_str("\tdefault_type application/octet-stream;\n");
     s.push_str("\tsendfile on;\n");
+    // nginx sizes its `server_name` hash bucket from the CPU cache line (64 on
+    // x86_64, 128 on Apple silicon) and REFUSES the whole config when one name does
+    // not fit: `could not build server_names_hash` — measured 31 Dec 2026, a
+    // 120-character name on an arm64 Mac. One long public alias would then fail
+    // every site's reload, so the bucket holds the longest hostname there is (253).
+    s.push_str(&format!("\tserver_names_hash_bucket_size {SERVER_NAMES_HASH_BUCKET};\n"));
     // The global limit is the pools' DEFAULT body ceiling (max of the default
     // upload/post sizes), derived, so a minor with nothing stored — absent from
     // `nginx_body_limits` — never meets a 413 for a body PHP would take. A typed
@@ -1374,6 +1387,21 @@ mod tests {
         assert!(
             out.find("default_server").unwrap() < out.find("server_name acme.test;").unwrap(),
             "{out}"
+        );
+    }
+
+    /// The longest hostname must fit nginx's `server_name` hash, or one long name
+    /// fails the config for every site.
+    #[test]
+    fn the_server_name_hash_holds_the_longest_hostname() {
+        let out = generate_nginx_config(&nginx_cfg(RewriteMode::Single));
+        assert!(
+            out.contains(&format!("\tserver_names_hash_bucket_size {SERVER_NAMES_HASH_BUCKET};\n")),
+            "{out}"
+        );
+        assert!(
+            out.find("server_names_hash_bucket_size").unwrap() < out.find("\tserver {").unwrap(),
+            "the directive belongs to http{{}}, before the first server block"
         );
     }
 

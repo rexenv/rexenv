@@ -178,6 +178,20 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [ ] **Public aliases and the 421 default server (PR #27, ledger #985–#987) — built, reviewed and fixed
+  31 Dec 2026; open for three things.** (1) **The owner's ruling on where the names live:** they are in
+  `public-aliases.json` beside `nginx.conf`, against "SQLite for all app state"; the contributor's reason is
+  that a schema step makes an older build refuse the database. Either a `site_public_aliases` table (and the
+  file read once as a migration) or a written exception. (2) **The runs that are owed:** Windows has served
+  neither the 421 block nor an alias, Linux has served the block only, and no x86_64 host has run the
+  `server_names_hash_bucket_size` directive — `docs/SMOKE-TEST.md` § Windows / § Linux, or
+  `override_fallthrough_check` on the Dell and the 22.04 VM; `rex site domains` printing `NOT served` has not
+  been run against an app; nothing has stood a real reverse proxy in front. (3) **The app does not show
+  them:** the Domains card, `rex site list`'s ALSO column and the MCP `site_info` list only the edge's names,
+  while nginx answers on a public alias — and site create, `--add` and a domain change take a name that is
+  somebody's public alias without saying that the alias stops being served (it is reported afterwards, on
+  `rex site domains`).
+
 - [ ] **PHP's 17 Dec 2026 security release — pinned on all three OSes (rexenv#12, 21 Dec 2026) and offered to
   installed apps by the three signed manifests; open for the release, the Windows runs and FrankenPHP.**
   8.2.37 / 8.3.38 / 8.4.29 / 8.5.14 / 8.6.1 (GHSA-8w5p-3fr7-83xp's shell-escaping fix among them); 7.4.33 / 8.0.30

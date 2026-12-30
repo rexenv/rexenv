@@ -80,13 +80,31 @@ async fn main() {
         std::fs::write(root.join("index.html"), marker(&s.domain)).expect("marker");
     }
 
+    // A public alias on the first site, as long as a hostname gets (#986): it
+    // must be served by that site's block, and it must not cost every site its
+    // config — nginx refuses the WHOLE file when one `server_name` does not fit
+    // its hash bucket (`services::SERVER_NAMES_HASH_BUCKET`).
+    let long_alias = format!("{l}.{l}.{l}.{}.example.com", "b".repeat(50), l = "a".repeat(60));
+    assert!(long_alias.len() > 240, "the alias must be past every default bucket");
+    let first_id = all.iter().find(|s| s.domain == FIRST).expect("first site").id.clone();
+    rexenv_lib::core::public_alias::add(&*plat, &conn, &first_id, &long_alias).expect("add the public alias");
+    // …and one the file should never have held: it must be left out, not written.
+    let override_id = all.iter().find(|s| s.domain == OVERRIDE_SITE).expect("override site").id.clone();
+    let alias_file = plat.paths().config_dir().expect("config dir").join("public-aliases.json");
+    let mut recorded: std::collections::HashMap<String, Vec<String>> =
+        serde_json::from_str(&std::fs::read_to_string(&alias_file).expect("alias file")).expect("alias json");
+    recorded.entry(first_id.clone()).or_default().push("broken.example.com; }".into());
+    recorded.insert(override_id, vec!["off-nginx.example.com".into()]);
+    std::fs::write(&alias_file, serde_json::to_string(&recorded).unwrap()).expect("damage the alias file");
+
     let cfg = sites::rebuild_configs(&conn, &*plat, &ca, &rexenv_lib::core::service_manager::Ports { http: 8080, https: 8443, nginx: NGINX_PORT, bind: None }).expect("configs");
     let conf_text = std::fs::read_to_string(&cfg.nginx_conf).expect("read nginx conf");
 
     // The structural half, asserted before anything is served: the override site
     // has NO server block. If this ever changes, the fallthrough below stops
     // being the mechanism and this check should be re-read rather than re-run.
-    let has_first = conf_text.contains(&format!("server_name {FIRST};"));
+    // The first site's block also names its public alias, and nothing else.
+    let has_first = conf_text.contains(&format!("server_name {FIRST} {long_alias};"));
     let has_second = conf_text.contains(&format!("server_name {SECOND};"));
     let has_override = conf_text.contains(&format!("server_name {OVERRIDE_SITE};"));
     println!("nginx vhosts — {FIRST}={has_first} {SECOND}={has_second} {OVERRIDE_SITE}={has_override}");
@@ -132,6 +150,12 @@ async fn main() {
     println!("control — Host {FIRST} serves its own marker: {a_ok}");
     println!("control — Host {SECOND} serves its own marker: {b_ok}");
 
+    // The 245-character public alias reaches the first site and nobody else.
+    let alias_ok = get(&long_alias).contains(&marker(FIRST));
+    println!("alias    — a {}-character public alias serves {FIRST}'s marker: {alias_ok}", long_alias.len());
+    let damaged_out = !conf_text.contains("broken.example.com") && !conf_text.contains("off-nginx.example.com");
+    println!("alias    — a damaged name and an override site's alias are not in the config: {damaged_out}");
+
     // The override site's Host, which is exactly what cloudflared would send with
     // `--http-host-header`, and a name rexenv never knew.
     let refused = |host: &str| -> bool {
@@ -146,6 +170,8 @@ async fn main() {
     };
     let override_refused = refused(OVERRIDE_SITE);
     let stranger_refused = refused("never-heard-of-it.rex");
+    // An alias recorded for a site that is not on nginx has no block: refused too.
+    let off_nginx_refused = refused("off-nginx.example.com");
 
     nginx.reap();
 
@@ -156,9 +182,16 @@ async fn main() {
         );
         std::process::exit(1);
     }
-    if !(override_refused && stranger_refused) {
+    if !(alias_ok && damaged_out) {
+        eprintln!("\n✗ the public alias was not served by its own site, or a name that is not one reached the config.");
+        std::process::exit(1);
+    }
+    if !(override_refused && stranger_refused && off_nginx_refused) {
         eprintln!("\n✗ nginx answered a Host that no site names with something other than a bare 421.");
         std::process::exit(1);
     }
-    println!("\nOK — a Host no nginx vhost names is refused with 421, never served another site.");
+    println!(
+        "\nOK — a Host no nginx vhost names is refused with 421, never served another site; \
+         a public alias of full length is served by its own site."
+    );
 }

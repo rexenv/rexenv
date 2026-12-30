@@ -381,6 +381,19 @@ pub async fn site_domains(state: State<'_, AppState>, id: String) -> Result<Vec<
     core::sites::all_domains(&conn, &site)
 }
 
+/// A site's recorded public aliases, and those of them nginx does NOT answer on
+/// (host → why): what `rex site domains` lists.
+pub async fn site_public_aliases(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(Vec<String>, std::collections::BTreeMap<String, String>)> {
+    let conn = lock(&state)?;
+    Ok((
+        core::public_alias::for_site(state.platform.as_ref(), &id)?,
+        core::public_alias::unserved_for_site(state.platform.as_ref(), &conn, &id)?,
+    ))
+}
+
 /// Add a public alias (`core::public_alias`): the name joins this site's nginx
 /// `server_name` only — no certificate, edge route or resolver change, so no
 /// TLD policy and no prompt. Returns the site's public aliases.
@@ -968,8 +981,8 @@ pub async fn set_site_web_server(
     // "has an nginx vhost" — ONE fact — but a check at tunnel start is a
     // snapshot of a MUTABLE fact. Switching the server of a shared site
     // removes its nginx vhost while the live tunnel keeps pointing at nginx:
-    // the public URL falls through to the DEFAULT vhost and publishes a
-    // DIFFERENT site. The guard must hold for the tunnel's lifetime; never
+    // the public URL falls through to the DEFAULT vhost, which published a
+    // DIFFERENT site (since #985 it answers 421: a dead link). The guard must hold for the tunnel's lifetime; never
     // auto-stop the share to make room.
     {
         let domain = {
@@ -2184,8 +2197,8 @@ mod an_extra_domain_needs_its_tld_to_resolve {
 /// docroot, under a domain), and every fact in it is MUTABLE while the share is
 /// live. Switching a shared site's web server removes its nginx vhost while
 /// cloudflared keeps pointing at nginx — the public link then falls through to
-/// nginx's DEFAULT vhost and publishes a DIFFERENT site (#13 measured that
-/// fallthrough live). Moving or re-pointing the docroot changes what the link
+/// nginx's DEFAULT vhost, which published a DIFFERENT site (#13 measured that
+/// fallthrough live; since #985 it answers 421, a dead link). Moving or re-pointing the docroot changes what the link
 /// serves mid-copy. Renaming or deleting the site leaves a public URL for
 /// something that no longer exists at that name.
 ///

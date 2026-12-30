@@ -2181,6 +2181,29 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
 - [x] `rex site stop <domain>` / `rex site start <domain>` do the same thing from a
       terminal, and the stop output says this is not `rex stop`. ✓ 18 Sep 2026 (same VM and build).
 
+## An unknown Host, and a public alias (`rex site domains --add-alias`, ledger #985–#987)
+- [ ] **An unknown Host gets 421, never a site.** With two sites running:
+      `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: never-heard-of-it.rex' http://127.0.0.1:18088/`
+      prints `421`; the same with a real site's name prints that site's status. **Tell:** a
+      200 with a site's page — the default server is a site again.
+- [ ] **A public alias is served by nginx and by nothing else.**
+      `rex site domains <site> --add-alias shop.example.com` lists it as
+      `(public alias: nginx only)`; `curl -H 'Host: shop.example.com' http://127.0.0.1:18088/`
+      returns the site; `https://shop.example.com` is NOT answered by rexenv, no password
+      prompt appeared, and the site's certificate has no new name
+      (`rex site cert <site>`). `--remove-alias` takes it back out (421 again).
+- [ ] **The refusals.** `--add-alias` with another site's domain, with a name under a
+      subdomain network (`x.<network>.rex`), and on an Apache/FrankenPHP site each fail
+      with a sentence naming the owner or the web server, and change nothing.
+- [ ] **A recorded alias that stops being served says so.** Add an alias, then create a
+      site on that exact name (or switch the first site to FrankenPHP):
+      `rex site domains <first site>` prints the alias as `NOT served — <why>`, and the
+      name reaches the new site (or 421), never both.
+- [ ] **A long name costs nobody their config.** Add an alias of ~200 characters (four
+      60-character labels): the site still answers on it and every other site still
+      answers. **Tell:** `could not build server_names_hash` in `nginx-error.log`, and
+      every site's reload failing.
+
 ## Start/stop EVERY site (Sites page only)
 - [x] Sites → **All sites** menu → **Stop all sites (N started)**: every row goes to
       "Stopped by you", the toast counts them, and Services still shows the web tier
@@ -4432,6 +4455,13 @@ stall is recorded here, not as a defect.**
   `extension=imap` line for 8.6). The download is php.net's `…-vs18-x64.zip`. **Tell:** "Unable to
   load dynamic library 'imap'" ahead of every `wp` command's output; a `vs17` URL in the log (a 404).
 
+### An unknown Host and a public alias on Windows (ledger #985–#987 — NOT run here yet)
+- [ ] Run the main body's "An unknown Host, and a public alias" section on the Dell
+      (`curl.exe`). Nothing in it is a Windows mechanism, but nothing in it has run on
+      rexenv's Windows nginx either: the 421 block and the alias were served on Linux and
+      macOS only, and the long-name row matters most here — x86_64's default hash bucket is
+      64 bytes, half the Mac's, and the directive that replaces it has not been run on it.
+
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
 - [x] **New Site** offers Nginx only; its note says *"OpenLiteSpeed has no Windows build — it
@@ -5184,6 +5214,12 @@ was gated there as a running server in a clean 22.04 and 24.04. These rows are t
 
 ---
 Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in these flows
+
+### An unknown Host and a public alias on Linux (ledger #985–#987)
+- [ ] Run the main body's "An unknown Host, and a public alias" section on the 22.04 VM.
+      The 421 block was served in a container (28 Dec 2026, `override_fallthrough_check`);
+      the alias and the long-name row have not run on Linux, and an x86_64 host (the Dell's
+      WSL) is the one whose default 64-byte hash bucket the long-name row is about.
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
 - [x] Run the main body's **OpenLiteSpeed override** rows on the VM through the installed deb

@@ -2860,7 +2860,16 @@ fn cmd_site_domains(words: &[String], json_output: bool) {
     // only when there is an extra name to be redirected, and only for
     // WordPress: a note about a thing that cannot happen is noise, and noise is
     // how the useful notes stop being read.
-    if domains.len() > 1 + public.len() && site["type"] == json!("wordpress") {
+    // A recorded public alias nginx does not answer on is not among `domains`;
+    // it is listed with the reason, so it is never taken for a served name.
+    let mut served_public = 0;
+    for name in &public {
+        match r["publicAliasesUnserved"][*name].as_str() {
+            Some(why) => outln!("{name}   (public alias: NOT served — {why})"),
+            None => served_public += 1,
+        }
+    }
+    if domains.len() > 1 + served_public && site["type"] == json!("wordpress") {
         let primary = domains.first().and_then(Value::as_str).unwrap_or("?");
         outln!(
             "\nnote: WordPress sends visitors to {primary} — the extra names reach this site \

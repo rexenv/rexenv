@@ -740,9 +740,23 @@ Live-proven end to end by `site_stop_start_check`.
   that forwards to nginx with that Host. It joins the site's `server_name` and
   nothing else: no certificate, no Caddy route, no resolver, so the popular-TLD
   refusal of `--add` does not apply. It lives in `public-aliases.json` beside
-  `nginx.conf`, and every config rebuild re-reads it. A name another site already
-  answers on is refused, and a rebuild leaves a collision out. Only a site served by
-  nginx can take one.
+  `nginx.conf`, and every config rebuild re-reads it. Only a site served by nginx
+  can take one. **One function decides what a recorded alias comes to**
+  (`public_alias::resolve`, #986), read by the refusal, the rebuild and
+  `rex site domains` alike: a name another site answers on is refused — wildcards
+  included, so a name under another site's subdomain network is taken, and a
+  network's alias also answers on `*.<alias>`, which may not cover another site's
+  name. An alias that is recorded and NOT served (a site created on that name
+  later, a site moved to Apache/FrankenPHP, a name in the file that is not a
+  hostname) is left out of the config and listed as `NOT served — <why>`; the first
+  cut listed it as served while nginx answered 421. The file is on disk, so every
+  name is re-validated when it is read: one `server_name` nginx cannot parse fails
+  the reload for every site.
+- **The shared nginx's `server_name` hash is sized for a 253-character name**
+  (`services::SERVER_NAMES_HASH_BUCKET`, #987). nginx's default bucket is the CPU
+  cache line, and a name that does not fit fails the whole config — a 120-character
+  name did on an arm64 Mac. A public alias is somebody else's real hostname, so
+  rexenv no longer controls how long a name is.
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,
