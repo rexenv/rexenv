@@ -4455,12 +4455,14 @@ stall is recorded here, not as a defect.**
   `extension=imap` line for 8.6). The download is php.net's `…-vs18-x64.zip`. **Tell:** "Unable to
   load dynamic library 'imap'" ahead of every `wp` command's output; a `vs17` URL in the log (a 404).
 
-### An unknown Host and a public alias on Windows (ledger #985–#987 — NOT run here yet)
+### An unknown Host and a public alias on Windows (ledger #985–#987)
 - [ ] Run the main body's "An unknown Host, and a public alias" section on the Dell
-      (`curl.exe`). Nothing in it is a Windows mechanism, but nothing in it has run on
-      rexenv's Windows nginx either: the 421 block and the alias were served on Linux and
-      macOS only, and the long-name row matters most here — x86_64's default hash bucket is
-      64 bytes, half the Mac's, and the directive that replaces it has not been run on it.
+      (`curl.exe`) against the INSTALLED app. Nothing in it is a Windows mechanism.
+      ◐ 31 Dec 2026 (the Dell, Windows 10 22H2, x86_64): `override_fallthrough_check`,
+      cross-built and run over SSH against rexenv's pinned Windows nginx in a sandbox —
+      421 for an unknown Host, a 245-character alias served by its own site (x86_64's
+      default hash bucket is 64 bytes, half the Mac's), a damaged and an off-nginx alias
+      out of the config. Still owed: the `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
@@ -5218,8 +5220,8 @@ Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in 
 ### An unknown Host and a public alias on Linux (ledger #985–#987)
 - [ ] Run the main body's "An unknown Host, and a public alias" section on the 22.04 VM.
       The 421 block was served in a container (28 Dec 2026, `override_fallthrough_check`);
-      the alias and the long-name row have not run on Linux, and an x86_64 host (the Dell's
-      WSL) is the one whose default 64-byte hash bucket the long-name row is about.
+      the alias and the long-name row have not run on Linux (they have on macOS and on the
+      Dell's Windows, 31 Dec 2026).
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
 - [x] Run the main body's **OpenLiteSpeed override** rows on the VM through the installed deb
