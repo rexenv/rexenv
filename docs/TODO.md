@@ -182,9 +182,9 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   31 Dec 2026; open for two things.** ✓ the owner's ruling (31 Dec 2026): the names are app state and live in
   SQLite — `site_public_aliases`, schema v47; a `public-aliases.json` left by the first cut is imported once at
   launch. (1) **The runs that are owed** (✓ `override_fallthrough_check` passes whole on the dev Mac, the Dell —
-  Windows 10 22H2 x86_64 — and the 22.04 VM, 31 Dec 2026; #985 and #987 are ✅ with their plants): the Dell and
-  VM runs were made while the names were in the file — with the v47 table the check has run on the Mac only;
-  and everything through an INSTALLED app, which nothing has run — `rex site domains` printing `NOT served`,
+  Windows 10 22H2 x86_64 — and the 22.04 VM, 31 Dec 2026; #985 and #987 are ✅ with their plants; the three
+  runs were repeated with the v47 table): everything through an INSTALLED app, which nothing has run —
+  `rex site domains` printing `NOT served`,
   the v46 → v47 step on a real database, a real reverse proxy in front. (2) **The app does not show
   them:** the Domains card, `rex site list`'s ALSO column and the MCP `site_info` list only the edge's names,
   while nginx answers on a public alias — and site create, `--add` and a domain change take a name that is

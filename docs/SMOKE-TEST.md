@@ -4467,7 +4467,7 @@ stall is recorded here, not as a defect.**
       cross-built and run over SSH against rexenv's pinned Windows nginx in a sandbox —
       421 for an unknown Host, a 245-character alias served by its own site (x86_64's
       default hash bucket is 64 bytes, half the Mac's), a damaged and an off-nginx alias
-      out of the config (the names were in a file then; the v47 table has not run here).
+      out of the config (run again with the v47 table, same day).
       Still owed: the `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
@@ -5229,7 +5229,7 @@ Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in 
       `override_fallthrough_check`, built in the `linux-check` container and run over SSH
       against rexenv's pinned nginx in a sandbox — 421 for an unknown Host, a 245-character
       alias served by its own site, a damaged and an off-nginx alias out of the config.
-      (The names were in a file then; the v47 table has not run here.) Still owed: the
+      (Run again with the v47 table, same day.) Still owed: the
       `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
