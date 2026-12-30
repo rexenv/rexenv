@@ -175,7 +175,7 @@ async fn main() {
         &rexenv_lib::core::service_manager::Ports { http: 8081, https: 8444, nginx: NGINX_PORT, bind: None },
         &Default::default(),
         &Default::default(),
-        &std::collections::HashMap::new(),
+        &Default::default(),
     )
     .unwrap();
     let stale_conf = std::fs::read_to_string(&stale.nginx_conf).unwrap_or_default();

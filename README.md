@@ -262,7 +262,7 @@ rexenv/
         │                       #   `--headless-setup` (sudoers rule + the MCP/Agent-access consent)
         │
         └── state/              # app state
-            ├── db.rs           # SQLite + migrations (v1–v46)
+            ├── db.rs           # SQLite + migrations (v1–v47)
             ├── models.rs · store.rs
             └── app.rs          # AppState (db + platform + CA + ServiceManager + …)
 ```

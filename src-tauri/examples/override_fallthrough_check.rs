@@ -87,15 +87,14 @@ async fn main() {
     let long_alias = format!("{l}.{l}.{l}.{}.example.com", "b".repeat(50), l = "a".repeat(60));
     assert!(long_alias.len() > 240, "the alias must be past every default bucket");
     let first_id = all.iter().find(|s| s.domain == FIRST).expect("first site").id.clone();
-    rexenv_lib::core::public_alias::add(&*plat, &conn, &first_id, &long_alias).expect("add the public alias");
-    // …and one the file should never have held: it must be left out, not written.
+    rexenv_lib::core::public_alias::add(&conn, &first_id, &long_alias).expect("add the public alias");
+    // …and two rows the table should never have held, written past `add`: they
+    // must be left out of the config, not written into it.
     let override_id = all.iter().find(|s| s.domain == OVERRIDE_SITE).expect("override site").id.clone();
-    let alias_file = plat.paths().config_dir().expect("config dir").join("public-aliases.json");
-    let mut recorded: std::collections::HashMap<String, Vec<String>> =
-        serde_json::from_str(&std::fs::read_to_string(&alias_file).expect("alias file")).expect("alias json");
-    recorded.entry(first_id.clone()).or_default().push("broken.example.com; }".into());
-    recorded.insert(override_id, vec!["off-nginx.example.com".into()]);
-    std::fs::write(&alias_file, serde_json::to_string(&recorded).unwrap()).expect("damage the alias file");
+    for (site, host) in [(&first_id, "broken.example.com; }"), (&override_id, "off-nginx.example.com")] {
+        conn.execute("INSERT INTO site_public_aliases (site_id, host) VALUES (?1, ?2)", [site.as_str(), host])
+            .expect("write a row past add");
+    }
 
     let cfg = sites::rebuild_configs(&conn, &*plat, &ca, &rexenv_lib::core::service_manager::Ports { http: 8080, https: 8443, nginx: NGINX_PORT, bind: None }).expect("configs");
     let conf_text = std::fs::read_to_string(&cfg.nginx_conf).expect("read nginx conf");

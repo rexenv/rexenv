@@ -334,7 +334,7 @@ pub async fn add_site_domain(
         let site = core::sites::get(&conn, &id)?
             .ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
         let sites = core::sites::list(&conn)?;
-        let aliases = crate::state::store::all_site_aliases(&conn)?;
+        let aliases = core::public_alias::SiteNames::read(&conn)?;
         (added, site, sites, aliases)
     };
     let _ = added;
@@ -364,7 +364,7 @@ pub async fn remove_site_domain(
         let site = core::sites::get(&conn, &id)?
             .ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
         let sites = core::sites::list(&conn)?;
-        let aliases = crate::state::store::all_site_aliases(&conn)?;
+        let aliases = core::public_alias::SiteNames::read(&conn)?;
         (site, sites, aliases)
     };
     reload_for_domains(&state, sites, aliases).await?;
@@ -389,8 +389,8 @@ pub async fn site_public_aliases(
 ) -> Result<(Vec<String>, std::collections::BTreeMap<String, String>)> {
     let conn = lock(&state)?;
     Ok((
-        core::public_alias::for_site(state.platform.as_ref(), &id)?,
-        core::public_alias::unserved_for_site(state.platform.as_ref(), &conn, &id)?,
+        core::public_alias::for_site(&conn, &id)?,
+        core::public_alias::unserved_for_site(&conn, &id)?,
     ))
 }
 
@@ -400,8 +400,8 @@ pub async fn site_public_aliases(
 pub async fn add_site_public_alias(state: State<'_, AppState>, id: String, host: String) -> Result<Vec<String>> {
     let (out, sites, aliases) = {
         let conn = lock(&state)?;
-        let out = core::public_alias::add(state.platform.as_ref(), &conn, &id, &host)?;
-        (out, core::sites::list(&conn)?, crate::state::store::all_site_aliases(&conn)?)
+        let out = core::public_alias::add(&conn, &id, &host)?;
+        (out, core::sites::list(&conn)?, core::public_alias::SiteNames::read(&conn)?)
     };
     reload_for_domains(&state, sites, aliases).await?;
     Ok(out)
@@ -413,8 +413,8 @@ pub async fn remove_site_public_alias(state: State<'_, AppState>, id: String, ho
     let (out, sites, aliases) = {
         let conn = lock(&state)?;
         core::sites::get(&conn, &id)?.ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
-        let out = core::public_alias::remove(state.platform.as_ref(), &id, &host)?;
-        (out, core::sites::list(&conn)?, crate::state::store::all_site_aliases(&conn)?)
+        let out = core::public_alias::remove(&conn, &id, &host)?;
+        (out, core::sites::list(&conn)?, core::public_alias::SiteNames::read(&conn)?)
     };
     reload_for_domains(&state, sites, aliases).await?;
     Ok(out)
@@ -430,7 +430,7 @@ pub async fn remove_site_public_alias(state: State<'_, AppState>, id: String, ho
 pub(crate) async fn reload_for_domains(
     state: &State<'_, AppState>,
     sites: Vec<Site>,
-    aliases: std::collections::HashMap<String, Vec<String>>,
+    aliases: core::public_alias::SiteNames,
 ) -> Result<()> {
     let checks = {
         let mut mgr = state.services.lock().await;
@@ -1928,11 +1928,6 @@ pub(crate) async fn delete_site_owned(
         // tunnel + login mu-plugins, and the mu-plugins dir itself when it is
         // RECORDED as ours and empty again.
         core::sites::cleanup_muplugin_artifacts(&site, true);
-    }
-    // Its public aliases go with it, before the reload, so nginx stops
-    // answering on them (`core::public_alias`).
-    if let Err(e) = core::public_alias::forget_site(state.platform.as_ref(), &id) {
-        log::warn!("sites: deleted {} — its public aliases could not be forgotten: {e}", site.domain);
     }
     // Best-effort reload (no-op if services aren't running). A delete only
     // REMOVES backends, so there are no readiness probes to await.

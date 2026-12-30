@@ -82,7 +82,7 @@ fn start_inputs(
     Vec<String>,
     PhpSettingsMap,
     PhpSettingsMap,
-    std::collections::HashMap<String, Vec<String>>,
+    core::public_alias::SiteNames,
     std::collections::HashMap<crate::core::db::DbEngine, String>,
     std::collections::HashMap<String, String>,
     String,
@@ -97,7 +97,7 @@ fn start_inputs(
     let minors = core::php::installed_minors(&conn)?;
     let php_settings = crate::state::store::all_php_settings(&conn)?;
     let site_env = crate::state::store::all_site_env(&conn)?;
-    let site_aliases = crate::state::store::all_site_aliases(&conn)?;
+    let site_aliases = core::public_alias::SiteNames::read(&conn)?;
     let db_versions = crate::core::db::DbEngine::ALL
         .into_iter()
         .filter(|e| e.available())
@@ -991,7 +991,7 @@ pub(crate) fn load_mirrors(conn: &rusqlite::Connection, mgr: &mut core::service_
     if let Ok(env) = crate::state::store::all_site_env(conn) {
         mgr.set_site_env(env);
     }
-    if let Ok(aliases) = crate::state::store::all_site_aliases(conn) {
+    if let Ok(aliases) = core::public_alias::SiteNames::read(conn) {
         mgr.set_site_aliases(aliases);
     }
     if let Ok(settings) = crate::state::store::all_php_settings(conn) {

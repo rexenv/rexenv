@@ -928,6 +928,16 @@ pub fn run() {
                             let conn = state.db.lock().expect("database lock poisoned");
                             // The manager's mirrors of per-site state, BEFORE adoption —
                             // see `load_mirrors` (ledger #785).
+                            // The first cut's `public-aliases.json` (v47 moved the
+                            // names into the database): read once, BEFORE the mirrors.
+                            match state.platform.paths().config_dir().map(|d| d.join(core::public_alias::LEGACY_FILE)) {
+                                Ok(file) => match core::public_alias::import_legacy_file(&conn, &file) {
+                                    Ok(0) => {}
+                                    Ok(n) => log::info!("public aliases: {n} name(s) imported from {}", file.display()),
+                                    Err(e) => log::warn!("public aliases: {} was not imported: {e}", file.display()),
+                                },
+                                Err(e) => log::warn!("public aliases: no config dir to import from: {e}"),
+                            }
                             commands::services::load_mirrors(&conn, &mut mgr);
                             core::mail::catch_all_enabled(&conn)
                         };

@@ -378,7 +378,7 @@ it can:
   NEIGHBOUR's block and publish someone else's site at the stopped site's address, which
   is exactly what `override_fallthrough_check` measured for override sites (it now asserts the
   421 that replaced it, #985, and that a 245-character public alias is served by its own
-  site while a damaged or off-nginx one never reaches the config, #986/#987). So this one
+  site while a damaged or off-nginx row never reaches the config, #986/#987). So this one
   runs a real nginx and a real edge over the real generated configs and asserts on bytes:
   both sites serving their own marker first (without that control, "the stopped site did
   not serve its marker" cannot be told from "this fixture never served anything"), then

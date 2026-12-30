@@ -1529,6 +1529,62 @@ pub fn remove_site_alias(conn: &Connection, site_id: &str, domain: &str) -> Resu
     Ok(n > 0)
 }
 
+// ── Public aliases: nginx-only hostnames of a site (v47) ──────────────────────
+
+/// One site's public aliases, sorted.
+pub fn get_site_public_aliases(conn: &Connection, site_id: &str) -> Result<Vec<String>> {
+    let mut stmt =
+        conn.prepare("SELECT host FROM site_public_aliases WHERE site_id = ?1 ORDER BY host")?;
+    let rows = stmt.query_map([site_id], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// Every public alias grouped by site id, each list sorted — the shape
+/// `all_site_aliases` has, for the same one read per config regeneration.
+pub fn all_site_public_aliases(
+    conn: &Connection,
+) -> Result<std::collections::HashMap<String, Vec<String>>> {
+    let mut stmt =
+        conn.prepare("SELECT site_id, host FROM site_public_aliases ORDER BY site_id, host")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    let mut out: std::collections::HashMap<String, Vec<String>> = Default::default();
+    for row in rows {
+        let (site_id, host) = row?;
+        out.entry(site_id).or_default().push(host);
+    }
+    Ok(out)
+}
+
+/// Record a public alias. The caller has validated it (`core::public_alias::add`);
+/// a host another site holds fails on the UNIQUE constraint rather than moving.
+pub fn add_site_public_alias(conn: &Connection, site_id: &str, host: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO site_public_aliases (site_id, host) VALUES (?1, ?2)",
+        params![site_id, host],
+    )?;
+    Ok(())
+}
+
+/// Record a public alias unless some site already holds that host; `true` when
+/// it was recorded. For the one-time import of the first cut's file, where a
+/// duplicate is left behind rather than failing the launch.
+pub fn add_site_public_alias_if_free(conn: &Connection, site_id: &str, host: &str) -> Result<bool> {
+    let n = conn.execute(
+        "INSERT OR IGNORE INTO site_public_aliases (site_id, host) VALUES (?1, ?2)",
+        params![site_id, host],
+    )?;
+    Ok(n > 0)
+}
+
+/// Remove one public alias; `false` when the site did not have it.
+pub fn remove_site_public_alias(conn: &Connection, site_id: &str, host: &str) -> Result<bool> {
+    let n = conn.execute(
+        "DELETE FROM site_public_aliases WHERE site_id = ?1 AND host = ?2",
+        params![site_id, host],
+    )?;
+    Ok(n > 0)
+}
+
 // ── Git-sourced plugin/theme provenance (add-from-Git) ─────────────────────────
 
 /// One site's git-sourced wp-content dirs (list badges; future update/watch).

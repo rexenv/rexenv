@@ -2199,6 +2199,11 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
       site on that exact name (or switch the first site to FrankenPHP):
       `rex site domains <first site>` prints the alias as `NOT served — <why>`, and the
       name reaches the new site (or 421), never both.
+- [ ] **The names survive an upgrade and go with the site.** Update from a build
+      before schema v47 with sites present: every site still serves, and
+      `rex site domains <site> --add-alias …` works. Delete a site that has an alias,
+      create another site and add the same alias to it: accepted (the old row went with
+      the site).
 - [ ] **A long name costs nobody their config.** Add an alias of ~200 characters (four
       60-character labels): the site still answers on it and every other site still
       answers. **Tell:** `could not build server_names_hash` in `nginx-error.log`, and
@@ -4462,7 +4467,8 @@ stall is recorded here, not as a defect.**
       cross-built and run over SSH against rexenv's pinned Windows nginx in a sandbox —
       421 for an unknown Host, a 245-character alias served by its own site (x86_64's
       default hash bucket is 64 bytes, half the Mac's), a damaged and an off-nginx alias
-      out of the config. Still owed: the `rex site domains` rows, through the app.
+      out of the config (the names were in a file then; the v47 table has not run here).
+      Still owed: the `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
@@ -5223,7 +5229,8 @@ Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in 
       `override_fallthrough_check`, built in the `linux-check` container and run over SSH
       against rexenv's pinned nginx in a sandbox — 421 for an unknown Host, a 245-character
       alias served by its own site, a damaged and an off-nginx alias out of the config.
-      Still owed: the `rex site domains` rows, through the app.
+      (The names were in a file then; the v47 table has not run here.) Still owed: the
+      `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
 - [x] Run the main body's **OpenLiteSpeed override** rows on the VM through the installed deb

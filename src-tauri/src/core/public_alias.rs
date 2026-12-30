@@ -17,56 +17,81 @@
 //!   not cover a name another site has;
 //! - decided in ONE place, [`resolve`], for the refusal in [`add`], the nginx
 //!   config and what `rex site domains` reports — an alias that is recorded and
-//!   not served (a later collision, a site moved off nginx, a damaged file) is
+//!   not served (a later collision, a site moved off nginx, a damaged row) is
 //!   listed with its reason, never shown as served;
-//! - removed with `--remove-alias` and when the site is deleted;
-//! - re-read by every config rebuild, so it survives a regenerate and a
-//!   restart.
+//! - removed with `--remove-alias`, and with the site (the table cascades);
+//! - mirrored into the `ServiceManager` beside the extra domains ([`SiteNames`]),
+//!   because a config rebuild has no database connection.
 //!
-//! Stored in `public-aliases.json` beside `nginx.conf`, not in the database: a
-//! schema step would make an older rexenv refuse this database (it refuses a
-//! newer `user_version`). An older build ignores the file, so the aliases
-//! simply stop being served.
+//! Stored in `site_public_aliases` (schema v47). The first cut kept them in
+//! `public-aliases.json` beside `nginx.conf`; [`import_legacy_file`] reads such a
+//! file once at launch and sets it aside.
 
 use crate::error::{Error, Result};
-use crate::platform::traits::Platform;
 use crate::state::models::{MultisiteMode, Site};
 use crate::state::store;
 use rusqlite::Connection;
-use std::collections::{BTreeMap, HashMap, HashSet};
-use std::path::PathBuf;
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
 
 /// Site id → that site's public aliases (sorted).
 pub type Map = HashMap<String, Vec<String>>;
 
-const FILE: &str = "public-aliases.json";
+/// The file the first cut stored public aliases in, beside `nginx.conf`.
+pub const LEGACY_FILE: &str = "public-aliases.json";
 
-fn path(platform: &dyn Platform) -> Result<PathBuf> {
-    Ok(platform.paths().config_dir()?.join(FILE))
+/// Every extra name of every site, as the `ServiceManager` mirrors them: the
+/// extra domains (v42) and the public aliases (v47), read in ONE call so no
+/// caller can refresh one half of the mirror and not the other.
+#[derive(Debug, Default, Clone)]
+pub struct SiteNames {
+    /// Extra domains: certificate, edge route, resolver and nginx.
+    pub extra: HashMap<String, Vec<String>>,
+    /// Public aliases: nginx only.
+    pub public: Map,
 }
 
-/// Every recorded public alias. A missing file is an empty map.
-pub fn load(platform: &dyn Platform) -> Result<Map> {
-    match std::fs::read_to_string(path(platform)?) {
-        Ok(s) => serde_json::from_str(&s)
-            .map_err(|e| Error::Other(format!("{FILE} is not valid: {e}"))),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
-        Err(e) => Err(e.into()),
+impl SiteNames {
+    pub fn read(conn: &Connection) -> Result<Self> {
+        Ok(Self { extra: store::all_site_aliases(conn)?, public: store::all_site_public_aliases(conn)? })
     }
 }
 
-fn save(platform: &dyn Platform, map: &Map) -> Result<()> {
-    let dest = path(platform)?;
-    if let Some(dir) = dest.parent() {
-        std::fs::create_dir_all(dir)?;
+/// Move the public aliases of a `public-aliases.json` (the first cut's store) into
+/// the database, once, and set the file aside as `<name>.imported`. Returns how
+/// many names were recorded.
+///
+/// Only a name that is a hostname, of a site that exists, that no site already
+/// holds as a public alias is taken; everything else is left behind in the
+/// renamed file. A missing file is the ordinary case and is not an error; a file
+/// that cannot be parsed is renamed too, so the launch does not read it again.
+pub fn import_legacy_file(conn: &Connection, file: &Path) -> Result<usize> {
+    let text = match std::fs::read_to_string(file) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(e.into()),
+    };
+    let mut taken = 0;
+    match serde_json::from_str::<Map>(&text) {
+        Ok(map) => {
+            for (site_id, hosts) in &map {
+                if crate::core::sites::get(conn, site_id)?.is_none() {
+                    continue;
+                }
+                for host in hosts {
+                    if validate_host(host).ok().as_deref() != Some(host.as_str()) {
+                        continue;
+                    }
+                    taken += usize::from(store::add_site_public_alias_if_free(conn, site_id, host)?);
+                }
+            }
+        }
+        Err(e) => log::warn!("{LEGACY_FILE} is not valid and was not imported: {e}"),
     }
-    let body = serde_json::to_string_pretty(map)
-        .map_err(|e| Error::Other(format!("cannot encode {FILE}: {e}")))?;
-    // Write then rename, so a crash never leaves half a file for the next rebuild.
-    let tmp = dest.with_extension("json.tmp");
-    std::fs::write(&tmp, body)?;
-    std::fs::rename(&tmp, &dest)?;
-    Ok(())
+    let mut aside = file.as_os_str().to_owned();
+    aside.push(".imported");
+    std::fs::rename(file, aside)?;
+    Ok(taken)
 }
 
 /// The normalised host, or why it cannot be one. Hostname syntax only: no TLD
@@ -208,8 +233,8 @@ pub struct Resolved {
 /// public alias loses to every primary and extra domain (a site created on that
 /// name later keeps it) and to an earlier public alias; one of a site that is
 /// not on nginx has no block to join; one that is not a hostname is never
-/// written into `server_name` — the file is on disk and can be edited, and a
-/// name nginx cannot parse fails the reload for EVERY site. Names of sites that
+/// written into `server_name` — a row can be written by anything that opens the
+/// database, and a name nginx cannot parse fails the reload for EVERY site. Names of sites that
 /// no longer exist are ignored.
 pub fn resolve(sites: &[SiteRef<'_>], aliases: &HashMap<String, Vec<String>>, public: &Map) -> Resolved {
     let mut claims = base_claims(sites, aliases);
@@ -241,15 +266,16 @@ pub fn resolve(sites: &[SiteRef<'_>], aliases: &HashMap<String, Vec<String>>, pu
 }
 
 /// One site's recorded public aliases that are NOT served, host → reason.
-pub fn unserved_for_site(platform: &dyn Platform, conn: &Connection, site_id: &str) -> Result<BTreeMap<String, String>> {
+pub fn unserved_for_site(conn: &Connection, site_id: &str) -> Result<BTreeMap<String, String>> {
     let sites = crate::core::sites::list(conn)?;
     let refs: Vec<SiteRef<'_>> = sites.iter().map(SiteRef::of).collect();
-    let resolved = resolve(&refs, &store::all_site_aliases(conn)?, &load(platform)?);
+    let names = SiteNames::read(conn)?;
+    let resolved = resolve(&refs, &names.extra, &names.public);
     Ok(resolved.unserved.into_iter().filter(|u| u.site_id == site_id).map(|u| (u.host, u.why)).collect())
 }
 
 /// Record a public alias for a site. Idempotent for the same site.
-pub fn add(platform: &dyn Platform, conn: &Connection, site_id: &str, host: &str) -> Result<Vec<String>> {
+pub fn add(conn: &Connection, site_id: &str, host: &str) -> Result<Vec<String>> {
     let host = validate_host(host)?;
     let sites = crate::core::sites::list(conn)?;
     let refs: Vec<SiteRef<'_>> = sites.iter().map(SiteRef::of).collect();
@@ -265,16 +291,13 @@ pub fn add(platform: &dyn Platform, conn: &Connection, site_id: &str, host: &str
             site.domain
         )));
     }
-    let live: HashSet<&str> = refs.iter().map(|s| s.id).collect();
-    let mut map = load(platform)?;
-    // Entries of deleted sites hold no name.
-    map.retain(|id, _| live.contains(id.as_str()));
-    if !map.get(site_id).is_some_and(|hosts| hosts.contains(&host)) {
+    let names = SiteNames::read(conn)?;
+    if !names.public.get(site_id).is_some_and(|hosts| hosts.contains(&host)) {
         // Every recorded public alias holds its name, served or not: one that a
         // collision keeps out of the config today is still somebody's.
-        let mut claims = base_claims(&refs, &store::all_site_aliases(conn)?);
+        let mut claims = base_claims(&refs, &names.extra);
         for other in &refs {
-            for h in map.get(other.id).into_iter().flatten() {
+            for h in names.public.get(other.id).into_iter().flatten() {
                 claims.push(Claim {
                     site_id: other.id.to_string(),
                     owner: format!("the site {}", other.domain),
@@ -288,42 +311,21 @@ pub fn add(platform: &dyn Platform, conn: &Connection, site_id: &str, host: &str
                 "\"{host}\" can't be a public alias: {why} — one hostname can only reach one site"
             )));
         }
-        let hosts = map.entry(site_id.to_string()).or_default();
-        hosts.push(host);
-        hosts.sort();
+        store::add_site_public_alias(conn, site_id, &host)?;
     }
-    let out = map.get(site_id).cloned().unwrap_or_default();
-    save(platform, &map)?;
-    Ok(out)
+    for_site(conn, site_id)
 }
 
 /// Remove one public alias. Not an error when the site did not have it, so a
 /// retry after a failed reload is safe.
-pub fn remove(platform: &dyn Platform, site_id: &str, host: &str) -> Result<Vec<String>> {
-    let host = crate::core::sites::normalize_hostname(host);
-    let mut map = load(platform)?;
-    if let Some(hosts) = map.get_mut(site_id) {
-        hosts.retain(|h| *h != host);
-        if hosts.is_empty() {
-            map.remove(site_id);
-        }
-        save(platform, &map)?;
-    }
-    Ok(map.get(site_id).cloned().unwrap_or_default())
+pub fn remove(conn: &Connection, site_id: &str, host: &str) -> Result<Vec<String>> {
+    store::remove_site_public_alias(conn, site_id, &crate::core::sites::normalize_hostname(host))?;
+    for_site(conn, site_id)
 }
 
-/// Forget every public alias of a deleted site.
-pub fn forget_site(platform: &dyn Platform, site_id: &str) -> Result<()> {
-    let mut map = load(platform)?;
-    if map.remove(site_id).is_some() {
-        save(platform, &map)?;
-    }
-    Ok(())
-}
-
-/// One site's public aliases.
-pub fn for_site(platform: &dyn Platform, site_id: &str) -> Result<Vec<String>> {
-    Ok(load(platform)?.remove(site_id).unwrap_or_default())
+/// One site's public aliases, sorted.
+pub fn for_site(conn: &Connection, site_id: &str) -> Result<Vec<String>> {
+    store::get_site_public_aliases(conn, site_id)
 }
 
 #[cfg(test)]
@@ -410,10 +412,10 @@ mod tests {
         assert!(why(&resolve(&sites, &aliases, &net), "rexenv.rex").contains("console"));
     }
 
-    /// The file is on disk: a name that is not a hostname must never reach
-    /// `server_name`, where it would fail the reload for every site.
+    /// A stored name that is not a hostname must never reach `server_name`,
+    /// where it would fail the reload for every site.
     #[test]
-    fn a_damaged_name_in_the_file_is_never_written_into_the_config() {
+    fn a_damaged_name_in_the_table_is_never_written_into_the_config() {
         let sites = [site("a", "a.rex")];
         let bad = ["x.com; } server { listen 80", "Upper.example.com", "*.example.com", "a b.com", ""];
         let mut hosts: Vec<String> = bad.iter().map(|b| b.to_string()).collect();
@@ -431,5 +433,96 @@ mod tests {
         let out = resolve(&sites, &HashMap::new(), &[("f".to_string(), vec!["pub.example.com".to_string()])].into());
         assert!(!out.nginx.contains_key("f"), "{out:?}");
         assert!(why(&out, "pub.example.com").contains("not served by nginx"), "{out:?}");
+    }
+
+    fn db_with(sites: &[(&str, &str, &str, &str)]) -> Connection {
+        let conn = crate::state::db::open_in_memory().unwrap();
+        for (id, domain, server, multisite) in sites {
+            conn.execute(
+                "INSERT INTO sites (id, name, domain, type, php_version, path, web_server, multisite)
+                 VALUES (?1, ?2, ?2, 'wordpress', '8.3', ?3, ?4, ?5)",
+                rusqlite::params![id, domain, format!("/Sites/{id}"), server, multisite],
+            )
+            .unwrap();
+        }
+        conn
+    }
+
+    /// `add` against a real database: the refusals name the owner, the same site
+    /// may add twice, and nothing is recorded by a refusal.
+    #[test]
+    fn add_records_one_name_for_one_site_and_refuses_the_rest() {
+        let conn = db_with(&[
+            ("a", "a.rex", "nginx", "none"),
+            ("b", "b.rex", "nginx", "none"),
+            ("n", "multi.rex", "nginx", "subdomain"),
+            ("f", "franken.rex", "frankenphp", "none"),
+        ]);
+        store::add_site_alias(&conn, "b", "shop.test").unwrap();
+        assert_eq!(add(&conn, "a", "Shop.Example.com.").unwrap(), vec!["shop.example.com"]);
+        assert_eq!(add(&conn, "a", "shop.example.com").unwrap(), vec!["shop.example.com"], "idempotent");
+        let refused = |site: &str, host: &str| add(&conn, site, host).unwrap_err().to_string();
+        assert!(refused("b", "shop.example.com").contains("the site a.rex"));
+        assert!(refused("a", "b.rex").contains("the site b.rex"));
+        assert!(refused("a", "shop.test").contains("the site b.rex"));
+        assert!(refused("a", "a.rex").contains("already answers on it"));
+        assert!(refused("a", "x.multi.rex").contains("subdomain network"));
+        assert!(refused("n", "example.com").contains("*.example.com"));
+        assert!(refused("a", crate::core::adminer::ADMINER_HOST).contains("console"));
+        assert!(refused("f", "pub.example.com").contains("not served by nginx"));
+        assert!(refused("gone", "pub.example.com").contains("site not found"));
+        assert_eq!(store::all_site_public_aliases(&conn).unwrap(), Map::from([("a".to_string(), vec!["shop.example.com".to_string()])]));
+        assert!(unserved_for_site(&conn, "a").unwrap().is_empty());
+        assert_eq!(remove(&conn, "a", "SHOP.example.com.").unwrap(), Vec::<String>::new());
+        assert_eq!(remove(&conn, "a", "shop.example.com").unwrap(), Vec::<String>::new(), "removing twice is not an error");
+    }
+
+    /// A site created later on an alias's name keeps it, and the alias is
+    /// REPORTED as not served — never listed as a name that answers.
+    #[test]
+    fn a_later_collision_and_a_site_off_nginx_are_reported_and_a_deleted_site_leaves_nothing() {
+        let conn = db_with(&[("a", "a.rex", "nginx", "none")]);
+        add(&conn, "a", "late.example.com").unwrap();
+        add(&conn, "a", "keep.example.com").unwrap();
+        conn.execute(
+            "INSERT INTO sites (id, name, domain, type, php_version, path) VALUES ('z', 'z', 'late.example.com', 'php', '8.3', '/Sites/z')",
+            [],
+        )
+        .unwrap();
+        let unserved = unserved_for_site(&conn, "a").unwrap();
+        assert_eq!(unserved.keys().collect::<Vec<_>>(), vec!["late.example.com"]);
+        assert!(unserved["late.example.com"].contains("the site late.example.com"), "{unserved:?}");
+        conn.execute("UPDATE sites SET web_server = 'frankenphp' WHERE id = 'a'", []).unwrap();
+        assert_eq!(unserved_for_site(&conn, "a").unwrap().len(), 2);
+        conn.execute("DELETE FROM sites WHERE id = 'a'", []).unwrap();
+        assert!(store::all_site_public_aliases(&conn).unwrap().is_empty(), "the table cascades with the site");
+    }
+
+    /// The first cut's file is read once: live sites' hostnames go into the
+    /// table, everything else stays in the file, and the file is set aside.
+    #[test]
+    fn the_legacy_file_is_imported_once_and_set_aside() {
+        let conn = db_with(&[("a", "a.rex", "nginx", "none"), ("b", "b.rex", "nginx", "none")]);
+        let dir = std::env::temp_dir().join(format!("rexenv-alias-import-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join(LEGACY_FILE);
+        assert_eq!(import_legacy_file(&conn, &file).unwrap(), 0, "no file is the ordinary case");
+        std::fs::write(
+            &file,
+            r#"{"a":["one.example.com","bad name; }","two.example.com"],"b":["one.example.com","b.example.com"],"gone":["x.example.com"]}"#,
+        )
+        .unwrap();
+        assert_eq!(import_legacy_file(&conn, &file).unwrap(), 3);
+        let all = store::all_site_public_aliases(&conn).unwrap();
+        assert_eq!(all.values().map(Vec::len).sum::<usize>(), 3, "{all:?}");
+        assert_eq!(all["a"].iter().filter(|h| *h != "one.example.com").collect::<Vec<_>>(), vec!["two.example.com"]);
+        assert!(all["b"].contains(&"b.example.com".to_string()));
+        assert!(!file.exists() && dir.join(format!("{LEGACY_FILE}.imported")).exists());
+        assert_eq!(import_legacy_file(&conn, &file).unwrap(), 0, "a second launch finds nothing");
+        // A file that is not JSON is set aside too, so no launch reads it twice.
+        std::fs::write(&file, "not json").unwrap();
+        assert_eq!(import_legacy_file(&conn, &file).unwrap(), 0);
+        assert!(!file.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

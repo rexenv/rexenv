@@ -2880,7 +2880,7 @@ pub fn rebuild_configs(
     let sites = list(conn)?;
     let body_limits = php::nginx_body_limits(&store::all_php_settings(conn)?);
     let site_env = store::all_site_env(conn)?;
-    let aliases = store::all_site_aliases(conn)?;
+    let names = crate::core::public_alias::SiteNames::read(conn)?;
     rebuild_configs_for(
         &sites,
         platform,
@@ -2888,7 +2888,7 @@ pub fn rebuild_configs(
         ports,
         &body_limits,
         &site_env,
-        &aliases,
+        &names,
     )
 }
 
@@ -2935,21 +2935,19 @@ pub fn rebuild_configs_for(
     ports: &crate::core::service_manager::Ports,
     body_limits: &std::collections::HashMap<String, u64>,
     site_env: &std::collections::HashMap<String, Vec<(String, String)>>,
-    aliases: &std::collections::HashMap<String, Vec<String>>,
+    names: &crate::core::public_alias::SiteNames,
 ) -> Result<RebuiltConfigs> {
+    // The extra domains (v42) feed every tier; the public aliases (v47) nginx alone.
+    let (aliases, public_aliases) = (&names.extra, &names.public);
     let (nginx_http_port, caddy_http_port, caddy_https_port) = (ports.nginx, ports.http, ports.https);
     // Public aliases (`core::public_alias`) join nginx's `server_name` and
-    // nothing else: the edge routes and certificates below keep `aliases`. A
-    // broken file must not take the web tier down — an unreadable one is logged
-    // and skipped whole, and `resolve` leaves out each name that is not a
-    // hostname, collides, or belongs to a site that is not on nginx.
-    let public = crate::core::public_alias::load(platform).unwrap_or_else(|e| {
-        log::warn!("public aliases not served: {e}");
-        Default::default()
-    });
+    // nothing else: the edge routes and certificates below keep `aliases`.
+    // `resolve` leaves out each name that is not a hostname, collides, or
+    // belongs to a site that is not on nginx — one bad name must not take the
+    // web tier down.
     let site_refs: Vec<crate::core::public_alias::SiteRef<'_>> =
         sites.iter().map(crate::core::public_alias::SiteRef::of).collect();
-    let resolved = crate::core::public_alias::resolve(&site_refs, aliases, &public);
+    let resolved = crate::core::public_alias::resolve(&site_refs, aliases, public_aliases);
     for u in &resolved.unserved {
         log::warn!("public alias {:?} of site {} is not served: {}", u.host, u.site_id, u.why);
     }

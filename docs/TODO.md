@@ -179,13 +179,13 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 ## Now — actionable code/test work
 
 - [ ] **Public aliases and the 421 default server (PR #27, ledger #985–#987) — built, reviewed and fixed
-  31 Dec 2026; open for three things.** (1) **The owner's ruling on where the names live:** they are in
-  `public-aliases.json` beside `nginx.conf`, against "SQLite for all app state"; the contributor's reason is
-  that a schema step makes an older build refuse the database. Either a `site_public_aliases` table (and the
-  file read once as a migration) or a written exception. (2) **The runs that are owed** (✓ `override_fallthrough_check` passes whole on the dev Mac, the Dell —
-  Windows 10 22H2 x86_64 — and the 22.04 VM, 31 Dec 2026; #985 and #987 are ✅ with their plants): everything
-  below is through an INSTALLED app, which nothing has run — `rex site domains` printing `NOT served` has not
-  been run against an app; nothing has stood a real reverse proxy in front. (3) **The app does not show
+  31 Dec 2026; open for two things.** ✓ the owner's ruling (31 Dec 2026): the names are app state and live in
+  SQLite — `site_public_aliases`, schema v47; a `public-aliases.json` left by the first cut is imported once at
+  launch. (1) **The runs that are owed** (✓ `override_fallthrough_check` passes whole on the dev Mac, the Dell —
+  Windows 10 22H2 x86_64 — and the 22.04 VM, 31 Dec 2026; #985 and #987 are ✅ with their plants): the Dell and
+  VM runs were made while the names were in the file — with the v47 table the check has run on the Mac only;
+  and everything through an INSTALLED app, which nothing has run — `rex site domains` printing `NOT served`,
+  the v46 → v47 step on a real database, a real reverse proxy in front. (2) **The app does not show
   them:** the Domains card, `rex site list`'s ALSO column and the MCP `site_info` list only the edge's names,
   while nginx answers on a public alias — and site create, `--add` and a domain change take a name that is
   somebody's public alias without saying that the alias stops being served (it is reported afterwards, on

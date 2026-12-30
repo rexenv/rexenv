@@ -77,7 +77,7 @@ App version **0.9.10** (`src-tauri/tauri.conf.json`). Open rows in `docs/TODO.md
 ## Counts the docs must agree with (`scripts/doc-counts.sh`)
 
 ```
-  SQLite schema version              v46
+  SQLite schema version              v47
   commands/wordpress.rs commands     65
   commands/repo.rs commands          26
   src/lib/ipc/index.ts exports       311
