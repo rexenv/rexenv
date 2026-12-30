@@ -5218,10 +5218,12 @@ was gated there as a running server in a clean 22.04 and 24.04. These rows are t
 Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in these flows
 
 ### An unknown Host and a public alias on Linux (ledger #985–#987)
-- [ ] Run the main body's "An unknown Host, and a public alias" section on the 22.04 VM.
-      The 421 block was served in a container (28 Dec 2026, `override_fallthrough_check`);
-      the alias and the long-name row have not run on Linux (they have on macOS and on the
-      Dell's Windows, 31 Dec 2026).
+- [ ] Run the main body's "An unknown Host, and a public alias" section on the 22.04 VM,
+      against the INSTALLED app. ◐ 31 Dec 2026 (the 22.04 VM, aarch64):
+      `override_fallthrough_check`, built in the `linux-check` container and run over SSH
+      against rexenv's pinned nginx in a sandbox — 421 for an unknown Host, a 245-character
+      alias served by its own site, a damaged and an off-nginx alias out of the config.
+      Still owed: the `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
 - [x] Run the main body's **OpenLiteSpeed override** rows on the VM through the installed deb
