@@ -139,7 +139,12 @@ takes them at launch before adoption and at every Start all, and the edge picks 
 Caddyfile reload (Caddy rebinds); every runtime check of the edge — the wire probe, conflict help,
 doctor, the database console's client — asks them rather than 443 (ledger #914, #915). An
 unprivileged port takes the user-level child edge (Windows' production shape) rather than the root
-unit. A site's address is then `https://x.rex:8443`, built in one place per side (`edge_ports::site_url`,
+unit — ONLY on a machine with no root edge installed: an installed root edge stays the edge on any
+port (`root_edge`, ledger #918), so a server set up on 80/443 and then moved to 8443 is served by
+the root unit, which is the order `docs/INSTALL.md` gives (`rex config set` needs the app running).
+The headless setup's ✓ line says which, from that same rule (`headless_rules::edge_step`); until
+31 Dec 2026 it chose by the port alone and told such a server "a user process, no root service to
+install". A site's address is then `https://x.rex:8443`, built in one place per side (`edge_ports::site_url`,
 `src/lib/siteUrl.ts`) and written into WordPress at install (#916); the flows that rewrite a site's
 URLs — live sync, worktrees, imports, a domain change, a multisite conversion — refuse off 443 until
 each is measured (#917). Off 443 the HTTP→HTTPS redirect is rexenv's own (`auto_https

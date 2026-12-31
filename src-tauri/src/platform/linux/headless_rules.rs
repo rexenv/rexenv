@@ -63,6 +63,48 @@ unless set before) — there was no terminal to ask in. To set them, re-run with
 pub(crate) const XVFB_MISSING: &str = "rexenv's headless mode draws its window off-screen with Xvfb, \
 which is not installed. Install it, then retry:\n$ sudo apt install xvfb xauth";
 
+/// What the setup does about the edge, and so what it SAYS — decided by the manager's own rule
+/// (`core::service_manager::root_edge`, ledger #918), never by the port alone.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum EdgeStep {
+    /// No root edge on this machine and a port any user may bind: the edge is the account's own
+    /// process, and there is nothing to install.
+    UserProcess,
+    /// A root edge is already installed. It is the edge on ANY port, 8443 included.
+    RootInstalled,
+    /// A privileged port and no root edge yet: the setup installs it.
+    InstallRoot,
+}
+
+pub(crate) fn edge_step(port_needs_privilege: bool, installed: bool) -> EdgeStep {
+    if !crate::core::service_manager::root_edge(port_needs_privilege, installed) {
+        EdgeStep::UserProcess
+    } else if installed {
+        EdgeStep::RootInstalled
+    } else {
+        EdgeStep::InstallRoot
+    }
+}
+
+/// The setup's ✓ line for an edge it does not have to install. Until 31 Dec 2026 the line was
+/// chosen by the port alone: a server set up on 80/443 and then moved to 8443 — the order
+/// `docs/INSTALL.md` gives, since `rex config set` needs the app running — was told "a user
+/// process, no root service to install" while the root unit it had installed a minute earlier
+/// went on being the edge (measured on an x86_64 Ubuntu 24.04 runner: uid root, cgroup
+/// `rexenv-edge.service`, both ports its own).
+pub(crate) fn edge_sentence(step: &EdgeStep, port_needs_privilege: bool, https_port: u16) -> Option<String> {
+    match step {
+        EdgeStep::UserProcess => {
+            Some(format!("the edge listens on {https_port} — a user process, no root service to install."))
+        }
+        EdgeStep::RootInstalled if port_needs_privilege => Some("the edge's root service is already installed.".into()),
+        EdgeStep::RootInstalled => Some(format!(
+            "the edge listens on {https_port} — served by the root service that is already installed              (once installed it stays the edge on any port)."
+        )),
+        EdgeStep::InstallRoot => None,
+    }
+}
+
 /// Every root command a headless instance may run without a password: the edge unit's enable,
 /// restart and stop. The ONE list — `steps_for` maps a script onto it and `sudoers_contents`
 /// grants exactly it, so the rule and the matcher cannot disagree.
@@ -392,6 +434,36 @@ mod tests {
         let steps = &steps[..steps.find("\n}\n").expect("its end")];
         assert!(steps.contains("setup::run_system_setup(platform.as_ref())"), "the desktop's own first-run setup");
         assert!(steps.contains("proxy::edge_install_script(platform.as_ref(), &caddy, &caddyfile)"), "the edge's own install");
+    }
+
+    /// Ledger #918 — the setup SAYS which edge runs by the manager's own rule: an installed root
+    /// edge is named as the edge on an unprivileged port too, and "a user process" is said only
+    /// when no root edge exists. Said by the port alone, a server moved to 8443 after its first
+    /// setup was told there was no root service while that service served both ports.
+    #[test]
+    fn the_setup_names_the_edge_that_will_actually_run() {
+        use EdgeStep::*;
+        assert_eq!(edge_step(true, false), InstallRoot);
+        assert_eq!(edge_step(true, true), RootInstalled);
+        assert_eq!(edge_step(false, true), RootInstalled, "installed: the root unit stays the edge off 443");
+        assert_eq!(edge_step(false, false), UserProcess);
+        for (needs, installed) in [(true, false), (true, true), (false, true), (false, false)] {
+            let root = crate::core::service_manager::root_edge(needs, installed);
+            assert_eq!(edge_step(needs, installed) == UserProcess, !root, "the sentence's rule IS the manager's ({needs}, {installed})");
+        }
+        let moved = edge_sentence(&edge_step(false, true), false, 8443).expect("a sentence");
+        assert!(moved.contains("8443") && moved.contains("root service that is already installed"), "{moved}");
+        assert!(!moved.contains("user process") && !moved.contains("no root service"), "{moved}");
+        let fresh = edge_sentence(&edge_step(false, false), false, 8443).expect("a sentence");
+        assert!(fresh.contains("a user process, no root service to install"), "{fresh}");
+        assert_eq!(edge_sentence(&edge_step(true, true), true, 443).as_deref(), Some("the edge's root service is already installed."));
+        assert_eq!(edge_sentence(&edge_step(true, false), true, 443), None, "nothing to say yet: the setup installs it");
+        // TEXT: the setup asks the rule, and no longer picks the sentence from the port.
+        let src = include_str!("headless.rs");
+        let steps = &src[src.find("fn prepare_steps()").expect("the steps")..];
+        let steps = &steps[..steps.find("\n}\n").expect("its end")];
+        assert!(steps.contains("rules::edge_step(needs_privilege, edge.is_installed())"), "the rule is asked");
+        assert!(!steps.contains("a user process"), "no sentence spelled beside the rule");
     }
 
     #[test]

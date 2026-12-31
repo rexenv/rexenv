@@ -178,6 +178,12 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [x] **The headless setup said "a user process, no root service" about an edge the root unit serves.** ✓ 31
+  Dec 2026 — measured first (x86_64 runner, 0.9.10: after 80/443 → 8443 the caddy on both ports is uid
+  root in `rexenv-edge.service`, by design, ledger #918), then the sentence: `headless_rules::edge_step`
+  asks the manager's `root_edge` and the ✓ line names the installed root service. L0
+  `the_setup_names_the_edge_that_will_actually_run`; ARCHITECTURE and INSTALL corrected. Owed: the new
+  sentence read on an installed Linux build (SMOKE "The setup says which edge serves").
 - [x] **The headless server flow, run on x86_64 Linux (GitHub issue rexenv/rexenv#7's open leg).** ✓ 31 Dec
   2026 — `.github/workflows/linux-headless-x86.yml` on a GitHub `ubuntu-24.04` runner (Ubuntu 24.04.5
   x86_64, no desktop), the released 0.9.10 (amd64) from the apt repository: setup with both consents,

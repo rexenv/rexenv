@@ -693,8 +693,10 @@ For a server or CI box with no display — e.g. automated PR QA. rexenv runs the
 edge are one per MACHINE: a second account on a box where another already ran the setup is not
 given a second edge (its Start all asks for the setup). On a server whose other web server holds
 :80/:443, set the edge's ports before the first site — `rex config set edge_http_port 8080` and
-`rex config set edge_https_port 8443` (with the app running) — and re-run the setup: an unprivileged
-port needs no root edge at all. The first boot after the setup leaves the services idle until the
+`rex config set edge_https_port 8443` (with the app running) — and re-run the setup. The root edge
+service the first setup installed stays the edge and takes the new ports (it binds nothing while
+there is no site, so it never contends for :80/:443); the setup's ✓ line says so. Only a machine
+with no root edge installed runs the edge as the account's own process. The first boot after the setup leaves the services idle until the
 first `rex` command that needs them (the login start is offline-only, and the binaries are not
 cached yet); every later boot starts them.
 

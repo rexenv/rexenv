@@ -536,10 +536,12 @@ fn prepare_steps() -> Result<Vec<String>> {
     let conn = crate::state::db::open_for_platform(platform.paths())?;
     let ports = edge_ports::load(&conn);
     let edge = platform.edge();
-    if !platform.privileges().port_needs_privilege(ports.https) {
-        said.push(format!("the edge listens on {} — a user process, no root service to install.", ports.https));
-    } else if edge.is_installed() {
-        said.push("the edge's root service is already installed.".into());
+    // The sentence follows the manager's rule for which edge runs (ledger #918), not the port
+    // alone: an installed root edge stays the edge on 8443 too.
+    let needs_privilege = platform.privileges().port_needs_privilege(ports.https);
+    let step = rules::edge_step(needs_privilege, edge.is_installed());
+    if let Some(sentence) = rules::edge_sentence(&step, needs_privilege, ports.https) {
+        said.push(sentence);
     } else {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()

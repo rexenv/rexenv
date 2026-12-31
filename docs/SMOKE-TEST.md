@@ -5232,6 +5232,14 @@ On a FRESH account (no sites — a port change is refused with any), with anothe
 - [ ] `rex config set edge_http_port 8080`, `edge_https_port 8443`; `edge_http_port 18088` refused
   naming Nginx. Start all → `ss` shows 8080/8443, the other server still answers :80/:443, `rex status`
   names Caddy on 8443, the edge is a user process (no sudo, no root unit).
+- [ ] **The setup says which edge serves (ledger #918).** On a server set up FIRST on 80/443 and
+  then moved (`rex config set edge_http_port 8080`, `edge_https_port 8443`, the setup re-run): the ✓
+  line reads "the edge listens on 8443 — served by the root service that is already installed", not
+  "a user process"; after the first site `ps -o user= -C caddy` is `root` and `systemctl is-active
+  rexenv-edge.service` is `active`.
+  (Measured on 0.9.10, an x86_64 Ubuntu 24.04 runner, 31 Dec 2026 — the fact, with the OLD sentence:
+  uid root, cgroup `rexenv-edge.service`, 127.0.0.1:8080 and :8443 its own, through `rex stop` /
+  `rex start`. The new sentence has not been read on an installed build.)
 - [ ] A WordPress site: `rex site create` prints `https://<site>:8443`; the page 200;
   `http://<site>:8080/x?y=1` → 308 `https://<site>:8443/x?y=1`; `rex site login --print` → wp-admin
   Dashboard with every admin link on `:8443`.
