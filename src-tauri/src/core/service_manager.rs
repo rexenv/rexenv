@@ -1184,6 +1184,29 @@ impl ServiceManager {
         log_health_events(platform, &[HealthEvent { service: "Caddy".into(), action: "edge-blocked", detail: detail.to_string() }]);
     }
 
+    /// The way back, for a caller that has just READ the wire as ours (Start all's wire gate, a
+    /// reload): clear the blocked mark NOW and record it, instead of leaving every site `down`
+    /// until the watchdog's next poll. `block_edge_now`'s mirror — until 31 Dec 2026 only the
+    /// watchdog cleared the flag, so a site created on an edge it had marked blocked read `down`
+    /// for up to 10 s after it was answering (ledger #991). The caller owns the proof: this is
+    /// never called on a guess. Nothing to do when not blocked (one event per transition).
+    pub fn unblock_edge_now(&mut self, platform: &dyn Platform) {
+        if !self.edge_blocked {
+            return;
+        }
+        self.edge_blocked = false;
+        self.edge_wire_misses = 0;
+        self.edge_wire_slow = 0;
+        log_health_events(
+            platform,
+            &[HealthEvent {
+                service: "Caddy".into(),
+                action: "edge-unblocked",
+                detail: format!("port {} is answered by rexenv again — sites are reachable", self.ports.https),
+            }],
+        );
+    }
+
     pub fn is_running(&self) -> bool {
         self.nginx.is_some()
     }
@@ -1839,6 +1862,13 @@ impl ServiceManager {
             checks.push(self.nginx_generation_check(platform, before, bins.nginx.clone())?);
         }
         proxy::reload(platform, &bins.caddy, &cfg.caddyfile, force)?;
+        // An edge marked blocked has just been given a new config: read the wire again rather
+        // than report every site `down` until the watchdog's next poll (ledger #991). Asked ONLY
+        // while blocked — the one bounded probe the watchdog itself makes under this lock — and a
+        // miss changes nothing: the watchdog still owns that case.
+        if self.edge_blocked && proxy::edge_answers_as_ours(adminer::ADMINER_HOST, self.ports.https).await {
+            self.unblock_edge_now(platform);
+        }
         Ok(checks)
     }
 
@@ -3018,6 +3048,21 @@ impl ServiceManager {
                          (sites were being served the whole time)"
                     .into(),
             });
+        } else if !is_stopped && alive && proxy::edge_routes_probe_host(platform) == Some(false) {
+            // The edge runs a Caddyfile with no route for the probe host — no sites yet (the
+            // headless setup's first file) — so it listens on no port and the wire probe could
+            // only miss. That is an edge with nothing to serve, not a blocked one: it is not
+            // counted, and a mark left from before is dropped (ledger #991).
+            self.edge_wire_misses = 0;
+            self.edge_wire_slow = 0;
+            if self.edge_blocked {
+                self.edge_blocked = false;
+                events.push(HealthEvent {
+                    service: "Caddy".into(),
+                    action: "edge-unblocked",
+                    detail: "rexenv's edge has no site to serve yet, so nothing is expected to answer its port".into(),
+                });
+            }
         } else if !is_stopped && alive {
             // Our edge PROCESS is healthy — now verify the WIRE is ours. A foreign
             // proxy binding 127.0.0.1:443 specifically (Herd) shadows our wildcard
@@ -4275,6 +4320,68 @@ mod tests {
         let slow = gate.find("WireReading::Unreadable {").expect("the slow branch");
         let slow = &gate[slow..slow + gate[slow..].find("\n    }\n").expect("its end")];
         assert!(!slow.contains("edge_not_serving("), "a slow probe is the watchdog's to judge:\n{slow}");
+    }
+
+    /// Ledger #991 — **an edge with no route for the probe host is not counted as blocked, and a
+    /// proven wire clears the mark at once.** A fresh headless server's edge ran a Caddyfile with no
+    /// sites, listened on no port, and was called blocked 20 s after launch; the first site then
+    /// read `down` until the watchdog's next poll. Behaviour: `unblock_edge_now` clears the flag
+    /// and both counts, once, and writes the health line. TEXT: the watchdog asks the Caddyfile
+    /// BEFORE it probes; `reload` and Start all's gate clear the mark only behind a wire read as ours.
+    #[test]
+    fn an_edge_with_nothing_to_serve_is_not_blocked_and_a_proven_wire_clears_the_mark() {
+        let platform = edge_test_platform("unblock-now", true, true);
+        let log = platform.paths().log_dir().unwrap().join("health.log");
+        let _ = std::fs::remove_file(&log);
+        let lines = || std::fs::read_to_string(&log).unwrap_or_default().lines().count();
+        let mut mgr = ServiceManager::with_ports(Ports::default());
+        mgr.set_edge_daemon();
+        mgr.unblock_edge_now(&platform);
+        assert_eq!(lines(), 0, "not blocked: nothing to say");
+        mgr.block_edge_now(&platform, "the gate's sentence");
+        mgr.edge_wire_slow = 4;
+        assert!(mgr.edge_blocked() && lines() == 1, "fixture: blocked, one line");
+        mgr.unblock_edge_now(&platform);
+        assert!(!mgr.edge_blocked(), "cleared in the same breath as the proof");
+        assert_eq!((mgr.edge_wire_misses, mgr.edge_wire_slow), (0, 0), "the watchdog starts counting from zero");
+        let text = std::fs::read_to_string(&log).expect("the health log");
+        assert!(text.contains("[edge-unblocked] Caddy: port 443 is answered by rexenv again"), "{text}");
+        mgr.unblock_edge_now(&platform);
+        assert_eq!(lines(), 2, "one event per transition");
+
+        let src = crate::core::copy_scan::production_source(include_str!("service_manager.rs"));
+        // The watchdog: the no-route branch comes before the probing branch of the same chain.
+        let wd = &src[src.find("pub async fn reconcile_health(").expect("the watchdog pass")..];
+        let no_route = wd
+            .find("} else if !is_stopped && alive && proxy::edge_routes_probe_host(platform) == Some(false) {")
+            .expect("the watchdog asks whether the edge has the probe's route");
+        let probe = wd.find("let reading = proxy::edge_wire_reading(adminer::ADMINER_HOST").expect("the watchdog's probe");
+        assert!(no_route < probe, "asked before the probe, so a route-less edge is never counted");
+        let branch = &wd[no_route..probe];
+        let branch = &branch[..branch.find("} else if !is_stopped && alive {").expect("the probing branch follows")];
+        assert!(branch.contains("self.edge_wire_misses = 0;") && branch.contains("self.edge_wire_slow = 0;"), "nothing is counted:\n{branch}");
+        assert!(branch.contains("self.edge_blocked = false;"), "a mark left from before is dropped:\n{branch}");
+        assert!(!branch.contains("self.edge_blocked = true;"), "and never set:\n{branch}");
+
+        // `reload`: the mark is cleared only behind a probe that read the wire as ours.
+        let reload = &src[src.find("pub async fn reload(").expect("reload")..];
+        let reload = &reload[..reload.find("\n    }\n").expect("its end")];
+        let loaded = reload.find("proxy::reload(platform, &bins.caddy, &cfg.caddyfile, force)?;").expect("the edge's reload");
+        let proven = reload
+            .find("if self.edge_blocked && proxy::edge_answers_as_ours(adminer::ADMINER_HOST, self.ports.https).await {")
+            .expect("the re-read, only while blocked");
+        let cleared = reload.find("self.unblock_edge_now(platform);").expect("the way back");
+        assert!(loaded < proven && proven < cleared, "new config, then the proof, then the clear");
+        assert_eq!(reload.matches("unblock_edge_now(").count(), 1, "no unguarded clear");
+
+        // Start all's gate: the same, in its `Ours` branch and nowhere else.
+        let cmd = crate::core::copy_scan::production_source(include_str!("../commands/services.rs"));
+        let gate = &cmd[cmd.find("async fn verify_edge_wire(").expect("the gate")..];
+        let gate = &gate[..gate.find("\n}\n").expect("its end")];
+        let ours = gate.find("if wire == core::proxy::EdgeWire::Ours {").expect("the gate's ours branch");
+        let ours = &gate[ours..ours + gate[ours..].find("\n    }\n").expect("its end")];
+        assert!(ours.contains(".unblock_edge_now(state.platform.as_ref());"), "ours: the mark is cleared now:\n{ours}");
+        assert_eq!(gate.matches("unblock_edge_now(").count(), 1, "only behind the reading");
     }
 
     /// Ledger #974 — a message names the file THIS edge writes: the supervisor's for a supervised

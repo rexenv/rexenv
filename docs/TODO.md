@@ -186,12 +186,16 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   arm64. Not covered: the reboot leg (a runner cannot; it is proven on the arm64 VMs). Seen and NOT
   investigated: right after a create, `rex site list` says `down` and `scratch_create_site`'s reply
   says the backend "isn't running" while the site answers 200 — the row below.
-- [ ] **A site just created reads as not serving (seen 31 Dec 2026, x86_64 runner, 0.9.10).** Straight
-  after `rex site create demo.rex` printed `✓ created`, `rex site list` showed STATE `down`, and
-  `scratch_create_site` answered "rexenv's edge is up, but this site's PHP/web backend isn't running"
-  — both sites served 200 seconds later and `rex site list` said `serving` by the end of the run.
-  Not reproduced on another OS, cause not looked for: is it a status read racing the start, and does
-  the agent's reply send it off to "start the stack" for nothing?
+- [x] **A site just created read as not serving (GitHub issue rexenv/rexenv#36).** ✓ 31 Dec 2026 —
+  the cause was the edge's blocked mark, not the site: a fresh headless server's edge runs a Caddyfile
+  with no sites, listens on no port, and the watchdog called that blocked; the mark then outlived the
+  first site's reload by up to a poll. Now the watchdog reads the Caddyfile before it probes
+  (`proxy::edge_routes_probe_host`) and a wire read as ours clears the mark at once
+  (`ServiceManager::unblock_edge_now`, from Start all's gate and from `reload`) — ledger #991: two L0
+  tests, L1 `edge_no_routes_check` against a real Caddy on the dev Mac and in the Ubuntu 22.04 container,
+  three plants red; Windows compiled only. Owed: the
+  SMOKE row on an installed Linux build; `linux-headless-x86.yml` checks it from the first release
+  after 0.9.10. Not changed: `site_status`'s `backend-down` sentence when only the Caddy row is false.
 - [x] **An Apache site sent no `Content-Type` for `.map`, `.webmanifest` and `.vtt` (GitHub issue
   rexenv/rexenv#33).** ✓ 31 Dec 2026 — the generated config carries the table as `AddType` after
   `TypesConfig` (`mime_types::apache_add_types`, ledger #990): L0 two tests, L1 `apache_site_check` on the dev

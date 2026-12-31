@@ -2313,7 +2313,21 @@ honest footer —
   `verify_edge_wire` calls `ServiceManager::block_edge_now` — the edge's row reads not-running
   and `health.log` has the `edge-blocked` line in the same second as the toast, instead of the
   watchdog's two polls later (a card saying "All running" under an error saying no site loads).
-  The watchdog still owns the way back.
+  **The way back is not the watchdog's alone, and an edge with nothing to serve is never
+  marked** (#991, 31 Dec 2026). Two rules, one failure. (1) The watchdog's wire probe asks ONE
+  route — the console host's, which answers the probe path at the edge. Before probing it reads
+  the Caddyfile the edge runs (`proxy::edge_routes_probe_host`): a file with no such route — the
+  one the Linux headless setup writes so the root unit has something to run before the first
+  Start all — makes Caddy listen on no port, so the probe could only miss. That edge is not
+  counted, and a mark left on it is dropped. (2) A caller that has just READ the wire as ours
+  clears the mark itself (`ServiceManager::unblock_edge_now`): Start all's gate in its `Ours`
+  branch, and `ServiceManager::reload` after the edge's reload, asked only while the mark is set.
+  What it cost: on a fresh x86_64 Ubuntu 24.04 server (0.9.10) `health.log` said `[edge-blocked]
+  … rexenv's own edge failing to serve` 20 s after launch with nothing wrong, `rex status`
+  called Caddy idle, and after the first `rex site create` the list said `down` and an agent's
+  `scratch_create_site` was told the site's backend "isn't running" — for up to a poll, while
+  the site answered 200. A miss after a reload still changes nothing: that case stays the
+  watchdog's.
   **The gate reads the platform's socket tables before it trusts a trial bind** (#599,
   13 Sep 2026): `ports::is_free(platform, …)` refuses any port `port_holders` lists on ANY
   local address, then binds. On Windows a trial bind on `127.0.0.1` succeeds beside another

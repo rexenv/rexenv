@@ -127,6 +127,7 @@ dns_serve                      demo    all
 dns_ssl_autostart_check        system  macos
 download_progress_check        network all
 edge_adopt_reload_check        stack   all
+edge_no_routes_check           sandbox all
 edge_wire_check                sandbox all
 fpm_candidate_check            sandbox macos
 frankenphp_edge_serve          service macos

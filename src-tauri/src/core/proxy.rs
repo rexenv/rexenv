@@ -549,6 +549,33 @@ pub fn generate_caddyfile(cfg: &CaddyConfig) -> String {
     s
 }
 
+/// Whether this Caddyfile gives the edge the route the wire probe asks for: a site block for
+/// [`crate::core::adminer::ADMINER_HOST`], the one host that answers [`EDGE_PROBE_PATH`] at the
+/// edge. Pure, read off the generator's own shape (`https://<host>` as a site address, at the
+/// start of an unindented line).
+///
+/// The watchdog's wire probe is a question about that route. A Caddyfile with no sites — what the
+/// headless setup writes so the root unit has something to run before the first Start all — makes
+/// Caddy listen on NO port, so the probe can only miss: twenty seconds after launch the edge was
+/// called blocked ("rexenv's own edge failing to serve"), `rex status` said Caddy was idle, and for
+/// up to a poll after the first `rex site create` the new site read `down` and an agent was told
+/// its backend "isn't running" while it answered 200 (a fresh x86_64 Ubuntu 24.04 server, 0.9.10,
+/// 31 Dec 2026; ledger #991).
+pub fn caddyfile_routes_probe_host(caddyfile: &str) -> bool {
+    let address = format!("https://{}", crate::core::adminer::ADMINER_HOST);
+    caddyfile
+        .lines()
+        .filter(|line| !line.starts_with(char::is_whitespace))
+        .any(|line| line.split([' ', ',', '{']).any(|token| token == address))
+}
+
+/// [`caddyfile_routes_probe_host`] for the Caddyfile the edge runs. `None` when the file cannot be
+/// read: no evidence either way, so the caller keeps probing as it always has.
+pub fn edge_routes_probe_host(platform: &dyn Platform) -> Option<bool> {
+    let path = platform.paths().config_dir().ok()?.join(CADDYFILE);
+    std::fs::read_to_string(path).ok().map(|text| caddyfile_routes_probe_host(&text))
+}
+
 /// Write the Caddyfile under the platform config dir; returns its path.
 pub fn write_caddyfile(platform: &dyn Platform, cfg: &CaddyConfig) -> Result<PathBuf> {
     let dir = platform.paths().config_dir()?;
@@ -1565,6 +1592,36 @@ mod tests {
             admin_socket: None,
             default_bind: None,
         }
+    }
+
+    /// Ledger #991 — the wire probe asks for ONE route, and a Caddyfile either has it or not: the
+    /// headless setup's first file (no sites) and a file with only other sites do not; every file
+    /// the app rebuilds does. Read off the generator's own output, on 443 and off it.
+    #[test]
+    fn a_caddyfile_without_the_console_route_has_nothing_to_answer_the_probe() {
+        let host = crate::core::adminer::ADMINER_HOST;
+        let empty = CaddyConfig { routes: Vec::new(), ..sample() };
+        assert!(!caddyfile_routes_probe_host(&generate_caddyfile(&empty)), "no sites: the setup's first file");
+        let moved = CaddyConfig { https_port: 8443, ..empty };
+        let text = generate_caddyfile(&moved);
+        assert!(text.contains("http:// {"), "fixture: off 443 the file is not empty — it has the redirect block");
+        assert!(!caddyfile_routes_probe_host(&text), "a redirect block is not the route");
+        assert!(!caddyfile_routes_probe_host(&generate_caddyfile(&sample())), "another site alone is not the route");
+
+        let mut routed = sample();
+        let mut console = routed.routes[0].clone();
+        console.host = host.into();
+        routed.routes.push(console);
+        assert!(caddyfile_routes_probe_host(&generate_caddyfile(&routed)), "what every rebuild writes");
+        // As an alias of another block it is still an address the edge answers for.
+        let mut aliased = sample();
+        aliased.routes[0].aliases = vec![host.into()];
+        assert!(caddyfile_routes_probe_host(&generate_caddyfile(&aliased)));
+
+        // Only a site ADDRESS counts: not a longer name, not a mention inside a block.
+        assert!(!caddyfile_routes_probe_host(&format!("https://{host}.example {{\n}}\n")));
+        assert!(!caddyfile_routes_probe_host(&format!("https://x.test {{\n\tredir https://{host} 308\n}}\n")));
+        assert!(!caddyfile_routes_probe_host(""));
     }
 
     #[test]
