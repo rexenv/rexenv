@@ -218,6 +218,7 @@ rexenv/
         │   ├── services.rs     # nginx + php-fpm config gen & control
         │   ├── php.rs · phpconf.rs  # multi-version pools (7.4–8.5); wp-config/.env readers
         │   ├── frankenphp.rs · apache.rs · openlitespeed.rs   # per-site override backends (loopback, never the edge)
+        │   ├── mime_types.rs   # the one static-file type table (nginx, FrankenPHP, OpenLiteSpeed render it)
         │   ├── proxy.rs        # Caddy edge (unix-socket admin, root daemon, adoption)
         │   ├── database.rs · mariadb.rs · postgres.rs · redis.rs · db.rs   # engines + DbEngine
         │   ├── wordpress.rs · wp_login.rs · wporg.rs      # WP-CLI ops, magic login, wp.org search

@@ -82,7 +82,7 @@ fn dotfile_guard(depth: usize) -> String {
 fn site_body(mode: RewriteMode, env: &[(String, String)]) -> String {
     match mode {
         RewriteMode::Single | RewriteMode::SubdomainMultisite => {
-            format!("{}{}", dotfile_guard(1), php_server(1, env))
+            format!("{}{}{}", dotfile_guard(1), crate::core::mime_types::caddy_type_header(1), php_server(1, env))
         }
         RewriteMode::SubdirectoryMultisite => {
             // WordPress subdirectory-multisite: faithfully mirror the proven nginx
@@ -113,9 +113,12 @@ fn site_body(mode: RewriteMode, env: &[(String, String)]) -> String {
                  \t\t\tpath_regexp phpstrip ^(/[^/]+)?(/.*\\.php)$\n\
                  \t\t}}\n\
                  \t\trewrite @phpstrip {{http.regexp.phpstrip.2}}\n\
+                 {typed}\
                  {php_server}\
                  \t}}\n",
                 guard = dotfile_guard(2),
+                // After the rewrites: the type is that of the file the path now names.
+                typed = crate::core::mime_types::caddy_type_header(2),
                 php_server = php_server(2, env),
             )
         }
@@ -198,10 +201,15 @@ pub fn generate_config_on(
          \t\thttps on\n\
          \t\tdefault \"\"\n\
          \t}}\n\
+         {types}\
          {body}\
          }}\n",
         franken = frankenphp_block(catch),
         root = root,
+        // rexenv's own type table, not the host's (`core::mime_types`, issue #31): Caddy
+        // asks Go's `mime`, which reads the machine's tables, so a font had no type at
+        // all on Windows.
+        types = crate::core::mime_types::caddy_type_map(1),
         body = site_body(mode, env),
     )
 }
@@ -492,6 +500,27 @@ mod tests {
     /// `frankenphp validate` calls the config valid (probed live, 28 Jul 2026
     /// — see `examples/frankenphp_subdir_validate.rs`), so this consistency
     /// is OURS to enforce, and only at this level.
+    /// Issue #31 — every mode carries rexenv's type table, and the header that applies it
+    /// sits BEFORE `php_server` (and, with network rewrites, after them: the type is that
+    /// of the file the rewritten path names). Plant: drop `{types}` or `{typed}`.
+    #[test]
+    fn every_mode_declares_static_file_types_before_php_serves() {
+        for mode in [RewriteMode::Single, RewriteMode::SubdomainMultisite, RewriteMode::SubdirectoryMultisite] {
+            let cfg = generate_config(Path::new("/Sites/fp/public"), 8200, mode, &[], None);
+            assert!(cfg.contains("\tmap {path} {rexenv_type} {\n"), "{mode:?}:\n{cfg}");
+            assert!(cfg.contains("~(?i)\\.(woff2)$ \"font/woff2\""), "{mode:?}");
+            let header = cfg.find("header @rexenv_typed Content-Type {rexenv_type}").unwrap_or_else(|| panic!("{mode:?}: no header\n{cfg}"));
+            let matcher = cfg.find("@rexenv_typed {").expect("the matcher");
+            let php = cfg.find("php_server {").expect("php_server");
+            assert!(matcher < header && header < php, "{mode:?}: the type is set before PHP's file server answers");
+            assert_eq!(cfg.matches("header @rexenv_typed").count(), 1, "{mode:?}");
+            if mode == RewriteMode::SubdirectoryMultisite {
+                let last_rewrite = cfg.rfind("rewrite @phpstrip").expect("the network rewrites");
+                assert!(last_rewrite < matcher, "typed after the rewrites");
+            }
+        }
+    }
+
     #[test]
     fn placeholders_reference_declared_matchers_in_every_mode() {
         for mode in [

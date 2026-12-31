@@ -178,9 +178,16 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [x] **FrankenPHP and OpenLiteSpeed sites took a static file's type from the host or a shipped file
+  (GitHub issue rexenv/rexenv#31).** ✓ 31 Dec 2026 — both render `core/mime_types.rs`, the table nginx uses
+  (ledger #989): FrankenPHP through its generated config on the dev Mac, the Dell (Windows 10) and the 22.04
+  VM, single and subdirectory-multisite; OpenLiteSpeed through `openlitespeed_site_check` on the Mac and the
+  VM; three plants. Owed: `frankenphp_serve`'s new type probes have never run (it refuses beside a running
+  stack — run it with the stack stopped), and the SMOKE row through an installed app.
+
 - [x] **An nginx site served `.webp` — and every type outside an eight-entry list — as
   `application/octet-stream` (GitHub issue rexenv/rexenv#28).** ✓ 31 Dec 2026 — the shared nginx's `types {}`
-  is now nginx's whole `mime.types` plus a few (`services::NGINX_MIME_TYPES`, ledger #988): L0
+  is now nginx's whole `mime.types` plus a few (now `mime_types::MIME_TYPES`, ledger #988): L0
   `nginx_declares_the_types_a_site_serves` + `no_extension_is_declared_twice`, L1
   `override_fallthrough_check` on the dev Mac with its plant, and the same table through the pinned nginx
   on the Dell (Windows 10) and the 22.04 VM. Owed by hand: the SMOKE row through an installed app.

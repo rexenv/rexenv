@@ -55,6 +55,7 @@ pub mod logs;
 pub mod macho;
 pub mod mail;
 pub mod mariadb;
+pub mod mime_types;
 pub mod monitor;
 pub mod php;
 pub mod php_upstream;

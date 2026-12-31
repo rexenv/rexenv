@@ -31,6 +31,20 @@ const PORT: u16 = openlitespeed::OPENLITESPEED_BASE_PORT + 97;
 const FPM_PORT: u16 = 9797;
 const DOT_SECRET: &str = "REXENV_OLS_DOT_7a1e";
 const ENV_VALUE: &str = "it's 50%1 C:\\path";
+/// Issue #31 (#989): the types come from rexenv's table, then from the shipped map for an
+/// extension the table does not name (`3g2`). With the shipped map alone the first three
+/// were `application/octet-stream` and an `.otf` was `application/x-font-woff`.
+const TYPE_PROBES: &[(&str, &str)] = &[
+    ("wasm", "application/wasm"),
+    ("map", "application/json"),
+    ("webmanifest", "application/manifest+json"),
+    ("otf", "font/otf"),
+    ("woff", "font/woff"),
+    ("ttf", "font/ttf"),
+    ("webp", "image/webp"),
+    ("3g2", "video/3gpp2"),
+    ("rexenvunknown", "application/octet-stream"),
+];
 
 fn http(url: &str, args: &[&str]) -> String {
     let out = Command::new("curl")
@@ -90,6 +104,9 @@ async fn main() {
     )
     .unwrap();
     std::fs::write(docroot.join("style.css"), "body{}\n").unwrap();
+    for (ext, _) in TYPE_PROBES {
+        std::fs::write(docroot.join(format!("probe.{ext}")), "x").unwrap();
+    }
     std::fs::write(docroot.join(".env"), format!("APP_KEY={DOT_SECRET}\n")).unwrap();
     std::fs::write(docroot.join(".git/config"), "[core]\n").unwrap();
     std::fs::write(docroot.join(".well-known/probe"), "well-known-ok").unwrap();
@@ -135,7 +152,6 @@ async fn main() {
     let env = vec![("OLSCHECK_ENV".to_string(), ENV_VALUE.to_string())];
     // What the ServiceManager renders — re-rendered below the way its watchdog re-renders it.
     let render = || openlitespeed::generate_config(&openlitespeed::ConfigInput {
-        basedir: &basedir,
         server_root: &server_root,
         docroot: &docroot,
         log_dir: &log_dir,
@@ -148,7 +164,7 @@ async fn main() {
         htaccess: openlitespeed::htaccess_fingerprint(&docroot).as_deref(),
     });
     let content = render();
-    openlitespeed::write_config(&*plat, DOMAIN, &content).expect("write config");
+    openlitespeed::write_config(&*plat, &basedir, DOMAIN, &content).expect("write config");
     let t = Command::new(openlitespeed::server_bin(&basedir))
         .arg("-t")
         .env("LSWS_HOME", format!("{}/", server_root.display()))
@@ -177,6 +193,11 @@ async fn main() {
     check("pretty URL → front controller with its URI", pretty.contains("|/pretty/permalink|"));
     let css = http(&format!("{base}/style.css"), &[]);
     check("css is text/css", header(&css, "content-type").is_some_and(|v| v.starts_with("text/css")));
+    for (ext, want) in TYPE_PROBES {
+        let r = http(&format!("{base}/probe.{ext}"), &[]);
+        let got = header(&r, "content-type");
+        check(&format!(".{ext} is {want} (got {got:?})"), r.starts_with("HTTP/1.1 200") && got.as_deref() == Some(*want));
+    }
     let ht = http(&format!("{base}/ht-check"), &[]);
     check(".htaccess redirect sees its own path (302)", ht.starts_with("HTTP/1.1 302"));
     for path in ["/.env", "/.git/config"] {
@@ -198,7 +219,7 @@ async fn main() {
     std::fs::remove_file(docroot.join(".htaccess")).unwrap();
     let bare_conf = render();
     check("removing .htaccess changes it too", bare_conf != content);
-    openlitespeed::write_config(&*plat, DOMAIN, &bare_conf).expect("rewrite config");
+    openlitespeed::write_config(&*plat, &basedir, DOMAIN, &bare_conf).expect("rewrite config");
     let _ = plat.supervisor().stop(server.id());
     server.reap();
     for _ in 0..40 {

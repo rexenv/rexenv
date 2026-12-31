@@ -1607,7 +1607,7 @@ impl ServiceManager {
     }
 
     /// The OpenLiteSpeed config a site WOULD get now — pure render from deterministic paths
-    /// (the tree dir is named by the pin, so the diff never triggers a resolve).
+    /// (nothing in it names the binary's tree, so the diff never triggers a resolve).
     #[allow(clippy::too_many_arguments)]
     fn ols_config(
         &self,
@@ -1619,17 +1619,11 @@ impl ServiceManager {
         rewrite: services::RewriteMode,
         env: &[(String, String)],
     ) -> Option<String> {
-        let basedir = platform
-            .paths()
-            .bin_dir()
-            .ok()?
-            .join(format!("openlitespeed-{}", binaries::pins().openlitespeed));
         let server_root = openlitespeed::server_root(platform, domain).ok()?;
         let log_dir = platform.paths().log_dir().ok()?;
         let account = platform.supervisor().service_account()?;
         let htaccess = openlitespeed::htaccess_fingerprint(docroot);
         Some(openlitespeed::generate_config(&openlitespeed::ConfigInput {
-            basedir: &basedir,
             server_root: &server_root,
             docroot,
             log_dir: &log_dir,
@@ -1771,7 +1765,7 @@ impl ServiceManager {
                              no account for it to run as"
                         ))
                     })?;
-                openlitespeed::write_config(platform, domain, &content)?;
+                openlitespeed::write_config(platform, &basedir, domain, &content)?;
                 // The site's variables reach PHP as request params from the config's rewrite
                 // rules; the server process itself needs none of them.
                 openlitespeed::start(platform, &basedir, domain, &[])?

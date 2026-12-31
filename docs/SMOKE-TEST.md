@@ -2221,6 +2221,16 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
       them. Windows and Linux take the same path (their sections need no extra row).
       Not yet run through an installed app on any OS — `override_fallthrough_check`
       on the Mac and the pinned nginx on the Dell and the 22.04 VM are what is proven.
+- [ ] **The same file has the same type on FrankenPHP and OpenLiteSpeed (issue #31, #989).**
+      Switch the site to **FrankenPHP**: a theme's `.woff2` → `font/woff2`, a `.ttf` →
+      `font/ttf`, `/site.webmanifest` (a real file) → `application/manifest+json`, a
+      `.css` → `text/css; charset=utf-8`; `curl -sI https://<site>/no-such.webp` is
+      WordPress's 404 page as `text/html`, never an image. **On Windows this is the row
+      that matters** — a font had no `Content-Type` at all there. Switch to
+      **OpenLiteSpeed** (macOS, Linux): a `.wasm` → `application/wasm`, a `.js.map` →
+      `application/json`. **Tell:** no `content-type` line, or `application/octet-stream`.
+      Proven with the pinned servers on scratch ports (all three OSes for FrankenPHP,
+      Mac + 22.04 VM for OpenLiteSpeed); not yet through an installed app.
 
 ## Start/stop EVERY site (Sites page only)
 - [x] Sites → **All sites** menu → **Stop all sites (N started)**: every row goes to
