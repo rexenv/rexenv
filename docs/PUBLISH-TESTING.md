@@ -103,6 +103,62 @@ strips exactly one component and both other shapes produce a broken install.
 If it fails, do not publish: the dmg would install fine and every in-app update from it
 would break.
 
+## A) ✅ 0.9.11 — DRAFTED 31 Dec 2026 — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender · not published
+
+**Run 52995301908, source `745c7655` (tag `v0.9.11`), 16 assets.** The macOS lane was cancelled three times ("The job
+was not acquired by Runner of type hosted even after multiple attempts" — GitHub's macOS arm64 capacity, 15 minutes
+each: the tag push and two `gh run rerun --failed`) and went green on the fourth attempt, which the owner started; the
+other lanes were green first time and were not rebuilt. setup.exe `f4ad50a4…`, zip `1afec0cc…`, arm64 deb `4f973be7…`,
+amd64 deb `c887e36b…`, dmg `5790c741…`, app.tar.gz `7a939c9f…`, AppImages `d0c030a9…` (aarch64) and `d2e4136b…`
+(amd64); each passed its `.sha256`. `verify-full` on the bump commit (`78a1c2bc`): all green (windows-check and
+linux-check ran); not run again on the merge commit the tag names, which changes no file.
+What 0.9.11 changes: one static-file type table for nginx, FrankenPHP, OpenLiteSpeed and Apache (#28, #31, #33,
+ledger #988–#990); the 421 default server and public aliases (PR #27, #985–#987) with their Domains card and MCP
+views; the WordPress update's time limit through the copy and `core switch`'s repair (PR #26); the edge with no sites
+is not called blocked (#36, #991); the headless setup's edge sentence (#918).
+**§A0 ✅ by hand on the dmg:** `rexenv` and `rex` universal; `Dist_Archive_Command` ×5 in EACH slice; `minos 13.0`
+both; `codesign --verify --deep --strict` valid; Info.plist `0.9.11`. (The archive's extracted bundle was not checked
+by hand; CI checks it on every run.)
+**Each install below: the PUBLISHED 0.9.10 running its stack, six static files asked on an nginx site and on a
+FrankenPHP site, an unknown Host asked on nginx `:18088`, every site's status code read; the draft installed over the
+running stack; the same asked again with nothing restarted by hand.**
+**Windows ✅ on the Dell (LAN), `setup.exe /S` (`f4ad50a4`) from the desktop session (a `/IT` task), exit 0:** 0.9.10:
+nginx sent `.webp`, `.woff2`, `.map`, `.webmanifest` and `.wasm` as `application/octet-stream`; FrankenPHP sent
+`.woff2` and `.webmanifest` as `application/octet-stream` and `.map` as `text/plain`; the unknown Host got 200 (a
+site's page). After: `rex 0.9.11`, built from `745c765`; "launch: the running stack is on this build's config"; nginx's
+master pid kept, one new worker; both servers send `image/webp`, `font/woff2`, `application/json`,
+`application/manifest+json`, `application/wasm` and `application/javascript`; the unknown Host gets **421**; a public
+alias answers 200 after `--add-alias` and 421 after `--remove-alias`, and another site's name is refused; the sixteen
+sites as before (fourteen 200, `runall-*` 403); `rex doctor` green; the install folder is still owned by `DELL`.
+The installer did not start the app: it was opened from the desktop session after it.
+**Defender ✅ on the Dell, signatures `1.469.58.0`:** "found no threats" for the setup.exe AND the zip, exit 0.
+**Linux ✅ on the 22.04 arm64 VM, the deb (`4f973be7`) by `dpkg -i`:** the VM carried a dev build, so the published
+0.9.10 deb (`86338ee2`) was installed first and read: nginx `application/octet-stream` for the same five types,
+FrankenPHP for `.map` and `.webmanifest`, the unknown Host 200. After: `rex 0.9.11`, built from `745c765`; the same
+log line; nginx's master pid kept, one new worker; the same six types from both servers; the unknown Host **421**; the
+alias add / collision / remove as on Windows; the fifteen sites answer what they answered before (eight 200, the rest
+the fixture rot earlier runs named); `rexenv-edge` and `rexenv-dns-route` active; `dpkg -V` clean; `rex doctor` green.
+**§A ✅ on the 15.8 VM, the dmg (`5790c741`):** 0.9.10: the same wrong types, the unknown Host 200. The new app over
+`/Applications` (ditto to a temp, `mv`) with a synthetic quarantine (`spctl`: rejected) → `xattr -rd` → `rex 0.9.11`,
+built from `745c765`; the same log line; nginx's master pid kept, one new worker; the same six types from both
+servers; the unknown Host **421**; the alias add and remove; MySQL and PostgreSQL keep their pids; the thirteen sites
+as before (twelve 200, `smoke-lv` 503 "Stopped by you"); `rex doctor` green but for the CLI not on PATH. **The
+Gatekeeper sheet itself was not clicked through.**
+**Seen on the 15.8 VM, on 0.9.10 and on the draft alike:** the DNS agent did not answer for about a minute after each
+app launch (three "[restarted] DNS: resolver agent was not answering" lines, then "serving in-process instead"), and
+the first three requests of the first pass after the install got no answer in that minute. A second pass, two minutes
+later, got every type, and `rex status` then read "answering (agent)". The edge reload at that launch also logged
+"caddy reload timed out after 10s". The VM's load was 2–5; this release changes nothing in the resolver.
+**Seen on the Dell, a state of the machine:** `rex start` first refused with "port 13306/tcp … is already in use by a
+port range Windows excluded (TCP 13224–13323; WinNAT reserved it …)" — six ranges WinNAT took when a WSL 2 distribution
+was installed there on 31 Dec. `wsl --shutdown` and the sentence's own `net stop winnat; net start winnat` freed them.
+**Not run on this draft:** the AppImages, the x86_64 Linux lane's artefacts, §M (the in-app update — it needs the
+published descriptors), the 24.04 server through apt — so #991 and the setup's edge sentence (#918) were not seen on an
+installed 0.9.11 — OpenLiteSpeed and Apache sites' types, a WordPress update or `core switch` on an installed machine,
+the Domains card's alias rows, and anything by eye.
+**Left on the machines:** both VMs and the Dell run this draft; the 0.9.10 app is `~/rexenv-0910.app` on the 15.8 VM;
+the VMs are powered off (`poweroff` / `shutdown -h`).
+
 ## A) ✅ 0.9.10 — PUBLISHED 24 Dec 2026 (the second cut) — §A0, the 15.8 VM, the deb (22.04 VM), the setup.exe (Dell), Defender, cask, apt, six descriptors · §M not run
 
 **Published 24 Dec 2026, 12:28 UTC, by the owner.** After it: `Release published` green; the cask reads `0.9.10` with
