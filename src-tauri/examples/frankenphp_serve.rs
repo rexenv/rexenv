@@ -18,6 +18,33 @@ mod common;
 const PORT: u16 = frankenphp::FRANKENPHP_BASE_PORT; // 8200
 const DOT_SECRET: &str = "REXENV_FP_DOT_7a31";
 const DOMAIN: &str = "fp.test";
+/// Issue #31 (#989): the `Content-Type` FrankenPHP declares for a static file is rexenv's
+/// table's, whatever the host's own tables say. On Windows 10 the four fonts had NO type,
+/// on Ubuntu 22.04 an `.otf` was an OpenDocument formula template, and `.webmanifest` had
+/// none anywhere (measured 31 Dec 2026). `None` = no header: an extension the table does
+/// not name keeps Caddy's own answer.
+const TYPE_PROBES: &[(&str, Option<&str>)] = &[
+    ("webp", Some("image/webp")),
+    ("ico", Some("image/x-icon")),
+    ("woff", Some("font/woff")),
+    ("woff2", Some("font/woff2")),
+    ("ttf", Some("font/ttf")),
+    ("otf", Some("font/otf")),
+    ("map", Some("application/json")),
+    ("webmanifest", Some("application/manifest+json")),
+    ("jxl", Some("image/jxl")),
+    ("wasm", Some("application/wasm")),
+    ("css", Some("text/css; charset=utf-8")),
+    ("rexenvunknown", None),
+];
+
+/// The `Content-Type` of a `curl -i` response, whole (parameters included).
+fn content_type(response: &str) -> Option<String> {
+    response.lines().take_while(|l| !l.trim().is_empty()).find_map(|l| {
+        let (name, value) = l.split_once(':')?;
+        name.trim().eq_ignore_ascii_case("content-type").then(|| value.trim().to_ascii_lowercase())
+    })
+}
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
@@ -42,6 +69,9 @@ async fn main() -> std::process::ExitCode {
     std::fs::write(docroot.join(".git/config"), "[core]\n").unwrap();
     std::fs::write(docroot.join(".hidden/x.php"), "<?php echo 'DOTPHP-RAN';").unwrap();
     std::fs::write(docroot.join(".well-known/probe"), "well-known-ok").unwrap();
+    for (ext, _) in TYPE_PROBES {
+        std::fs::write(docroot.join(format!("probe.{ext}")), "x").unwrap();
+    }
 
     if let Err(e) = ports::ensure_free(&*plat, PORT, ports::Proto::Tcp, "FrankenPHP") {
         eprintln!("port {PORT} busy: {e}");
@@ -124,12 +154,31 @@ async fn main() -> std::process::ExitCode {
     let wk_ok = wk.starts_with("HTTP/1.1 200") && wk.contains("well-known-ok");
     println!("dotfiles-404={dot_ok} · well-known-still-200={wk_ok}");
 
+    // Issue #31 — the declared type of a static file, and the control that keeps the fix
+    // honest: a path that names NO file is PHP's to answer, so it must not be labelled.
+    let mut types_ok = true;
+    for (ext, want) in TYPE_PROBES {
+        let r = get(&format!("/probe.{ext}"));
+        let got = content_type(&r);
+        let ok = r.starts_with("HTTP/1.1 200") && got.as_deref() == *want;
+        if !ok {
+            println!("  ✗ .{ext}: wanted {want:?}, got {got:?}");
+        }
+        types_ok &= ok;
+    }
+    let missing = get("/no-such-file.webp");
+    let missing_ok = !content_type(&missing).is_some_and(|t| t.starts_with("image/"));
+    if !missing_ok {
+        println!("  ✗ a missing .webp answered by PHP was labelled {:?}", content_type(&missing));
+    }
+    println!("static-types={types_ok} ({} extensions) · a-missing-webp-is-not-an-image={missing_ok}", TYPE_PROBES.len());
+
     // Cleanup. `stop()` is the guard's own idempotent shutdown, so this path and
     // the panic path tear down through the same code.
     child.stop();
     let _ = std::fs::remove_dir_all(&docroot);
 
-    let ok = listening && code == "200" && php_ver.starts_with("8.") && !admin_bound && dot_ok && wk_ok;
+    let ok = listening && code == "200" && php_ver.starts_with("8.") && !admin_bound && dot_ok && wk_ok && types_ok && missing_ok;
     if ok {
         println!("\nOK — FrankenPHP backend serves embedded PHP on a loopback port, no edge/admin.");
         std::process::ExitCode::SUCCESS

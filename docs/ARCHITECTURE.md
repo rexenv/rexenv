@@ -766,15 +766,32 @@ Live-proven end to end by `site_stop_start_check`.
   cache line, and a name that does not fit fails the whole config — a 120-character
   name did on an arm64 Mac. A public alias is somebody else's real hostname, so
   rexenv no longer controls how long a name is.
-- **The shared nginx declares its MIME types inline, the whole of nginx's own
-  `mime.types` and a few more** (`services::NGINX_MIME_TYPES`, #988). The nginx
-  rexenv downloads has no `mime.types` to `include` on macOS or Linux, so the map is
-  in the generated config, the same on every OS. The first list had eight entries
-  and everything else was `application/octet-stream` — a `.webp` upload, a `.woff2`,
-  an `.ico`, a `.pdf` (issue #28, 31 Dec 2026). A browser drew the image anyway, so
-  nobody saw it; a client that checks the declared type refused every WebP, and under
-  `nosniff` a browser refuses a font or stylesheet with the wrong type. Apache reads
-  httpd's `mime.types` (`TypesConfig`) and OpenLiteSpeed its `mime.properties`.
+- **One table says what type a static file is, and nginx, FrankenPHP and
+  OpenLiteSpeed each render it** (`core/mime_types.rs`, #988/#989): nginx's own
+  `mime.types` whole, plus `ttf`/`otf`/`webmanifest`/`csv`/`vtt`/`jxl`/`mjs`/`map`.
+  Each server answered from a different place, so one site gave a different
+  `Content-Type` per server and per machine:
+  - **nginx** — a `types {}` block in the generated config (the build rexenv
+    downloads has no `mime.types` to `include` on macOS or Linux). The first list
+    had eight entries and everything else was `application/octet-stream`: a `.webp`
+    upload, a `.woff2`, an `.ico`, a `.pdf` (issue #28, 31 Dec 2026). A browser drew
+    the image anyway, so nobody saw it; a client that checks the declared type
+    refused every WebP, and under `nosniff` a browser refuses a font or stylesheet
+    with the wrong type.
+  - **FrankenPHP** — Caddy asks Go's `mime`, which reads the HOST's tables: no
+    `Content-Type` at all for a font on Windows 10, an `.otf` called an OpenDocument
+    formula template on Ubuntu 22.04 (issue #31). The Caddyfile now carries a `map`
+    from the path to the table's type and one `header` for a file that EXISTS — a
+    missing `.webp` is PHP's to answer and is never labelled an image. Text keeps
+    the `; charset=utf-8` Caddy always added. An extension the table does not name
+    keeps Caddy's own answer.
+  - **OpenLiteSpeed** — the server reads `conf/mime.properties` under the site's
+    server root, written with the config: the table, then the shipped map's lines
+    for extensions the table does not name. The shipped map alone had no `wasm`,
+    `map` or `webmanifest`. The map is read at start only, so the table's
+    fingerprint is a comment in the config and a changed table restarts the server
+    (the `.htaccess` trigger, #783).
+  - **Apache** still reads httpd's own `mime.types` (`TypesConfig`); not measured.
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,

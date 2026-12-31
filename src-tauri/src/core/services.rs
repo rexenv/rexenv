@@ -746,112 +746,6 @@ pub const SERVER_NAMES_HASH_BUCKET: u32 = 512;
 // checked when this compiles, so the constant cannot be lowered past a hostname.
 const _: () = assert!(SERVER_NAMES_HASH_BUCKET >= 253 + 2 + 16);
 
-/// The shared nginx's `types {}` map: every entry of nginx's own `conf/mime.types`
-/// (1.30), then the few web types that file leaves out.
-///
-/// It is INLINE, on every OS, because the nginx build rexenv downloads ships no
-/// `mime.types` to `include`. The first list had eight entries, so anything else fell to
-/// `default_type application/octet-stream`: a `.webp` upload — what WordPress makes by
-/// default — a `.woff2`, an `.ico`, a `.pdf` (issue #28, 31 Dec 2026). A browser still
-/// drew the image, which is why it went unseen; a client that checks the declared type
-/// against the bytes refused every WebP, and under `X-Content-Type-Options: nosniff` a
-/// browser refuses a font or a stylesheet sent with the wrong type.
-///
-/// An extension may appear ONCE: nginx refuses nothing here, it warns and keeps the
-/// first, so a duplicate is a type that silently never applies (a test holds this).
-pub const NGINX_MIME_TYPES: &[(&str, &str)] = &[
-    // nginx's conf/mime.types, in its order.
-    ("text/html", "html htm shtml"),
-    ("text/css", "css"),
-    ("text/xml", "xml"),
-    ("image/gif", "gif"),
-    ("image/jpeg", "jpeg jpg"),
-    ("application/javascript", "js mjs"),
-    ("application/atom+xml", "atom"),
-    ("application/rss+xml", "rss"),
-    ("text/mathml", "mml"),
-    ("text/plain", "txt"),
-    ("text/vnd.sun.j2me.app-descriptor", "jad"),
-    ("text/vnd.wap.wml", "wml"),
-    ("text/x-component", "htc"),
-    ("image/avif", "avif"),
-    ("image/png", "png"),
-    ("image/svg+xml", "svg svgz"),
-    ("image/tiff", "tif tiff"),
-    ("image/vnd.wap.wbmp", "wbmp"),
-    ("image/webp", "webp"),
-    ("image/x-icon", "ico"),
-    ("image/x-jng", "jng"),
-    ("image/x-ms-bmp", "bmp"),
-    ("font/woff", "woff"),
-    ("font/woff2", "woff2"),
-    ("application/java-archive", "jar war ear"),
-    ("application/json", "json map"),
-    ("application/mac-binhex40", "hqx"),
-    ("application/msword", "doc"),
-    ("application/pdf", "pdf"),
-    ("application/postscript", "ps eps ai"),
-    ("application/rtf", "rtf"),
-    ("application/vnd.apple.mpegurl", "m3u8"),
-    ("application/vnd.google-earth.kml+xml", "kml"),
-    ("application/vnd.google-earth.kmz", "kmz"),
-    ("application/vnd.ms-excel", "xls"),
-    ("application/vnd.ms-fontobject", "eot"),
-    ("application/vnd.ms-powerpoint", "ppt"),
-    ("application/vnd.oasis.opendocument.graphics", "odg"),
-    ("application/vnd.oasis.opendocument.presentation", "odp"),
-    ("application/vnd.oasis.opendocument.spreadsheet", "ods"),
-    ("application/vnd.oasis.opendocument.text", "odt"),
-    ("application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"),
-    ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
-    ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
-    ("application/vnd.wap.wmlc", "wmlc"),
-    ("application/wasm", "wasm"),
-    ("application/x-7z-compressed", "7z"),
-    ("application/x-cocoa", "cco"),
-    ("application/x-java-archive-diff", "jardiff"),
-    ("application/x-java-jnlp-file", "jnlp"),
-    ("application/x-makeself", "run"),
-    ("application/x-perl", "pl pm"),
-    ("application/x-pilot", "prc pdb"),
-    ("application/x-rar-compressed", "rar"),
-    ("application/x-redhat-package-manager", "rpm"),
-    ("application/x-sea", "sea"),
-    ("application/x-shockwave-flash", "swf"),
-    ("application/x-stuffit", "sit"),
-    ("application/x-tcl", "tcl tk"),
-    ("application/x-x509-ca-cert", "der pem crt"),
-    ("application/x-xpinstall", "xpi"),
-    ("application/xhtml+xml", "xhtml"),
-    ("application/xspf+xml", "xspf"),
-    ("application/zip", "zip"),
-    ("application/octet-stream", "bin exe dll deb dmg iso img msi msp msm"),
-    ("audio/midi", "mid midi kar"),
-    ("audio/mpeg", "mp3"),
-    ("audio/ogg", "ogg"),
-    ("audio/x-m4a", "m4a"),
-    ("audio/x-realaudio", "ra"),
-    ("video/3gpp", "3gpp 3gp"),
-    ("video/mp2t", "ts"),
-    ("video/mp4", "mp4"),
-    ("video/mpeg", "mpeg mpg"),
-    ("video/quicktime", "mov"),
-    ("video/webm", "webm"),
-    ("video/x-flv", "flv"),
-    ("video/x-m4v", "m4v"),
-    ("video/x-mng", "mng"),
-    ("video/x-ms-asf", "asx asf"),
-    ("video/x-ms-wmv", "wmv"),
-    ("video/x-msvideo", "avi"),
-    // Not in nginx's file, met on a current site (`mjs` and `map` ride the rows above).
-    ("font/ttf", "ttf"),
-    ("font/otf", "otf"),
-    ("application/manifest+json", "webmanifest"),
-    ("text/csv", "csv"),
-    ("text/vtt", "vtt"),
-    ("image/jxl", "jxl"),
-];
-
 /// Render the shared nginx config: one `http {}` with a `server {}` per site,
 /// each routed by `server_name` and proxying `.php` to php-fpm.
 pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
@@ -870,7 +764,8 @@ pub fn generate_nginx_config(cfg: &NginxConfig) -> String {
     s.push_str("\tlog_format rexenv '$host $time_iso8601 $body_bytes_sent';\n");
     s.push_str(&format!("\taccess_log \"{}\" rexenv;\n", nginx_path(&cfg.access_log)));
     s.push_str("\ttypes {\n");
-    for (media_type, extensions) in NGINX_MIME_TYPES {
+    // One table for every web server (`core::mime_types`, #988/#989); this is its nginx form.
+    for (media_type, extensions) in crate::core::mime_types::MIME_TYPES {
         s.push_str(&format!("\t\t{media_type} {extensions};\n"));
     }
     s.push_str("\t}\n");
@@ -1219,21 +1114,6 @@ mod tests {
             assert_eq!(line.split_whitespace().next(), Some(media_type), ".{ext}: {line}");
         }
         assert!(out.contains("\tdefault_type application/octet-stream;\n"));
-    }
-
-    /// nginx keeps the FIRST type of a repeated extension and only warns, so a repeat is
-    /// a row that never applies. Each row is also one type and at least one extension.
-    #[test]
-    fn no_extension_is_declared_twice() {
-        let mut seen = std::collections::HashSet::new();
-        for (media_type, extensions) in NGINX_MIME_TYPES {
-            assert!(media_type.contains('/') && !media_type.contains(char::is_whitespace), "{media_type}");
-            assert!(!extensions.trim().is_empty(), "{media_type} has no extension");
-            for ext in extensions.split_whitespace() {
-                assert!(ext.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()), "{ext}");
-                assert!(seen.insert(ext), ".{ext} is declared twice");
-            }
-        }
     }
 
     #[test]
