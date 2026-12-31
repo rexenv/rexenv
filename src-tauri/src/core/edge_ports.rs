@@ -267,7 +267,7 @@ mod tests {
     fn a_site_url_is_built_only_by_site_url() {
         let allowed: &[(&str, usize, &str)] = &[
             ("core/edge_ports.rs", 1, "THE builder"),
-            ("core/proxy.rs", 5, "the edge probe (port explicit), the Caddyfile's site addresses, which take the global https_port, and its own HTTP→HTTPS redirect off 443 (port explicit)"),
+            ("core/proxy.rs", 6, "the edge probe (port explicit), the Caddyfile's site addresses, which take the global https_port — written by the generator and read back by `caddyfile_routes_probe_host` — and its own HTTP→HTTPS redirect off 443 (port explicit)"),
             ("core/dbconsole_proxy.rs", 2, "the console's own host, port-less by design: the client's resolve carries the port"),
             ("core/tunnels.rs", 1, "the PUBLIC tunnel host, not the edge"),
             ("core/wporg.rs", 1, "wordpress.org"),

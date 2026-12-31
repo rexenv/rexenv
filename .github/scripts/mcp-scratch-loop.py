@@ -68,6 +68,9 @@ try:
 
     ok, text = call("scratch_create_site", {"name": "x86ci"})
     verdict(ok, "scratch_create_site", text[:300].replace("\n", " "))
+    # Issue #36: up to 0.9.10 this reply could say the backend "isn't running" about a serving site.
+    print(("INFO  " if "isn't running" not in text else "NOTE  ") + "scratch_create_site's own reading: "
+          + ("serving" if "isn't running" not in text else "backend 'isn't running' (issue #36)"), flush=True)
     site_id = domain = None
     try:
         data = json.loads(text)

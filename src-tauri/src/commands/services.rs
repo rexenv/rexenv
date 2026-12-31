@@ -266,6 +266,9 @@ async fn verify_edge_wire(state: &AppState) -> Result<()> {
     let reading = core::proxy::edge_wire_reading(core::adminer::ADMINER_HOST, https).await;
     let wire = reading.wire();
     if wire == core::proxy::EdgeWire::Ours {
+        // The gate just read the wire as ours: a blocked mark from before this start is stale
+        // NOW, not at the watchdog's next poll (ledger #991 — `block_edge_now`'s mirror).
+        state.services.lock().await.unblock_edge_now(state.platform.as_ref());
         return Ok(());
     }
     // Unreadable on IPv4 while OUR marker answers IPv6: a program holds the port's IPv4 side beside

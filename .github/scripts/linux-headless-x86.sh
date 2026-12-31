@@ -44,6 +44,16 @@ check "service active" active "$(systemctl is-active rexenv-headless.service)"
 check "service restarts" 0 "$(systemctl show rexenv-headless.service -p NRestarts --value)"
 ci "timeout 30 rex status" 2>&1 | head -3 | cut -c1-140
 
+# Issue #36 / ledger #991: releases up to 0.9.10 call an edge with no sites blocked, and show the
+# first site as `down` for up to a poll. Checked from the first release that carries the fix; on an
+# older package the same lines are printed as notes, not failures.
+if dpkg --compare-versions "$VERSION" gt 0.9.10; then FIXED_991=yes; else FIXED_991=no; fi
+check_991() { if [ "$FIXED_991" = yes ]; then check "$@"; else echo "NOTE  $1 — wanted $2, got $3 (known in $VERSION, issue #36)"; fi; }
+sleep 40   # four watchdog polls: the false mark landed ~20 s after launch
+HEALTH=/home/ci/.local/share/rexenv/logs/health.log
+check_991 "no edge-blocked line before any site exists" 0 "$(cat "$HEALTH" 2>/dev/null | grep -c 'edge-blocked')"
+check_991 "Caddy's row before any site exists" running "$(ci "timeout 30 rex status" 2>/dev/null | awk '$1=="Caddy"{print $2}')"
+
 section "4. the edge off 80/443, on loopback"
 ci "timeout 60 rex config set edge_http_port 8080" 2>&1 | tail -1
 ci "timeout 60 rex config set edge_https_port 8443" 2>&1 | tail -1
@@ -54,6 +64,9 @@ wait_for_app; check "rex status answers after the restart" 0 $?
 
 section "5. a WordPress site (first run downloads the binaries)"
 ci "timeout 1500 rex site create demo.rex --type wordpress" > "$OUT/site-create-demo.log" 2>&1; check "rex site create demo.rex" 0 $?
+# Read at once, before anything else: the stale mark lasted at most one 10 s poll.
+STATE_AT_ONCE="$(ci "timeout 60 rex site list" 2>/dev/null | awk '$1=="demo.rex"{print $7}')"
+check_991 "demo.rex's state straight after the create" serving "$STATE_AT_ONCE"
 tail -4 "$OUT/site-create-demo.log" | cut -c1-180
 ci "timeout 60 rex site list" 2>&1 | cut -c1-160
 echo "demo.rex resolves to: $(getent hosts demo.rex | awk '{print $1}')"
@@ -80,7 +93,7 @@ PHP
 chown ci:ci /home/ci/hello-x86/hello-x86.php
 install -m 0644 "$(dirname "$0")/mcp-scratch-loop.py" /home/ci/mcp-scratch-loop.py
 ci "timeout 1500 python3 /home/ci/mcp-scratch-loop.py /home/ci/hello-x86 8443" > "$OUT/mcp-loop.log" 2>&1; check "the MCP scratch loop" 0 $?
-grep -e "^PASS" -e "^FAIL" -e "^INFO" "$OUT/mcp-loop.log" | cut -c1-200
+grep -e "^PASS" -e "^FAIL" -e "^INFO" -e "^NOTE" "$OUT/mcp-loop.log" | cut -c1-200
 FAILS=$((FAILS + $(grep -c "^FAIL" "$OUT/mcp-loop.log")))
 
 section "7. Redis, MariaDB, Apache"

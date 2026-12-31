@@ -5090,6 +5090,14 @@ and on an account WITHOUT a blanket `NOPASSWD: ALL` — cloud images grant one
   `127.0.0.1` (nothing on :443, `http://` → 308), `demo.rex` 200 over plain `curl`, the scratch loop,
   Redis `+PONG`, MariaDB on 13307, an Apache + MariaDB site 200 with a `.htaccess` rewrite taking
   effect and `/.env` 404. NOT the reboot — a runner cannot.
+- [ ] **A fresh server's edge is not called blocked, and the first site reads `serving` at once
+  (ledger #991).** On that same fresh machine, after `systemctl start rexenv-headless` and BEFORE any
+  site: wait 40 s, then `grep edge-blocked ~/.local/share/rexenv/logs/health.log` prints nothing and
+  `rex status` shows Caddy `running`. Then `rex site create demo.rex --type wordpress && rex site
+  list` in one line: STATE is `serving`, never `down`; an agent's `scratch_create_site` reply says
+  the site is serving, not that its backend "isn't running".
+  (0.9.10 failed all three: `[edge-blocked] … rexenv's own edge failing to serve` 20 s after launch,
+  Caddy `idle`, the new site `down` for up to 10 s — the x86_64 runner, 31 Dec 2026.)
 
 ### The web UI (`rexenv --web`, `docs/PLAN-headless-web.md` T6, ledger #929)
 
