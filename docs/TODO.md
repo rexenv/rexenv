@@ -178,6 +178,13 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [x] **An nginx site served `.webp` — and every type outside an eight-entry list — as
+  `application/octet-stream` (GitHub issue rexenv/rexenv#28).** ✓ 31 Dec 2026 — the shared nginx's `types {}`
+  is now nginx's whole `mime.types` plus a few (`services::NGINX_MIME_TYPES`, ledger #988): L0
+  `nginx_declares_the_types_a_site_serves` + `no_extension_is_declared_twice`, L1
+  `override_fallthrough_check` on the dev Mac with its plant, and the same table through the pinned nginx
+  on the Dell (Windows 10) and the 22.04 VM. Owed by hand: the SMOKE row through an installed app.
+
 - [ ] **Public aliases and the 421 default server (PR #27, ledger #985–#987) — built, reviewed and fixed
   31 Dec 2026; open for two things.** ✓ the owner's ruling (31 Dec 2026): the names are app state and live in
   SQLite — `site_public_aliases`, schema v47; a `public-aliases.json` left by the first cut is imported once at

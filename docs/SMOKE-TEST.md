@@ -2213,6 +2213,14 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
       60-character labels): the site still answers on it and every other site still
       answers. **Tell:** `could not build server_names_hash` in `nginx-error.log`, and
       every site's reload failing.
+- [ ] **An upload is served with its own type (issue #28, #988).** On an **Nginx**
+      WordPress site upload an image (WordPress makes a `.webp`), then
+      `curl -sI https://<site>/wp-content/uploads/<year>/<month>/<file>.webp` →
+      `content-type: image/webp`; a theme's `.woff2` → `font/woff2`; `/favicon.ico`
+      (a real file) → `image/x-icon`. **Tell:** `application/octet-stream` on any of
+      them. Windows and Linux take the same path (their sections need no extra row).
+      Not yet run through an installed app on any OS — `override_fallthrough_check`
+      on the Mac and the pinned nginx on the Dell and the 22.04 VM are what is proven.
 
 ## Start/stop EVERY site (Sites page only)
 - [x] Sites → **All sites** menu → **Stop all sites (N started)**: every row goes to

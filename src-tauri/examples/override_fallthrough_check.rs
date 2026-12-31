@@ -34,6 +34,32 @@ const FIRST: &str = "first.test";
 const SECOND: &str = "second.test";
 const OVERRIDE_SITE: &str = "fpsite.test";
 
+/// Issue #28 (#988): what the shared nginx DECLARES for a static file. The first is
+/// the control — `.jpeg` was right before the fix — and the last is the fallback, an
+/// extension no table names. The rest came back as `application/octet-stream`.
+const TYPE_PROBES: &[(&str, &str)] = &[
+    ("jpeg", "image/jpeg"),
+    ("webp", "image/webp"),
+    ("avif", "image/avif"),
+    ("ico", "image/x-icon"),
+    ("woff2", "font/woff2"),
+    ("ttf", "font/ttf"),
+    ("pdf", "application/pdf"),
+    ("mp4", "video/mp4"),
+    ("wasm", "application/wasm"),
+    ("rexenvunknown", "application/octet-stream"),
+];
+
+/// The `Content-Type` of a raw HTTP/1.1 response, without parameters.
+fn content_type(response: &str) -> Option<String> {
+    let head = response.split("\r\n\r\n").next()?;
+    head.lines().find_map(|l| {
+        let (name, value) = l.split_once(':')?;
+        name.eq_ignore_ascii_case("content-type")
+            .then(|| value.split(';').next().unwrap_or("").trim().to_ascii_lowercase())
+    })
+}
+
 fn marker(domain: &str) -> String {
     format!("REXENV-SITE-MARKER-{}", domain.replace('.', "-"))
 }
@@ -78,6 +104,10 @@ async fn main() {
         let root = Path::new(&s.path);
         std::fs::create_dir_all(root).ok();
         std::fs::write(root.join("index.html"), marker(&s.domain)).expect("marker");
+        // One file per extension the type probe asks for (issue #28).
+        for (ext, _) in TYPE_PROBES {
+            std::fs::write(root.join(format!("probe.{ext}")), b"x").expect("type probe");
+        }
     }
 
     // A public alias on the first site, as long as a hostname gets (#986): it
@@ -155,6 +185,19 @@ async fn main() {
     let damaged_out = !conf_text.contains("broken.example.com") && !conf_text.contains("off-nginx.example.com");
     println!("alias    — a damaged name and an override site's alias are not in the config: {damaged_out}");
 
+    // The declared type of a static file, per extension (issue #28).
+    let mut types_ok = true;
+    for (ext, want) in TYPE_PROBES {
+        let r = common::http_get_timeout(NGINX_PORT, FIRST, &format!("/probe.{ext}"), Duration::from_secs(5));
+        let got = content_type(&r);
+        let ok = r.starts_with("HTTP/1.1 200") && got.as_deref() == Some(*want);
+        println!("type     — .{ext} is served as {want}: {ok}");
+        if !ok {
+            println!("  got: {got:?} — {r:.120}");
+            types_ok = false;
+        }
+    }
+
     // The override site's Host, which is exactly what cloudflared would send with
     // `--http-host-header`, and a name rexenv never knew.
     let refused = |host: &str| -> bool {
@@ -185,12 +228,17 @@ async fn main() {
         eprintln!("\n✗ the public alias was not served by its own site, or a name that is not one reached the config.");
         std::process::exit(1);
     }
+    if !types_ok {
+        eprintln!("\n✗ the shared nginx declared the wrong Content-Type for a static file (issue #28).");
+        std::process::exit(1);
+    }
     if !(override_refused && stranger_refused && off_nginx_refused) {
         eprintln!("\n✗ nginx answered a Host that no site names with something other than a bare 421.");
         std::process::exit(1);
     }
     println!(
         "\nOK — a Host no nginx vhost names is refused with 421, never served another site; \
-         a public alias of full length is served by its own site."
+         a public alias of full length is served by its own site; a static file is served \
+         with its own type."
     );
 }
