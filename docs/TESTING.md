@@ -128,7 +128,8 @@ it can:
   ledger #991) exists because the fix rests on what Caddy does with a Caddyfile that has no site
   block — it answers its admin socket and binds no port — and on the same process answering the
   probe one reload later. It runs the real watchdog pass against a real Caddy on its own ports
-  (18137/18138) and sandbox paths; with the rule planted out it goes red with the sentence the
+  (18137/18138) and sandbox paths — on the dev Mac, and on Linux inside the `linux-check` container
+  (`cargo build --example …` with the gate's volumes, then the binary itself); with the rule planted out it goes red with the sentence the
   fresh server's `health.log` carried.
 - **A third party's error taxonomy is measured, never read.** `edge_wire_check`
   exists because `reqwest::Error::is_connect()` looked like the way to tell "nothing

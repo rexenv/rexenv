@@ -192,7 +192,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   first site's reload by up to a poll. Now the watchdog reads the Caddyfile before it probes
   (`proxy::edge_routes_probe_host`) and a wire read as ours clears the mark at once
   (`ServiceManager::unblock_edge_now`, from Start all's gate and from `reload`) — ledger #991: two L0
-  tests, L1 `edge_no_routes_check` on the dev Mac against a real Caddy, three plants red. Owed: the
+  tests, L1 `edge_no_routes_check` against a real Caddy on the dev Mac and in the Ubuntu 22.04 container,
+  three plants red; Windows compiled only. Owed: the
   SMOKE row on an installed Linux build; `linux-headless-x86.yml` checks it from the first release
   after 0.9.10. Not changed: `site_status`'s `backend-down` sentence when only the Caddy row is false.
 - [x] **An Apache site sent no `Content-Type` for `.map`, `.webmanifest` and `.vtt` (GitHub issue
