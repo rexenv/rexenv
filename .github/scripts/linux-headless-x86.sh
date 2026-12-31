@@ -95,7 +95,9 @@ DOCROOT="$(ci "timeout 60 rex --json site info pr-123.rex" 2>/dev/null | python3
 echo "pr-123.rex docroot: ${DOCROOT:-unknown}"
 if [ -n "$DOCROOT" ] && [ -d "$DOCROOT" ]; then
   echo "x86-htaccess-probe" > "$DOCROOT/probe-target.txt"
-  printf 'RewriteEngine On\nRewriteRule ^htaccess-probe$ /probe-target.txt [L]\n' | cat - "$DOCROOT/.htaccess" 2>/dev/null > "$DOCROOT/.htaccess.new" && mv "$DOCROOT/.htaccess.new" "$DOCROOT/.htaccess"
+  # The rule goes FIRST; WordPress's own block (if it has written one) stays after it.
+  { printf 'RewriteEngine On\nRewriteRule ^htaccess-probe$ /probe-target.txt [L]\n'; cat "$DOCROOT/.htaccess" 2>/dev/null; } > "$DOCROOT/.htaccess.new"
+  mv "$DOCROOT/.htaccess.new" "$DOCROOT/.htaccess"
   chown ci:ci "$DOCROOT/probe-target.txt" "$DOCROOT/.htaccess"
   check "an .htaccess rewrite takes effect on Apache" x86-htaccess-probe "$(curl -sS -m 30 https://pr-123.rex:8443/htaccess-probe 2>/dev/null | tr -d '\n')"
   echo "SECRET=1" > "$DOCROOT/.env"; chown ci:ci "$DOCROOT/.env"
