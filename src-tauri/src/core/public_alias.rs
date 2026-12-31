@@ -274,6 +274,54 @@ pub fn unserved_for_site(conn: &Connection, site_id: &str) -> Result<BTreeMap<St
     Ok(resolved.unserved.into_iter().filter(|u| u.site_id == site_id).map(|u| (u.host, u.why)).collect())
 }
 
+/// What a served public alias is, in the words every surface shows beside it.
+/// The rule lives here, so the Domains card and an agent read the same sentence.
+pub const SERVED_NOTE: &str =
+    "public alias — only the web server (nginx) answers on it: no certificate, no HTTPS route, no local DNS";
+
+/// One recorded public alias as the app and an agent see it: the name, whether
+/// nginx answers on it, and the sentence that says which and why.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AliasView {
+    pub host: String,
+    pub served: bool,
+    pub note: String,
+}
+
+/// Every site's recorded public aliases as [`AliasView`]s, keyed by site id —
+/// ONE `resolve` for the whole list. Sites with none are absent.
+///
+/// Built from the recorded names, not from the served ones, so an alias that is
+/// not served is listed WITH its reason instead of vanishing: the screen and an
+/// agent must never read "this site has no such name" for a name somebody added.
+pub fn views(conn: &Connection) -> Result<HashMap<String, Vec<AliasView>>> {
+    let sites = crate::core::sites::list(conn)?;
+    let refs: Vec<SiteRef<'_>> = sites.iter().map(SiteRef::of).collect();
+    let names = SiteNames::read(conn)?;
+    let resolved = resolve(&refs, &names.extra, &names.public);
+    let mut out: HashMap<String, Vec<AliasView>> = HashMap::new();
+    for site in &refs {
+        for host in names.public.get(site.id).into_iter().flatten() {
+            let why = resolved.unserved.iter().find(|u| u.site_id == site.id && &u.host == host).map(|u| u.why.as_str());
+            out.entry(site.id.to_string()).or_default().push(AliasView {
+                host: host.clone(),
+                served: why.is_none(),
+                note: match why {
+                    None => SERVED_NOTE.to_string(),
+                    Some(why) => format!("public alias — NOT served: {why}"),
+                },
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// One site's [`AliasView`]s.
+pub fn views_for_site(conn: &Connection, site_id: &str) -> Result<Vec<AliasView>> {
+    Ok(views(conn)?.remove(site_id).unwrap_or_default())
+}
+
 /// Record a public alias for a site. Idempotent for the same site.
 pub fn add(conn: &Connection, site_id: &str, host: &str) -> Result<Vec<String>> {
     let host = validate_host(host)?;
@@ -496,6 +544,34 @@ mod tests {
         assert_eq!(unserved_for_site(&conn, "a").unwrap().len(), 2);
         conn.execute("DELETE FROM sites WHERE id = 'a'", []).unwrap();
         assert!(store::all_site_public_aliases(&conn).unwrap().is_empty(), "the table cascades with the site");
+        assert!(views(&conn).unwrap().is_empty());
+    }
+
+    /// What the Domains card and an agent are shown: EVERY recorded alias, each
+    /// with whether it answers — one that does not is listed with its reason,
+    /// never dropped and never shown as served.
+    #[test]
+    fn the_views_list_every_recorded_alias_and_say_which_are_not_served() {
+        let conn = db_with(&[("a", "a.rex", "nginx", "none"), ("b", "b.rex", "nginx", "none")]);
+        add(&conn, "a", "late.example.com").unwrap();
+        add(&conn, "a", "keep.example.com").unwrap();
+        assert!(views_for_site(&conn, "b").unwrap().is_empty());
+        assert!(!views(&conn).unwrap().contains_key("b"), "a site with none is absent");
+        let served = views_for_site(&conn, "a").unwrap();
+        assert_eq!(served.iter().map(|v| v.host.as_str()).collect::<Vec<_>>(), vec!["keep.example.com", "late.example.com"]);
+        assert!(served.iter().all(|v| v.served && v.note == SERVED_NOTE), "{served:?}");
+        conn.execute(
+            "INSERT INTO sites (id, name, domain, type, php_version, path) VALUES ('z', 'z', 'late.example.com', 'php', '8.3', '/Sites/z')",
+            [],
+        )
+        .unwrap();
+        let after = views_for_site(&conn, "a").unwrap();
+        assert_eq!(after.len(), 2, "the dropped alias is still LISTED: {after:?}");
+        let late = after.iter().find(|v| v.host == "late.example.com").unwrap();
+        assert!(!late.served && late.note.contains("NOT served") && late.note.contains("the site late.example.com"), "{late:?}");
+        assert!(after.iter().find(|v| v.host == "keep.example.com").unwrap().served);
+        let wire = serde_json::to_value(late).unwrap();
+        assert_eq!(wire.as_object().unwrap().keys().map(String::as_str).collect::<Vec<_>>(), vec!["host", "note", "served"]);
     }
 
     /// The first cut's file is read once: live sites' hostnames go into the

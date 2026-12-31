@@ -1615,7 +1615,7 @@ fn site_create<'a>(ctx: UserCtx<'a>, args: &'a Value, acted: &'a super::feed::Ac
         let signals = read.probe_serving(&site).await;
         let serving = signals.serving_manager && signals.edge_answers_ours;
         let view = AgentCreatedSite {
-            site: super::view::AgentSiteView::from_site(&site, serving, Vec::new()),
+            site: super::view::AgentSiteView::from_site(&site, serving, Vec::new(), Vec::new()),
             url: crate::core::edge_ports::site_url(ctx.edge_https_port(), &site.domain),
             status: super::view::AgentSiteStatus::from_signals(&site, &signals),
             admin,
@@ -1666,11 +1666,14 @@ fn site_after(ctx: &UserCtx<'_>, id: &str) -> Result<Value> {
     let serving = crate::core::service_manager::site_serving(std::slice::from_ref(&site), &ctx.state.service_infos())
         .first()
         .is_some_and(|s| s.serving);
-    let aliases = {
+    let (aliases, public) = {
         let conn = ctx.db()?;
-        crate::state::store::all_site_aliases(&conn)?.remove(&site.id).unwrap_or_default()
+        (
+            crate::state::store::all_site_aliases(&conn)?.remove(&site.id).unwrap_or_default(),
+            crate::core::public_alias::views_for_site(&conn, &site.id)?,
+        )
     };
-    serde_json::to_value(super::view::AgentSiteView::from_site(&site, serving, aliases))
+    serde_json::to_value(super::view::AgentSiteView::from_site(&site, serving, aliases, public))
         .map_err(|e| Error::Other(format!("serialising the site: {e}")))
 }
 

@@ -2192,6 +2192,11 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
       returns the site; `https://shop.example.com` is NOT answered by rexenv, no password
       prompt appeared, and the site's certificate has no new name
       (`rex site cert <site>`). `--remove-alias` takes it back out (421 again).
+- [ ] **The app shows them.** Site → Settings → Domains: the alias is listed BELOW the
+      card's sentence, with "public alias — only the web server (nginx) answers on it…"
+      beside it and no Remove button. After the collision row below, the same row reads
+      "NOT served: …" in the warning colour — it is still listed. An agent's `site_info`
+      carries the same two under `publicAliases`.
 - [ ] **The refusals.** `--add-alias` with another site's domain, with a name under a
       subdomain network (`x.<network>.rex`), and on an Apache/FrankenPHP site each fail
       with a sentence naming the owner or the web server, and change nothing.

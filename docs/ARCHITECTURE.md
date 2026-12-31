@@ -755,7 +755,10 @@ Live-proven end to end by `site_stop_start_check`.
   name. An alias that is recorded and NOT served (a site created on that name
   later, a site moved to Apache/FrankenPHP, a stored name that is not a
   hostname) is left out of the config and listed as `NOT served — <why>`; the first
-  cut listed it as served while nginx answered 421. Every stored name is
+  cut listed it as served while nginx answered 421. The Domains card and the MCP
+  site views (`list_sites`, `site_info`: `publicAliases`) show the same thing from
+  the same function (`public_alias::views`): every RECORDED alias, `served` or not,
+  with core's sentence — read-only there, add and remove are `rex site domains`. Every stored name is
   re-validated when it is read: one `server_name` nginx cannot parse fails
   the reload for every site.
 - **The shared nginx's `server_name` hash is sized for a 253-character name**

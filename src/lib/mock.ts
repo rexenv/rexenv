@@ -2,7 +2,7 @@
  * Mock data for the static shell (Phase 1 task 0.6). Replaced by real IPC data
  * as backend tasks land. Kept in one place so it's easy to delete later.
  */
-import type { AdminerStatus, DbConsoleStatus, AppInfo, AppUpdateState, UpdateInventory, DbStatus, GlobalStatus, MailDetail, MailList, PhpSetting, PhpVersion, PlatformWords, ServiceInfo, Site, SiteServing, SiteShortlist, ResolverTldStatus, DriftedTakeover } from "@/types";
+import type { PublicAlias, AdminerStatus, DbConsoleStatus, AppInfo, AppUpdateState, UpdateInventory, DbStatus, GlobalStatus, MailDetail, MailList, PhpSetting, PhpVersion, PlatformWords, ServiceInfo, Site, SiteServing, SiteShortlist, ResolverTldStatus, DriftedTakeover } from "@/types";
 
 /** macOS's platform words — the browser shell's answer, and `usePlatformWords`' answer until the backend's
  *  arrives. Must match `src-tauri/src/platform/words.rs` `MACOS` (a test holds them together). */
@@ -614,6 +614,25 @@ export function mockRemoveSiteDomain(id: string, domain: string): string[] {
   const [primary, ...extras] = mockSiteDomains(id);
   mockDomains[id] = [primary, ...extras.filter((d) => d !== domain)];
   return mockDomains[id];
+}
+
+/** The dev shell's public aliases, mirroring `site_public_alias_views`. Site 1 has one
+ *  served and one NOT served, so both rows of the Domains card render in the dev
+ *  shell — the not-served row is the one a friendly fixture would never show. */
+export function mockSitePublicAliases(id: string): PublicAlias[] {
+  if (id !== "1") return [];
+  return [
+    {
+      host: "shop.example.com",
+      served: true,
+      note: "public alias — only the web server (nginx) answers on it: no certificate, no HTTPS route, no local DNS",
+    },
+    {
+      host: "a-very-long-customer-preview-name.staging.example-agency-clients.com",
+      served: false,
+      note: "public alias — NOT served: it is already a name of the site late.example.com",
+    },
+  ];
 }
 
 /** The dev shell's extra-domain map, mirroring `all_site_domains`: keyed by site

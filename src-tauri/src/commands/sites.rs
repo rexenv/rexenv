@@ -394,6 +394,18 @@ pub async fn site_public_aliases(
     ))
 }
 
+/// A site's public aliases for the Domains card: every recorded one, with
+/// whether nginx answers on it and core's sentence saying which and why.
+/// Read-only here — they are added and removed with `rex site domains`.
+#[tauri::command]
+pub fn site_public_alias_views(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<core::public_alias::AliasView>> {
+    let conn = lock(&state)?;
+    core::public_alias::views_for_site(&conn, &id)
+}
+
 /// Add a public alias (`core::public_alias`): the name joins this site's nginx
 /// `server_name` only — no certificate, edge route or resolver change, so no
 /// TLD policy and no prompt. Returns the site's public aliases.
