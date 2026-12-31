@@ -62,6 +62,45 @@ const card = async (page) =>
       fails.push("the extra domain has no Remove button");
   }
 
+  // Public aliases (v47, ledger #986): names only nginx answers on. EVERY
+  // recorded one is listed — the one that is NOT served with core's reason, in
+  // the warning colour — and none has a Remove button (they are managed with
+  // `rex site domains`). The mock gives site 1 one of each, the unserved one 68
+  // characters long: a friendly fixture would have shown neither the reason nor
+  // the wrap.
+  const pub = await page.evaluate(() => {
+    const row = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const note = el.querySelector("span:last-child");
+      const card = el.closest('[data-probe="public-aliases"]')?.parentElement;
+      return {
+        text: el.textContent ?? "",
+        noteColor: note ? getComputedStyle(note).color : "",
+        overflows: card ? el.getBoundingClientRect().right > card.getBoundingClientRect().right + 1 : true,
+        buttons: el.querySelectorAll("button").length,
+      };
+    };
+    return { served: row('[data-probe="public-alias-served"]'), unserved: row('[data-probe="public-alias-unserved"]') };
+  });
+  if (!pub.served) fails.push("the served public alias is not listed on the Domains card");
+  else {
+    if (!/shop\.example\.com/.test(pub.served.text) || !/only the web server/.test(pub.served.text))
+      fails.push(`the served public alias row does not carry its name and core's sentence: ${pub.served.text}`);
+    if (pub.served.buttons) fails.push("a public alias has a button — the card only shows them");
+  }
+  if (!pub.unserved) fails.push("the NOT-served public alias is not listed — a recorded name vanished from the screen");
+  else {
+    if (!/NOT served/.test(pub.unserved.text) || !/late\.example\.com/.test(pub.unserved.text))
+      fails.push(`the unserved public alias does not say it is not served and why: ${pub.unserved.text}`);
+    if (pub.unserved.overflows) fails.push("the long public alias runs past the card's edge");
+    if (pub.served && pub.unserved.noteColor === pub.served.noteColor)
+      fails.push("the NOT-served sentence is the same colour as the served one — it reads as fine");
+  }
+  if (first.removeLabels.some((l) => /example/.test(l)))
+    fails.push("a public alias has a Remove button — that would remove an extra domain it is not");
+  await page.locator('[data-probe="public-aliases"]').locator("xpath=..").screenshot({ path: "shot-domains-card.png" });
+
   // Add: the row must appear because the REPLY contained it.
   await page.fill('input[placeholder="another.rex"]', "www.acme.rex");
   await page.click('button:has-text("Add domain")');
@@ -131,5 +170,5 @@ const card = async (page) =>
     for (const f of fails) console.log(" - " + f);
     process.exit(1);
   }
-  console.log("DOMAINS CARD CHECK: ALL PASS (primary marked + not removable, add and remove both render the reply)");
+  console.log("DOMAINS CARD CHECK: ALL PASS (primary marked + not removable, add and remove both render the reply, public aliases listed with served / NOT served)");
 })();

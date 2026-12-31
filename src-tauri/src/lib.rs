@@ -122,6 +122,7 @@ macro_rules! for_each_command {
             commands::sites::add_site_domain,
             commands::sites::remove_site_domain,
             commands::sites::site_domains,
+            commands::sites::site_public_alias_views,
             commands::sites::all_site_domains,
             commands::sites::site_shortlist,
             commands::sites::set_site_pinned,

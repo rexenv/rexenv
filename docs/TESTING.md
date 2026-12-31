@@ -883,7 +883,11 @@ it can:
   own state would satisfy every unit test of the wrappers under it. Its mock is
   deliberately MUTABLE, since a fixture answering the same list forever would let
   exactly that card pass, and its control leg (an untouched extra surviving a
-  remove) is what stops "the row is gone" from proving nothing.
+  remove) is what stops "the row is gone" from proving nothing. Since 31 Dec 2026 it
+  also holds the public-alias rows (#986): the mock gives site 1 a served alias and a
+  NOT-served one 68 characters long, and the check fails when either is missing, when
+  the unserved sentence is the served one's colour, when the long name leaves the
+  card, or when an alias grows a button.
 
 - **Proves:** layout and copy in the engine family that ships (WKWebView class bugs
   Chrome hides): overflow, collapse, control chrome, dialog flows — via dev-only

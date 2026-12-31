@@ -185,9 +185,11 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   Windows 10 22H2 x86_64 — and the 22.04 VM, 31 Dec 2026; #985 and #987 are ✅ with their plants; the three
   runs were repeated with the v47 table): everything through an INSTALLED app, which nothing has run —
   `rex site domains` printing `NOT served`,
-  the v46 → v47 step on a real database, a real reverse proxy in front. (2) **The app does not show
-  them:** the Domains card, `rex site list`'s ALSO column and the MCP `site_info` list only the edge's names,
-  while nginx answers on a public alias — and site create, `--add` and a domain change take a name that is
+  the v46 → v47 step on a real database, a real reverse proxy in front. (2) **What the app still does not say** (✓ 31 Dec 2026: the Domains card lists every recorded public
+  alias with served / NOT served and core's reason, and the MCP `list_sites` / `site_info` views carry
+  `publicAliases` — `domains.js` in WebKit, L0 for the views; not looked at in a built app on any OS): the
+  card only SHOWS them, add and remove stay on the CLI; `rex site list`'s ALSO column lists only the edge's
+  names; and site create, `--add` and a domain change take a name that is
   somebody's public alias without saying that the alias stops being served (it is reported afterwards, on
   `rex site domains`).
 
