@@ -237,6 +237,7 @@ pub fn generate_config(
          ErrorLog \"{logs}/apache-{domain}-error.log\"\n\
          LogLevel warn\n\
          TypesConfig \"{basedir}/{mime}\"\n\
+         {add_types}\
          DocumentRoot \"{docroot}\"\n\
          DirectoryIndex index.php index.html\n\
          ProxyTimeout {read_timeout}\n\
@@ -259,6 +260,9 @@ pub fn generate_config(
          RewriteRule .* - [E=HTTPS:on]\n\
          RewriteRule \"(^|/)\\.(?!well-known(/|$))\" - [R=404,L]\n\
          {routing}",
+        // rexenv's one type table over httpd's own file (`core::mime_types`, issue #33):
+        // that file names no `.map`, `.webmanifest` or `.vtt`, so they had no type at all.
+        add_types = crate::core::mime_types::apache_add_types(),
         basedir = path_for_conf(os, basedir),
         // Unset, it follows `Timeout` (60 s): Apache answered 504 while PHP went on
         // (`php::WEB_READ_TIMEOUT_SECS`).
@@ -405,6 +409,23 @@ mod tests {
             Path::new("/data/run"),
             Path::new("/data/logs"),
         )
+    }
+
+    /// Issue #33 — the table's `AddType` lines are in the config on every OS, AFTER
+    /// `TypesConfig` (httpd's file still answers for what the table does not name).
+    /// Plant: drop `{add_types}`.
+    #[test]
+    fn the_type_table_follows_the_types_config_on_every_os() {
+        for os in ["macos", "windows"] {
+            let c = cfg_on(os, RewriteMode::Single, &[]);
+            let file = c.find("TypesConfig ").expect("TypesConfig");
+            let first = c.find("AddType ").unwrap_or_else(|| panic!("{os}: no AddType\n{c}"));
+            assert!(file < first, "{os}: AddType before TypesConfig");
+            for line in ["AddType application/json json map\n", "AddType application/manifest+json webmanifest\n", "AddType text/vtt vtt\n"] {
+                assert!(c.contains(line), "{os}: missing {line:?}");
+            }
+            assert_eq!(c.matches("AddType ").count(), crate::core::mime_types::MIME_TYPES.len(), "{os}");
+        }
     }
 
     /// docs/archive/PLAN-windows-servers.md D4 — **one conf text, five per-OS holes.** The macOS

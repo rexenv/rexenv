@@ -766,8 +766,8 @@ Live-proven end to end by `site_stop_start_check`.
   cache line, and a name that does not fit fails the whole config — a 120-character
   name did on an arm64 Mac. A public alias is somebody else's real hostname, so
   rexenv no longer controls how long a name is.
-- **One table says what type a static file is, and nginx, FrankenPHP and
-  OpenLiteSpeed each render it** (`core/mime_types.rs`, #988/#989): nginx's own
+- **One table says what type a static file is, and all four web servers render
+  it** (`core/mime_types.rs`, #988–#990): nginx's own
   `mime.types` whole, plus `ttf`/`otf`/`webmanifest`/`csv`/`vtt`/`jxl`/`mjs`/`map`.
   Each server answered from a different place, so one site gave a different
   `Content-Type` per server and per machine:
@@ -791,7 +791,10 @@ Live-proven end to end by `site_stop_start_check`.
     `map` or `webmanifest`. The map is read at start only, so the table's
     fingerprint is a comment in the config and a changed table restarts the server
     (the `.htaccess` trigger, #783).
-  - **Apache** still reads httpd's own `mime.types` (`TypesConfig`); not measured.
+  - **Apache** — `AddType` lines after `TypesConfig`: the table wins for what it
+    names, httpd's own `mime.types` still answers for the rest (`.epub`), and a
+    site's `.htaccess` `AddType` still wins over both. That file alone names no
+    `.map`, `.webmanifest` or `.vtt`, so they had no `Content-Type` (issue #33).
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,
