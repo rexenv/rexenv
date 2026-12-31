@@ -188,8 +188,8 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
   (GitHub issue rexenv/rexenv#31).** ✓ 31 Dec 2026 — both render `core/mime_types.rs`, the table nginx uses
   (ledger #989): FrankenPHP through its generated config on the dev Mac, the Dell (Windows 10) and the 22.04
   VM, single and subdirectory-multisite; OpenLiteSpeed through `openlitespeed_site_check` on the Mac and the
-  VM; three plants. Owed: `frankenphp_serve`'s new type probes have never run (it refuses beside a running
-  stack — run it with the stack stopped), and the SMOKE row through an installed app.
+  VM; three plants; `frankenphp_serve`'s type probes on the dev Mac with the stack stopped. Owed: the SMOKE
+  row through an installed app.
 
 - [x] **An nginx site served `.webp` — and every type outside an eight-entry list — as
   `application/octet-stream` (GitHub issue rexenv/rexenv#28).** ✓ 31 Dec 2026 — the shared nginx's `types {}`
