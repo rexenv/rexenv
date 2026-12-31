@@ -175,7 +175,7 @@ async fn main() {
         &rexenv_lib::core::service_manager::Ports { http: 8081, https: 8444, nginx: NGINX_PORT, bind: None },
         &Default::default(),
         &Default::default(),
-        &std::collections::HashMap::new(),
+        &Default::default(),
     )
     .unwrap();
     let stale_conf = std::fs::read_to_string(&stale.nginx_conf).unwrap_or_default();
@@ -213,10 +213,10 @@ async fn main() {
     let served = body.contains(MARKER);
     println!("  GET /marker.txt through the {DOMAIN} vhost: {served}");
     ok &= served;
-    // No GET through ALIAS here, on purpose: with one site, nginx hands ANY Host
-    // to its only server block (a planted `plant-not-a-farm-name.rex` got the
-    // marker, 12 Sep 2026), so it would pass with the alias unserved. The name
-    // is proved by 3b's server_name; that it answers is proved at the edge —
+    // No GET through ALIAS here: when this was written nginx handed ANY Host to its
+    // only server block (a planted `plant-not-a-farm-name.rex` got the marker,
+    // 12 Sep 2026); since #985 an unknown Host gets 421. The name is proved by
+    // 3b's server_name; that it answers is proved at the edge —
     // SNI, certificate, and refusal once removed — by the live run recorded in
     // TODO.md's "Serving one site under two domains".
 

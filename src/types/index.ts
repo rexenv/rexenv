@@ -1307,6 +1307,15 @@ export interface PlatformWords {
   modKeyIsCommand: boolean;
 }
 
+/** One public alias of a site (mirrors Rust `core::public_alias::AliasView`): a real
+ *  public hostname that ONLY nginx answers on. `note` is core's sentence — what the
+ *  name is, or why it is not served — and the UI renders it as sent. */
+export interface PublicAlias {
+  host: string;
+  served: boolean;
+  note: string;
+}
+
 /** Which sites the person keeps at hand (mirrors Rust `core::site_shortlist::SiteShortlist`).
  *  Ids, in the ONE order every surface shows — the switcher, the Sites list, the sidebar and
  *  the tray all render core's answer rather than sorting for themselves. */

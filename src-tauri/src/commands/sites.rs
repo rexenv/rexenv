@@ -334,7 +334,7 @@ pub async fn add_site_domain(
         let site = core::sites::get(&conn, &id)?
             .ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
         let sites = core::sites::list(&conn)?;
-        let aliases = crate::state::store::all_site_aliases(&conn)?;
+        let aliases = core::public_alias::SiteNames::read(&conn)?;
         (added, site, sites, aliases)
     };
     let _ = added;
@@ -364,7 +364,7 @@ pub async fn remove_site_domain(
         let site = core::sites::get(&conn, &id)?
             .ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
         let sites = core::sites::list(&conn)?;
-        let aliases = crate::state::store::all_site_aliases(&conn)?;
+        let aliases = core::public_alias::SiteNames::read(&conn)?;
         (site, sites, aliases)
     };
     reload_for_domains(&state, sites, aliases).await?;
@@ -381,6 +381,57 @@ pub async fn site_domains(state: State<'_, AppState>, id: String) -> Result<Vec<
     core::sites::all_domains(&conn, &site)
 }
 
+/// A site's recorded public aliases, and those of them nginx does NOT answer on
+/// (host → why): what `rex site domains` lists.
+pub async fn site_public_aliases(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(Vec<String>, std::collections::BTreeMap<String, String>)> {
+    let conn = lock(&state)?;
+    Ok((
+        core::public_alias::for_site(&conn, &id)?,
+        core::public_alias::unserved_for_site(&conn, &id)?,
+    ))
+}
+
+/// A site's public aliases for the Domains card: every recorded one, with
+/// whether nginx answers on it and core's sentence saying which and why.
+/// Read-only here — they are added and removed with `rex site domains`.
+#[tauri::command]
+pub fn site_public_alias_views(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<core::public_alias::AliasView>> {
+    let conn = lock(&state)?;
+    core::public_alias::views_for_site(&conn, &id)
+}
+
+/// Add a public alias (`core::public_alias`): the name joins this site's nginx
+/// `server_name` only — no certificate, edge route or resolver change, so no
+/// TLD policy and no prompt. Returns the site's public aliases.
+pub async fn add_site_public_alias(state: State<'_, AppState>, id: String, host: String) -> Result<Vec<String>> {
+    let (out, sites, aliases) = {
+        let conn = lock(&state)?;
+        let out = core::public_alias::add(&conn, &id, &host)?;
+        (out, core::sites::list(&conn)?, core::public_alias::SiteNames::read(&conn)?)
+    };
+    reload_for_domains(&state, sites, aliases).await?;
+    Ok(out)
+}
+
+/// Remove a public alias; a name the site does not have is not an error, and
+/// the reload still runs (the same retry rule as `remove_site_domain`).
+pub async fn remove_site_public_alias(state: State<'_, AppState>, id: String, host: String) -> Result<Vec<String>> {
+    let (out, sites, aliases) = {
+        let conn = lock(&state)?;
+        core::sites::get(&conn, &id)?.ok_or_else(|| Error::Other(format!("site not found: {id}")))?;
+        let out = core::public_alias::remove(&conn, &id, &host)?;
+        (out, core::sites::list(&conn)?, core::public_alias::SiteNames::read(&conn)?)
+    };
+    reload_for_domains(&state, sites, aliases).await?;
+    Ok(out)
+}
+
 /// Mirror the new alias map into the manager and reload the web tier — the
 /// shared tail of add/remove.
 ///
@@ -391,7 +442,7 @@ pub async fn site_domains(state: State<'_, AppState>, id: String) -> Result<Vec<
 pub(crate) async fn reload_for_domains(
     state: &State<'_, AppState>,
     sites: Vec<Site>,
-    aliases: std::collections::HashMap<String, Vec<String>>,
+    aliases: core::public_alias::SiteNames,
 ) -> Result<()> {
     let checks = {
         let mut mgr = state.services.lock().await;
@@ -942,8 +993,8 @@ pub async fn set_site_web_server(
     // "has an nginx vhost" — ONE fact — but a check at tunnel start is a
     // snapshot of a MUTABLE fact. Switching the server of a shared site
     // removes its nginx vhost while the live tunnel keeps pointing at nginx:
-    // the public URL falls through to the DEFAULT vhost and publishes a
-    // DIFFERENT site. The guard must hold for the tunnel's lifetime; never
+    // the public URL falls through to the DEFAULT vhost, which published a
+    // DIFFERENT site (since #985 it answers 421: a dead link). The guard must hold for the tunnel's lifetime; never
     // auto-stop the share to make room.
     {
         let domain = {
@@ -2153,8 +2204,8 @@ mod an_extra_domain_needs_its_tld_to_resolve {
 /// docroot, under a domain), and every fact in it is MUTABLE while the share is
 /// live. Switching a shared site's web server removes its nginx vhost while
 /// cloudflared keeps pointing at nginx — the public link then falls through to
-/// nginx's DEFAULT vhost and publishes a DIFFERENT site (#13 measured that
-/// fallthrough live). Moving or re-pointing the docroot changes what the link
+/// nginx's DEFAULT vhost, which published a DIFFERENT site (#13 measured that
+/// fallthrough live; since #985 it answers 421, a dead link). Moving or re-pointing the docroot changes what the link
 /// serves mid-copy. Renaming or deleting the site leaves a public URL for
 /// something that no longer exists at that name.
 ///

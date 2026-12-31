@@ -787,6 +787,14 @@ domain, an operation with a different blast radius and its own confirmation.
 `scripts/wk-checks/domains.js` holds both halves, and its control leg (the
 untouched extra surviving a remove) is what stops "gone" from proving nothing.
 
+**Public aliases sit below the card's sentence, not in its list** (31 Dec 2026, #986).
+That sentence says every name above answers and is covered by the certificate; a public
+alias is covered by neither the certificate nor the edge, and one may not be served at
+all. Every RECORDED alias is a row — a name somebody added must never read as a name the
+site does not have — with core's own sentence beside it (`AliasView.note`): muted when
+it is served, the warning colour when it is not, with the reason. Read-only: they are
+added and removed with `rex site domains`, so a row has no button.
+
 ### The third accent to fail the letter tile (2 Sep 2026)
 
 `--rex-accent-periwinkle` read **4.42:1** on the site-type avatar in light mode.

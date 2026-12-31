@@ -376,7 +376,9 @@ it can:
   say what comes back over the wire. The failure the design exists to prevent is
   precisely a wire fact: with no block of its own, a Host can fall through to a
   NEIGHBOUR's block and publish someone else's site at the stopped site's address, which
-  is exactly what `override_fallthrough_check` measured for override sites. So this one
+  is exactly what `override_fallthrough_check` measured for override sites (it now asserts the
+  421 that replaced it, #985, and that a 245-character public alias is served by its own
+  site while a damaged or off-nginx row never reaches the config, #986/#987). So this one
   runs a real nginx and a real edge over the real generated configs and asserts on bytes:
   both sites serving their own marker first (without that control, "the stopped site did
   not serve its marker" cannot be told from "this fixture never served anything"), then
@@ -881,7 +883,11 @@ it can:
   own state would satisfy every unit test of the wrappers under it. Its mock is
   deliberately MUTABLE, since a fixture answering the same list forever would let
   exactly that card pass, and its control leg (an untouched extra surviving a
-  remove) is what stops "the row is gone" from proving nothing.
+  remove) is what stops "the row is gone" from proving nothing. Since 31 Dec 2026 it
+  also holds the public-alias rows (#986): the mock gives site 1 a served alias and a
+  NOT-served one 68 characters long, and the check fails when either is missing, when
+  the unserved sentence is the served one's colour, when the long name leaves the
+  card, or when an alias grows a button.
 
 - **Proves:** layout and copy in the engine family that ships (WKWebView class bugs
   Chrome hides): overflow, collapse, control chrome, dialog flows — via dev-only

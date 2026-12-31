@@ -180,6 +180,17 @@ impl<'a> ReadCtx<'a> {
         crate::state::store::all_site_aliases(&conn)
     }
 
+    /// Every site's PUBLIC aliases (v47) as the app shows them, keyed by site id —
+    /// one read and one `resolve` for the whole list.
+    pub fn public_aliases_by_site(&self) -> Result<HashMap<String, Vec<crate::core::public_alias::AliasView>>> {
+        let conn = self
+            .state
+            .db
+            .lock()
+            .map_err(|_| Error::Other("the app database lock is poisoned".into()))?;
+        crate::core::public_alias::views(&conn)
+    }
+
     /// The site's HTTPS leaf certificate, parsed from the file (read-only;
     /// `None` when none has been issued yet). The caller drops the cert DIR.
     pub fn cert_info(&self, site: &Site) -> Result<Option<core::ssl::SiteCertInfo>> {

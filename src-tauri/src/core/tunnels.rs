@@ -133,9 +133,9 @@ pub const PID_PENDING: u32 = u32::MAX;
 ///
 /// An nginx-served site's origin is the shared nginx HTTP port, routed by the
 /// Host header `--http-host-header` pins. An Apache/FrankenPHP override site
-/// has NO nginx vhost — a request carrying its Host falls through to nginx's
-/// DEFAULT server, which is a DIFFERENT site's content (#13 measured the
-/// fallthrough live) — so its origin is its OWN backend port, read through
+/// has NO nginx vhost — a request carrying its Host is refused there with 421
+/// (#985; before that it fell through to a DIFFERENT site's content, which #13
+/// measured live) — so its origin is its OWN backend port, read through
 /// `sites::recorded_override_port`, the SAME accessor the config generator
 /// serves from. That sameness is the safety property: whatever port actually
 /// serves this site is the only port a tunnel for it can publish, and the

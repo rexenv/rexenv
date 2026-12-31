@@ -2181,6 +2181,39 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
 - [x] `rex site stop <domain>` / `rex site start <domain>` do the same thing from a
       terminal, and the stop output says this is not `rex stop`. ✓ 18 Sep 2026 (same VM and build).
 
+## An unknown Host, and a public alias (`rex site domains --add-alias`, ledger #985–#987)
+- [ ] **An unknown Host gets 421, never a site.** With two sites running:
+      `curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: never-heard-of-it.rex' http://127.0.0.1:18088/`
+      prints `421`; the same with a real site's name prints that site's status. **Tell:** a
+      200 with a site's page — the default server is a site again.
+- [ ] **A public alias is served by nginx and by nothing else.**
+      `rex site domains <site> --add-alias shop.example.com` lists it as
+      `(public alias: nginx only)`; `curl -H 'Host: shop.example.com' http://127.0.0.1:18088/`
+      returns the site; `https://shop.example.com` is NOT answered by rexenv, no password
+      prompt appeared, and the site's certificate has no new name
+      (`rex site cert <site>`). `--remove-alias` takes it back out (421 again).
+- [ ] **The app shows them.** Site → Settings → Domains: the alias is listed BELOW the
+      card's sentence, with "public alias — only the web server (nginx) answers on it…"
+      beside it and no Remove button. After the collision row below, the same row reads
+      "NOT served: …" in the warning colour — it is still listed. An agent's `site_info`
+      carries the same two under `publicAliases`.
+- [ ] **The refusals.** `--add-alias` with another site's domain, with a name under a
+      subdomain network (`x.<network>.rex`), and on an Apache/FrankenPHP site each fail
+      with a sentence naming the owner or the web server, and change nothing.
+- [ ] **A recorded alias that stops being served says so.** Add an alias, then create a
+      site on that exact name (or switch the first site to FrankenPHP):
+      `rex site domains <first site>` prints the alias as `NOT served — <why>`, and the
+      name reaches the new site (or 421), never both.
+- [ ] **The names survive an upgrade and go with the site.** Update from a build
+      before schema v47 with sites present: every site still serves, and
+      `rex site domains <site> --add-alias …` works. Delete a site that has an alias,
+      create another site and add the same alias to it: accepted (the old row went with
+      the site).
+- [ ] **A long name costs nobody their config.** Add an alias of ~200 characters (four
+      60-character labels): the site still answers on it and every other site still
+      answers. **Tell:** `could not build server_names_hash` in `nginx-error.log`, and
+      every site's reload failing.
+
 ## Start/stop EVERY site (Sites page only)
 - [x] Sites → **All sites** menu → **Stop all sites (N started)**: every row goes to
       "Stopped by you", the toast counts them, and Services still shows the web tier
@@ -4432,6 +4465,16 @@ stall is recorded here, not as a defect.**
   `extension=imap` line for 8.6). The download is php.net's `…-vs18-x64.zip`. **Tell:** "Unable to
   load dynamic library 'imap'" ahead of every `wp` command's output; a `vs17` URL in the log (a 404).
 
+### An unknown Host and a public alias on Windows (ledger #985–#987)
+- [ ] Run the main body's "An unknown Host, and a public alias" section on the Dell
+      (`curl.exe`) against the INSTALLED app. Nothing in it is a Windows mechanism.
+      ◐ 31 Dec 2026 (the Dell, Windows 10 22H2, x86_64): `override_fallthrough_check`,
+      cross-built and run over SSH against rexenv's pinned Windows nginx in a sandbox —
+      421 for an unknown Host, a 245-character alias served by its own site (x86_64's
+      default hash bucket is 64 bytes, half the Mac's), a damaged and an off-nginx alias
+      out of the config (run again with the v47 table, same day).
+      Still owed: the `rex site domains` rows, through the app.
+
 ### OpenLiteSpeed — refused, permanently (4 Oct 2026)
 Run on the Dell (Win10 22H2, the installed NSIS build), 4 Oct 2026.
 - [x] **New Site** offers Nginx only; its note says *"OpenLiteSpeed has no Windows build — it
@@ -5184,6 +5227,15 @@ was gated there as a running server in a clean 22.04 and 24.04. These rows are t
 
 ---
 Result: 5 / 5 pass (28 Oct 2026, arm64; x86_64 not run).  Issues found: none in these flows
+
+### An unknown Host and a public alias on Linux (ledger #985–#987)
+- [ ] Run the main body's "An unknown Host, and a public alias" section on the 22.04 VM,
+      against the INSTALLED app. ◐ 31 Dec 2026 (the 22.04 VM, aarch64):
+      `override_fallthrough_check`, built in the `linux-check` container and run over SSH
+      against rexenv's pinned nginx in a sandbox — 421 for an unknown Host, a 245-character
+      alias served by its own site, a damaged and an off-nginx alias out of the config.
+      (Run again with the v47 table, same day.) Still owed: the
+      `rex site domains` rows, through the app.
 
 ### OpenLiteSpeed on Linux (4 Oct 2026)
 - [x] Run the main body's **OpenLiteSpeed override** rows on the VM through the installed deb

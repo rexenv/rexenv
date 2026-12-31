@@ -2751,8 +2751,9 @@ pub(crate) fn is_nginx_served(s: &Site) -> bool {
 /// site (FrankenPHP/Apache) is served by its own backend, and a site the user
 /// STOPPED (v44) is served by nothing at all. A stopped site still gets a block
 /// of its own — a STOPPED one (`services::NginxStopped`, ledger #511): nginx
-/// answers a name it has no block for from its default server, i.e. another
-/// site, and a tunnel reaches nginx without passing the edge. This predicate
+/// answers a name it has no block for from its default server — a bare 421
+/// since #985, another site before it — and a tunnel reaches nginx without
+/// passing the edge, where only the site's own block can say it is stopped. This predicate
 /// decides only the serving half; `rebuild_configs_for` pairs it with the
 /// stopped list.
 pub(crate) fn gets_nginx_block(s: &Site) -> bool {
@@ -2879,7 +2880,7 @@ pub fn rebuild_configs(
     let sites = list(conn)?;
     let body_limits = php::nginx_body_limits(&store::all_php_settings(conn)?);
     let site_env = store::all_site_env(conn)?;
-    let aliases = store::all_site_aliases(conn)?;
+    let names = crate::core::public_alias::SiteNames::read(conn)?;
     rebuild_configs_for(
         &sites,
         platform,
@@ -2887,7 +2888,7 @@ pub fn rebuild_configs(
         ports,
         &body_limits,
         &site_env,
-        &aliases,
+        &names,
     )
 }
 
@@ -2934,19 +2935,34 @@ pub fn rebuild_configs_for(
     ports: &crate::core::service_manager::Ports,
     body_limits: &std::collections::HashMap<String, u64>,
     site_env: &std::collections::HashMap<String, Vec<(String, String)>>,
-    aliases: &std::collections::HashMap<String, Vec<String>>,
+    names: &crate::core::public_alias::SiteNames,
 ) -> Result<RebuiltConfigs> {
+    // The extra domains (v42) feed every tier; the public aliases (v47) nginx alone.
+    let (aliases, public_aliases) = (&names.extra, &names.public);
     let (nginx_http_port, caddy_http_port, caddy_https_port) = (ports.nginx, ports.http, ports.https);
+    // Public aliases (`core::public_alias`) join nginx's `server_name` and
+    // nothing else: the edge routes and certificates below keep `aliases`.
+    // `resolve` leaves out each name that is not a hostname, collides, or
+    // belongs to a site that is not on nginx — one bad name must not take the
+    // web tier down.
+    let site_refs: Vec<crate::core::public_alias::SiteRef<'_>> =
+        sites.iter().map(crate::core::public_alias::SiteRef::of).collect();
+    let resolved = crate::core::public_alias::resolve(&site_refs, aliases, public_aliases);
+    for u in &resolved.unserved {
+        log::warn!("public alias {:?} of site {} is not served: {}", u.host, u.site_id, u.why);
+    }
+    let nginx_aliases = resolved.nginx;
     // Only nginx-served sites get a server block; override servers (§2/§3) have
     // their own backend process.
     let mut nginx_sites: Vec<services::NginxSite> = sites
         .iter()
         // A site the user STOPPED (v44) gets no SERVING block here — it gets a
         // STOPPED block instead, built below (`stopped_sites`), because a name
-        // with no block at all is answered by nginx's default server, which is
-        // another site (ledger #511).
+        // with no block at all is answered by nginx's default server: another
+        // site when #511 was written, a 421 that says nothing about this site
+        // since #985.
         .filter(|s| gets_nginx_block(s))
-        .map(|s| nginx_site_for(s, body_limits, site_env, aliases))
+        .map(|s| nginx_site_for(s, body_limits, site_env, &nginx_aliases))
         .collect();
     // Internal Adminer vhost (§5.2): served by the default php-fpm pool, rooted at
     // its isolated docroot. Not a Site → never a tunnel origin (§9).
@@ -2986,10 +3002,12 @@ pub fn rebuild_configs_for(
     )?;
     // **Every stopped site gets a block here, whatever serves it when running.**
     // nginx has no match for a name it was given no block for, so it answers
-    // from its DEFAULT server — another site — and anything that reaches nginx
-    // without passing the edge (a public tunnel does exactly this, with
-    // `--http-host-header`) would publish a neighbour's site at this address.
-    // Found live by the owner the day after the switch shipped.
+    // from its DEFAULT server — then another site — and anything that reached
+    // nginx without passing the edge (a public tunnel does exactly this, with
+    // `--http-host-header`) published a neighbour's site at this address.
+    // Found live by the owner the day after the switch shipped. Since #985 the
+    // default server is a 421, so the block is what makes the answer the
+    // site's own stopped page rather than a refusal.
     let stopped_sites: Vec<services::NginxStopped> = sites
         .iter()
         .filter(|s| !s.enabled)
@@ -2997,7 +3015,7 @@ pub fn rebuild_configs_for(
             Some(services::NginxStopped {
                 domain: s.domain.clone(),
                 page_dir: stopped_pages.get(&s.id)?.clone(),
-                aliases: aliases.get(&s.id).cloned().unwrap_or_default(),
+                aliases: nginx_aliases.get(&s.id).cloned().unwrap_or_default(),
                 wildcard: matches!(s.multisite, MultisiteMode::Subdomain),
             })
         })
@@ -6079,7 +6097,7 @@ mod tests {
     /// The second half is not optional, and is asserted in
     /// `services::a_stopped_site_answers_for_itself_instead_of_falling_through_to_a_neighbour`:
     /// **a name with no block at all is answered by nginx's DEFAULT server,
-    /// which is another site.** For one day this code emitted nothing for a
+    /// which was another site** (a 421 since #985). For one day this code emitted nothing for a
     /// stopped site, and a public tunnel — which proxies straight to the shared
     /// nginx, bypassing the edge — published a neighbour's site at the stopped
     /// site's address. So "absent from the serving list" must always be paired

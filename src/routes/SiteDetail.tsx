@@ -70,6 +70,7 @@ import {
   pickFolder,
   regenerateSiteCert,
   removeSiteDomain,
+  sitePublicAliases,
   relinkSiteDocroot,
   renameSite,
   repoSiteInfo,
@@ -1394,6 +1395,14 @@ function ExtraDomainsCard({ site }: { site: Site }) {
     onError: (e) => toastBackendError(e),
   });
 
+  // Public aliases (v47): names only nginx answers on. A separate read with its
+  // own failure line — the two lists come from different tables, and a failed
+  // read of this one must not blank the domains above it, nor pass for "none".
+  const publicAliases = useQuery({
+    queryKey: ["site-public-aliases", site.id],
+    queryFn: () => sitePublicAliases(site.id),
+  });
+
   const busy = add.isPending || remove.isPending;
   // The backend's list, head first: the primary is `shown[0]` and NOT
   // `site.domain`, because the two can disagree for as long as this page is
@@ -1478,6 +1487,41 @@ function ExtraDomainsCard({ site }: { site: Site }) {
             </>
           )}
         </div>
+        {/* BELOW the sentence about the names above, which says each of them answers
+            and is covered by the certificate — neither is true of these.
+            Every RECORDED public alias, served or not: one that is not served is
+            shown with core's reason, never dropped — a name somebody added must
+            not read as a name this site does not have. The sentence beside each
+            is core's (`public_alias::AliasView.note`), rendered as sent. */}
+        {publicAliases.isError ? (
+          <div className="text-[0.78125rem] text-status-error-bright" data-probe="public-aliases-error">
+            Couldn’t read this site’s public aliases:{" "}
+            {publicAliases.error instanceof Error ? publicAliases.error.message : String(publicAliases.error)}
+          </div>
+        ) : (
+          (publicAliases.data ?? []).length > 0 && (
+            <div className="flex flex-col gap-2 border-t border-rex-border-subtle pt-3" data-probe="public-aliases">
+              {(publicAliases.data ?? []).map((a) => (
+                <div
+                  key={a.host}
+                  className="flex min-w-0 flex-col gap-0.5"
+                  data-probe={a.served ? "public-alias-served" : "public-alias-unserved"}
+                >
+                  <span className="break-all font-mono text-[0.78125rem] text-rex-text">{a.host}</span>
+                  <span
+                    className={
+                      a.served
+                        ? "text-[0.71875rem] text-rex-text-muted"
+                        : "text-[0.71875rem] text-status-warning-bright"
+                    }
+                  >
+                    {a.note}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )
+        )}
       </div>
     </SettingsCard>
   );

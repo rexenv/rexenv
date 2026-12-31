@@ -400,7 +400,7 @@ Two decisions worth keeping:
   with a request it cannot match.
 - **The route stays.** Dropping it hands the browser a TLS failure — or, next to
   a subdomain-multisite block, somebody ELSE's site at this site's address (the
-  fallthrough `override_fallthrough_check` measured). A 503 that says the site is
+  fallthrough `override_fallthrough_check` measured before #985). A 503 that says the site is
   stopped is the honest answer, and it keeps the certificate warm so starting the
   site again is a reload rather than a name the browser has never been given a
   cert for.
@@ -730,6 +730,42 @@ Live-proven end to end by `site_stop_start_check`.
   primary — WordPress owns its canonical address (`siteurl`), and rexenv does not
   rewrite it. The card and `rex site domains` say so rather than leaving the
   redirect to be discovered.
+- **A Host no site names gets 421 from the shared nginx, never a site.** The first
+  server block is an explicit `default_server` with no root and no PHP
+  (`services::unknown_host_block`). Without it nginx picks the first block for an
+  unknown name, which is somebody's site.
+- **A public alias is a name only the shared nginx answers on**
+  (`core/public_alias.rs`; `rex site domains <site> --add-alias <host>`). It is for a
+  real public name whose DNS and TLS belong to a reverse proxy in front of rexenv
+  that forwards to nginx with that Host. It joins the site's `server_name` and
+  nothing else: no certificate, no Caddy route, no resolver, so the popular-TLD
+  refusal of `--add` does not apply. It lives in the table `site_public_aliases`
+  (schema v47, cascading with its site) and is mirrored into the `ServiceManager`
+  in ONE value with the extra domains (`public_alias::SiteNames`), because a config
+  rebuild has no database connection. The first cut kept the names in
+  `public-aliases.json` beside `nginx.conf`, so an older build would not refuse the
+  database; the owner ruled it into SQLite (31 Dec 2026) — a second store is state
+  that a delete, a backup and a transaction each have to remember — and a file left
+  by that cut is imported once at launch and renamed `.imported`. Only a site served by nginx
+  can take one. **One function decides what a recorded alias comes to**
+  (`public_alias::resolve`, #986), read by the refusal, the rebuild and
+  `rex site domains` alike: a name another site answers on is refused — wildcards
+  included, so a name under another site's subdomain network is taken, and a
+  network's alias also answers on `*.<alias>`, which may not cover another site's
+  name. An alias that is recorded and NOT served (a site created on that name
+  later, a site moved to Apache/FrankenPHP, a stored name that is not a
+  hostname) is left out of the config and listed as `NOT served — <why>`; the first
+  cut listed it as served while nginx answered 421. The Domains card and the MCP
+  site views (`list_sites`, `site_info`: `publicAliases`) show the same thing from
+  the same function (`public_alias::views`): every RECORDED alias, `served` or not,
+  with core's sentence — read-only there, add and remove are `rex site domains`. Every stored name is
+  re-validated when it is read: one `server_name` nginx cannot parse fails
+  the reload for every site.
+- **The shared nginx's `server_name` hash is sized for a 253-character name**
+  (`services::SERVER_NAMES_HASH_BUCKET`, #987). nginx's default bucket is the CPU
+  cache line, and a name that does not fit fails the whole config — a 120-character
+  name did on an arm64 Mac. A public alias is somebody else's real hostname, so
+  rexenv no longer controls how long a name is.
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,
@@ -1568,7 +1604,7 @@ honest footer —
   sharing a data folder with a newer one — a hand-installed older dmg, or a dev build next
   to a release — would read and write tables whose shape it does not know. Builds up to
   0.7.1 predate the check and never refuse.
-- **SQLite for all app state** (`state/db.rs`), `user_version` migrations, currently 46:
+- **SQLite for all app state** (`state/db.rs`), `user_version` migrations, currently 47:
   v1 `sites` + `settings` · v2 `php_versions` registry · v3 `sites.multisite` ·
   v4 `blueprints` (JSON `spec`) · v5 `php_settings` · v6 `sites.db_name` (stored, never
   re-derived) · v7 `site_env` · v8/v9 `default_tld` seed + `.rex` flip ·
@@ -1630,7 +1666,10 @@ honest footer —
   `pinned`, `last_opened_at` — kept OFF the site's row: v45's reason, plus that no
   site-edit writer can then carry an opinion about them; `site_id` cascades, so a
   deleted site leaves no pin; each fact has its own one-column upsert, #967 —
-  `docs/PLAN-sites-ux.md` T5)
+  `docs/PLAN-sites-ux.md` T5) · v47 `site_public_aliases` (a hostname only the shared
+  nginx answers on for a site, #986 — a table of its own because every reader of
+  `site_domains` issues a certificate, an edge route or a resolver file for what it
+  finds; `host` UNIQUE, `site_id` cascades)
   Per-engine DB versions are settings-KV rows (`db_version_<engine>`), not a migration.
   *(This list read "currently 25" for eight migrations — restored 11 Aug 2026.
   A count is the one part of a list that goes wrong silently, so check it

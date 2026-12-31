@@ -43,6 +43,11 @@ pub struct AgentSiteView {
     pub xdebug: bool,
     /// Extra hostnames the site also answers on (v42). Empty for most.
     pub aliases: Vec<String>,
+    /// Public aliases (v47): real public hostnames that ONLY the shared nginx
+    /// answers on for this site — no certificate, no edge route, no local DNS,
+    /// so `https://<host>` is not rexenv's to serve. Each says whether it is
+    /// served and, when it is not, why. Empty for most.
+    pub public_aliases: Vec<crate::core::public_alias::AliasView>,
     /// False while the site is listed as "setup incomplete" — `site_retry`
     /// finishes it.
     pub setup_complete: bool,
@@ -57,10 +62,15 @@ pub struct AgentSiteView {
 }
 
 impl AgentSiteView {
-    /// Build from a `Site`, its live serving state and its extra domains. Every
-    /// field is named explicitly; any `Site` field not named here is dropped by
-    /// construction.
-    pub fn from_site(s: &Site, serving: bool, aliases: Vec<String>) -> Self {
+    /// Build from a `Site`, its live serving state, its extra domains and its
+    /// public aliases. Every field is named explicitly; any `Site` field not
+    /// named here is dropped by construction.
+    pub fn from_site(
+        s: &Site,
+        serving: bool,
+        aliases: Vec<String>,
+        public_aliases: Vec<crate::core::public_alias::AliasView>,
+    ) -> Self {
         AgentSiteView {
             id: s.id.clone(),
             domain: s.domain.clone(),
@@ -73,6 +83,7 @@ impl AgentSiteView {
             multisite: s.multisite,
             xdebug: s.xdebug,
             aliases,
+            public_aliases,
             setup_complete: s.provisioned,
             linked: s.docroot_managed == Some(false),
             stopped: !s.enabled,
@@ -586,6 +597,7 @@ mod tests {
             multisite: MultisiteMode::None,
             xdebug: false,
             aliases: vec![],
+            public_aliases: vec![],
             setup_complete: true,
             linked: false,
             stopped: false,
@@ -599,10 +611,13 @@ mod tests {
         // again with the per-site switch (v44): `stopped` says the USER stopped
         // this site, which `serving: false` alone cannot — and the difference
         // decides whether the next move is one tool call or a request to a human.
+        // `publicAliases` (v47, 31 Dec 2026): hostnames nginx answers on that
+        // `aliases` does not carry — an agent told "this site has no such name"
+        // about one would be told something false.
         let expected: BTreeSet<&str> = [
             "id", "domain", "name", "type", "phpVersion", "webServer", "serving",
             "owner", "multisite", "xdebug", "aliases", "setupComplete", "linked",
-            "stopped",
+            "stopped", "publicAliases",
         ]
         .into_iter()
         .collect();

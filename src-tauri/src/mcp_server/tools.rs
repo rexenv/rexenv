@@ -292,9 +292,17 @@ fn list_sites<'a>(
         let sites = ctx.sites()?;
         let serving = ctx.serving_domains()?;
         let mut aliases = ctx.aliases_by_site()?;
+        let mut public = ctx.public_aliases_by_site()?;
         let views: Vec<AgentSiteView> = sites
             .iter()
-            .map(|s| AgentSiteView::from_site(s, serving.contains(&s.domain), aliases.remove(&s.id).unwrap_or_default()))
+            .map(|s| {
+                AgentSiteView::from_site(
+                    s,
+                    serving.contains(&s.domain),
+                    aliases.remove(&s.id).unwrap_or_default(),
+                    public.remove(&s.id).unwrap_or_default(),
+                )
+            })
             .collect();
         serde_json::to_value(views).map_err(|e| Error::Other(format!("serialising sites: {e}")))
     })
@@ -333,9 +341,10 @@ fn site_info<'a>(
             .site_by_id(id)?
             .ok_or_else(|| Error::Other(format!("no site with id `{id}`")))?;
         let aliases = ctx.aliases_by_site()?.remove(&site.id).unwrap_or_default();
+        let public = ctx.public_aliases_by_site()?.remove(&site.id).unwrap_or_default();
         let signals = ctx.probe_serving(&site).await;
         let serving = signals.serving_manager && signals.edge_answers_ours;
-        let view = AgentSiteView::from_site(&site, serving, aliases);
+        let view = AgentSiteView::from_site(&site, serving, aliases, public);
         let status = AgentSiteStatus::from_signals(&site, &signals);
         // The certificate WITHOUT its directory — a path into app-data, which
         // the agent has no use for and the view rule keeps out.
