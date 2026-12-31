@@ -766,6 +766,15 @@ Live-proven end to end by `site_stop_start_check`.
   cache line, and a name that does not fit fails the whole config — a 120-character
   name did on an arm64 Mac. A public alias is somebody else's real hostname, so
   rexenv no longer controls how long a name is.
+- **The shared nginx declares its MIME types inline, the whole of nginx's own
+  `mime.types` and a few more** (`services::NGINX_MIME_TYPES`, #988). The nginx
+  rexenv downloads has no `mime.types` to `include` on macOS or Linux, so the map is
+  in the generated config, the same on every OS. The first list had eight entries
+  and everything else was `application/octet-stream` — a `.webp` upload, a `.woff2`,
+  an `.ico`, a `.pdf` (issue #28, 31 Dec 2026). A browser drew the image anyway, so
+  nobody saw it; a client that checks the declared type refused every WebP, and under
+  `nosniff` a browser refuses a font or stylesheet with the wrong type. Apache reads
+  httpd's `mime.types` (`TypesConfig`) and OpenLiteSpeed its `mime.properties`.
 - **The CLI socket streams progress, but only to a client that asked**
   (`Progress`, `stream: true`, 2 Sep 2026). The handler runs in its OWN task, so a
   client that hangs up mid-stream does not abandon the command half-way (it did,
