@@ -178,6 +178,20 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [x] **The headless server flow, run on x86_64 Linux (GitHub issue rexenv/rexenv#7's open leg).** ✓ 31 Dec
+  2026 — `.github/workflows/linux-headless-x86.yml` on a GitHub `ubuntu-24.04` runner (Ubuntu 24.04.5
+  x86_64, no desktop), the released 0.9.10 (amd64) from the apt repository: setup with both consents,
+  service, edge on 8080/8443 on loopback, `demo.rex` 200 over verified TLS, the `rex mcp` scratch loop,
+  Redis, MariaDB, an Apache site with a `.htaccess` rule — 37 PASS lines, 0 FAIL. Every run before it was
+  arm64. Not covered: the reboot leg (a runner cannot; it is proven on the arm64 VMs). Seen and NOT
+  investigated: right after a create, `rex site list` says `down` and `scratch_create_site`'s reply
+  says the backend "isn't running" while the site answers 200 — the row below.
+- [ ] **A site just created reads as not serving (seen 31 Dec 2026, x86_64 runner, 0.9.10).** Straight
+  after `rex site create demo.rex` printed `✓ created`, `rex site list` showed STATE `down`, and
+  `scratch_create_site` answered "rexenv's edge is up, but this site's PHP/web backend isn't running"
+  — both sites served 200 seconds later and `rex site list` said `serving` by the end of the run.
+  Not reproduced on another OS, cause not looked for: is it a status read racing the start, and does
+  the agent's reply send it off to "start the stack" for nothing?
 - [x] **An Apache site sent no `Content-Type` for `.map`, `.webmanifest` and `.vtt` (GitHub issue
   rexenv/rexenv#33).** ✓ 31 Dec 2026 — the generated config carries the table as `AddType` after
   `TypesConfig` (`mime_types::apache_add_types`, ledger #990): L0 two tests, L1 `apache_site_check` on the dev
