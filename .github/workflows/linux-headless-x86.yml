@@ -1,0 +1,39 @@
+# Issue #7's open leg: the headless server flow on x86_64. Every run so far was arm64 (the
+# 24.04 server VM, the 22.04 desktop VM); a GitHub-hosted `ubuntu-24.04` runner is a real
+# x86_64 Ubuntu 24.04 with systemd, sudo and no desktop — the requester's box, near enough.
+#
+# It installs the RELEASED package from rexenv's apt repository (nothing is built here), so it
+# proves the published artefact, not this tree. Manual, or a push to its own branch. It changes
+# nothing and publishes nothing; the logs are an artifact. A runner cannot reboot, so the
+# "comes back after a reboot" leg stays with a VM.
+name: Linux headless on x86_64 (released package)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci/issue-7-x86-headless]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: The machine
+        run: |
+          uname -m; . /etc/os-release; echo "$PRETTY_NAME"; nproc; free -g | sed -n 2p
+          test "$(uname -m)" = x86_64
+          systemctl is-system-running || true
+          echo "DISPLAY=${DISPLAY:-none}"
+      - name: The headless flow
+        run: sudo bash .github/scripts/linux-headless-x86.sh "$GITHUB_WORKSPACE/out"
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-headless-x86-logs
+          path: out
+          if-no-files-found: warn
