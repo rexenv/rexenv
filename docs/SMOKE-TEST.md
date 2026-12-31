@@ -2231,6 +2231,11 @@ site with a REAL plugin, which is the part the fixtures cannot buy.
       `application/json`. **Tell:** no `content-type` line, or `application/octet-stream`.
       Proven with the pinned servers on scratch ports (all three OSes for FrankenPHP,
       Mac + 22.04 VM for OpenLiteSpeed); not yet through an installed app.
+- [ ] **And on Apache (issue #33, #990).** Switch the site to **Apache** (macOS, Windows):
+      a `.js.map` → `application/json`, `/site.webmanifest` → `application/manifest+json`,
+      a `.vtt` → `text/vtt`, a `.js` → `application/javascript`. **Tell:** no
+      `content-type` line. Proven by `apache_site_check` on the Mac and the pinned httpd
+      on the Dell; not yet through an installed app.
 
 ## Start/stop EVERY site (Sites page only)
 - [x] Sites → **All sites** menu → **Stop all sites (N started)**: every row goes to

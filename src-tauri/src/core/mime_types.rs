@@ -20,8 +20,10 @@
 //!   or `jxl` — a `.wasm` as `application/octet-stream` fails
 //!   `WebAssembly.instantiateStreaming` — and calls an `.otf` `application/x-font-woff`.
 //!
-//! So the table is here, once, and nginx, FrankenPHP and OpenLiteSpeed each render it.
-//! Apache keeps httpd's own file (`TypesConfig`), which was not measured.
+//! - Apache (httpd 2.4.68 on macOS, 2.4.69 on Windows) sent no `Content-Type` for `.map`,
+//!   `.webmanifest` or `.vtt`: httpd's `mime.types` names none of them (issue #33).
+//!
+//! So the table is here, once, and all four servers render it.
 
 /// nginx's own `conf/mime.types` (1.30) whole, then the few web types that file leaves out.
 ///
@@ -165,6 +167,13 @@ pub fn caddy_type_header(depth: usize) -> String {
     )
 }
 
+/// The table as Apache `AddType` lines, to sit AFTER `TypesConfig`: `AddType` wins over
+/// the file for an extension both name, and httpd's `mime.types` still answers for the
+/// ones this table does not. A site's own `.htaccess` `AddType` still wins over these.
+pub fn apache_add_types() -> String {
+    MIME_TYPES.iter().map(|(media_type, extensions)| format!("AddType {media_type} {extensions}\n")).collect()
+}
+
 /// OpenLiteSpeed's MIME map: the table, then every line of the `shipped` map (the
 /// `mime.properties` beside the binary) for an extension the table does not name.
 ///
@@ -249,6 +258,23 @@ mod tests {
             "\t\t@rexenv_typed {\n\t\t\tfile\n\t\t\texpression `{rexenv_type} != \"\"`\n\t\t}\n\
              \t\theader @rexenv_typed Content-Type {rexenv_type}\n"
         );
+    }
+
+    /// Issue #33 — one `AddType` per row, the extensions bare (no dot needed, none given).
+    #[test]
+    fn apache_gets_one_add_type_per_row() {
+        let out = apache_add_types();
+        assert_eq!(out.lines().count(), MIME_TYPES.len());
+        for line in [
+            "AddType application/json json map",
+            "AddType application/manifest+json webmanifest",
+            "AddType text/vtt vtt",
+            "AddType image/webp webp",
+            "AddType application/javascript js mjs",
+        ] {
+            assert!(out.lines().any(|l| l == line), "missing {line:?}\n{out}");
+        }
+        assert!(out.lines().all(|l| l.starts_with("AddType ") && l.split_whitespace().count() >= 3), "{out}");
     }
 
     /// The table wins, the shipped map keeps what the table does not name, and no

@@ -50,6 +50,18 @@ fn load_commands_clean(path: &std::path::Path) -> bool {
 }
 
 const DOT_SECRET: &str = "REXENV_APACHE_DOT_9f2c";
+/// Issue #33 (#990): the types come from rexenv's table (`AddType`), and httpd's own
+/// `mime.types` still answers for an extension the table does not name (`epub`). With
+/// that file alone the first three had NO `Content-Type`, and `.js` was `text/javascript`.
+const TYPE_PROBES: &[(&str, &str)] = &[
+    ("map", "application/json"),
+    ("webmanifest", "application/manifest+json"),
+    ("vtt", "text/vtt"),
+    ("js", "application/javascript"),
+    ("webp", "image/webp"),
+    ("woff2", "font/woff2"),
+    ("epub", "application/epub+zip"),
+];
 
 #[tokio::main]
 async fn main() {
@@ -91,6 +103,9 @@ async fn main() {
     )
     .unwrap();
     std::fs::write(docroot.join("style.css"), "body{}\n").unwrap();
+    for (ext, _) in TYPE_PROBES {
+        std::fs::write(docroot.join(format!("probe.{ext}")), "x").unwrap();
+    }
     // #103's Apache leg. The guard is in the generated conf
     // (`RewriteRule "(^|/)\\.(?!well-known(/|$))" - [R=404,L]`) and unit-tested as a
     // string; this is the only place it is exercised over the wire on this backend.
@@ -196,6 +211,30 @@ async fn main() {
         let ht_ok = ht.starts_with("HTTP/1.1 302");
         println!("  php-via-fpm={php_ok} · fallback-routing={pretty_ok} · css-mime={css_ok} · htaccess-302={ht_ok}");
         ok &= php_ok && pretty_ok && css_ok && ht_ok;
+
+        // Issue #33 — the declared type of a static file, per extension.
+        let content_type = |r: &str| -> Option<String> {
+            r.lines().take_while(|l| !l.trim().is_empty()).find_map(|l| {
+                let (name, value) = l.split_once(':')?;
+                name.trim().eq_ignore_ascii_case("content-type").then(|| value.trim().to_ascii_lowercase())
+            })
+        };
+        let mut types_ok = true;
+        for (ext, want) in TYPE_PROBES {
+            let r = http(&format!("{base}/probe.{ext}"), &[]);
+            let got = content_type(&r);
+            let pass = r.starts_with("HTTP/1.1 200") && got.as_deref() == Some(*want);
+            if !pass {
+                println!("  ✗ .{ext}: wanted {want}, got {got:?}");
+            }
+            types_ok &= pass;
+        }
+        // A path that names no file is PHP's to answer: the table must not label it.
+        let missing = http(&format!("{base}/no-such-file.webp"), &[]);
+        let missing_ok = missing.contains("APX|from-apache|/no-such-file.webp")
+            && !content_type(&missing).is_some_and(|t| t.starts_with("image/"));
+        println!("  static-types={types_ok} ({} extensions) · a-missing-webp-is-php's={missing_ok}", TYPE_PROBES.len());
+        ok &= types_ok && missing_ok;
 
         // #103, Apache backend — the same four probes the nginx leg runs.
         let mut dot_ok = true;

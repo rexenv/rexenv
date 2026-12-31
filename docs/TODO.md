@@ -178,6 +178,12 @@ Fourth reconcile; each has found the same shapes, so they are the checklist:
 
 ## Now — actionable code/test work
 
+- [x] **An Apache site sent no `Content-Type` for `.map`, `.webmanifest` and `.vtt` (GitHub issue
+  rexenv/rexenv#33).** ✓ 31 Dec 2026 — the generated config carries the table as `AddType` after
+  `TypesConfig` (`mime_types::apache_add_types`, ledger #990): L0 two tests, L1 `apache_site_check` on the dev
+  Mac with its plant, the same lines through the pinned httpd on the Dell (Windows 10). All four web servers
+  now render one table. Owed by hand: the SMOKE row through an installed app.
+
 - [x] **FrankenPHP and OpenLiteSpeed sites took a static file's type from the host or a shipped file
   (GitHub issue rexenv/rexenv#31).** ✓ 31 Dec 2026 — both render `core/mime_types.rs`, the table nginx uses
   (ledger #989): FrankenPHP through its generated config on the dev Mac, the Dell (Windows 10) and the 22.04
