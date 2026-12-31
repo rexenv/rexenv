@@ -5055,6 +5055,11 @@ and on an account WITHOUT a blanket `NOPASSWD: ALL` — cloud images grant one
   debug build): flags, pty answers, ownership, a planted link refused.
   ✓ 26 Oct 2026 (the 22.04 arm64 VM, the service from the next row) — all of it; the plugin needs
   `wp_run ["plugin","activate",<slug>]` after `scratch_add_package` (it copies, it does not activate).
+  ✓ 31 Dec 2026 on **x86_64** (a GitHub `ubuntu-24.04` runner, the released 0.9.10 from apt,
+  `linux-headless-x86.yml`) — the flags half and the loop: `rex mcp` answered `initialize` and 52 tools,
+  `scratch_create_site` → `scratch_add_package` → `wp_run plugin activate` → the plugin's header on the
+  site's page over verified TLS → `scratch_delete_site`, gone from `list_sites`. The no-flag pty half
+  was not run there.
 - [ ] **At boot (T4, ledger #921).** After the setup: `systemctl cat rexenv-headless.service` shows
   `User=<account>` and `KillMode=process`; `loginctl show-user <account> -p Linger` says `yes`.
   `sudo reboot`, then log in over SSH WITHOUT starting anything: `rex status` answers, the services
@@ -5079,6 +5084,12 @@ and on an account WITHOUT a blanket `NOPASSWD: ALL` — cloud images grant one
   INSTALL.md's steps: apt repo → `rexenv xvfb xauth` → the setup with `--enable-mcp --agent-access read`
   → service → `demo.rex` 200 over plain `curl` → the `rex mcp` scratch loop → a reboot with no login,
   everything back and 200.
+  ✓ 31 Dec 2026 on **x86_64** — Ubuntu 24.04.5, a GitHub `ubuntu-24.04` runner (no desktop), the
+  released 0.9.10 (amd64) from apt, `linux-headless-x86.yml` (GitHub issue #7's open leg; every earlier
+  run was arm64): the same steps with `--agent-access changes`, the edge moved to 8080/8443 on
+  `127.0.0.1` (nothing on :443, `http://` → 308), `demo.rex` 200 over plain `curl`, the scratch loop,
+  Redis `+PONG`, MariaDB on 13307, an Apache + MariaDB site 200 with a `.htaccess` rewrite taking
+  effect and `/.env` 404. NOT the reboot — a runner cannot.
 
 ### The web UI (`rexenv --web`, `docs/PLAN-headless-web.md` T6, ledger #929)
 

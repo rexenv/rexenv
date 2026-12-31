@@ -1428,6 +1428,14 @@ builds are for EXAMPLES; the app itself comes from the Dell.
 
 ## Proving a Linux claim
 
+**x86_64** (31 Dec 2026): every Linux test machine is arm64, so an x86_64 claim about the released
+package is run on a GitHub-hosted `ubuntu-24.04` runner — `linux-headless-x86.yml`, dispatch it or
+push to its branch; see "The x86_64 Linux headless run is a workflow too" above. The Dell's WSL
+(`Ubuntu-24.04`) is the other x86_64 box and the only one that can restart, with two traps: WSLg
+mounts `/tmp/.X11-unix` read-only, so rexenv's Xvfb makes no socket and `rexenv-headless.service`
+restart-loops until it is unmounted (after every distro start — WSL's doing, no real server has it);
+and the Dell's link decides whether the binaries arrive at all.
+
 **A GUI binary from the Mac without a deb** (15 Oct 2026): build in the `linux-check` container —
 `docker run … -e 'TAURI_CONFIG={"build":{"devUrl":null}}' -w /work/src-tauri rexenv-linux-check:ubuntu22
 cargo build --release --bin rexenv` with `dist/` already built — and `sudo install -m 755` it over
@@ -2014,6 +2022,18 @@ bloating the fast path:
   downloaded through the app's own `BinaryProvider` and RUN, one log per example plus every
   downloaded binary's `file` line as an artifact. A fresh runner holds no developer data, so every
   tier is safe there; a failure is read from its log, never assumed to be the architecture.
+- **The x86_64 Linux headless run is a workflow too** (`.github/workflows/linux-headless-x86.yml`, 31 Dec
+  2026, GitHub issue #7): manual, on `ubuntu-24.04` — a real x86_64 Ubuntu 24.04 with systemd and sudo
+  and no desktop. It installs the RELEASED package from the apt repository (it builds nothing, so it
+  proves the published artefact and not the tree) and types `docs/INSTALL.md`'s server steps
+  (`.github/scripts/linux-headless-x86.sh`): the setup with both consents, the service, the edge on
+  8080/8443 bound to loopback, a WordPress site over verified TLS, an agent's scratch-site loop over
+  `rex mcp` (`.github/scripts/mcp-scratch-loop.py`, a stdio JSON-RPC client), Redis, MariaDB and an
+  Apache site with a `.htaccess` rule. Every check prints PASS/FAIL and the exit code is the FAIL count.
+  It cannot prove the reboot leg — a runner does not come back from one; that stays with a VM. The run
+  it replaced was the Dell's WSL: the flow got as far as the port change there and then the Dell's link
+  (~10 KB/s that day) exhausted the binary downloads' five attempts — a slow host is not an
+  architecture verdict, and a hosted runner costs minutes instead of hours.
 - **`notices-check.py` on a fresh CI runner** fetches each target's lockfile closure once
   (`cargo fetch --locked --target …`, only when `$CI` is set) before its offline `cargo metadata`
   read: a runner that has built for one OS has no registry cache for the other two targets'
