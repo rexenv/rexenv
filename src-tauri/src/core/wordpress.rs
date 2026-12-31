@@ -3317,7 +3317,14 @@ pub fn core_reinstall(php_bin: &Path, wp_phar: &Path, docroot: &Path) -> Result<
             docroot.display()
         ))
     })?;
-    let mut args = core_download_args(&core_zip_url("", Some(&version), true)?);
+    core_force_files(php_bin, wp_phar, docroot, &version)
+}
+
+/// Put one release's core files over a docroot: its NO-CONTENT zip, forced. `core
+/// download` runs before WordPress is loaded, so this works on a core that cannot
+/// load at all — which `core update` cannot (see [`core_switch_version`]).
+fn core_force_files(php_bin: &Path, wp_phar: &Path, docroot: &Path, version: &str) -> Result<String> {
+    let mut args = core_download_args(&core_zip_url("", Some(version), true)?);
     args.push("--force".into());
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
     wp_run_timed(php_bin, wp_phar, docroot, &refs, download_timeout(1))
@@ -4108,7 +4115,8 @@ const CORE_SWITCH_TIMEOUT: Duration = Duration::from_secs(300);
 /// stable-check list; the version must be on it (picker-only, defense in
 /// depth). Success is gated on `wp core version` reporting the target
 /// afterward — never on the update command's claim (the language/checksum
-/// exit-code lesson). wp-content and the DB are untouched.
+/// exit-code lesson). wp-content and the DB are untouched. A core too broken to
+/// load is repaired from the release's zip instead (`core_force_files`).
 pub fn core_switch_version(
     php_bin: &Path,
     wp_phar: &Path,
@@ -4131,6 +4139,18 @@ pub fn core_switch_version(
         &["core", "update", &varg, "--force", &path],
         CORE_SWITCH_TIMEOUT,
     );
+    // A core that cannot LOAD cannot be updated: `core update` boots WordPress
+    // first. Measured 25 Dec 2026 on the Dell: an auto-update cut off mid-copy left
+    // 7.2's files under 7.1.5's `version.php`, `core switch 7.1.5` died in
+    // WordPress ("Cannot redeclare wp_kses_html_error()"), and the gate below
+    // passed anyway — `version.php` already named the target — so the failure
+    // surfaced only at the database probe, with the files as broken as before.
+    // So when the update did not succeed AND WordPress does not load, the
+    // release's files are forced over the docroot instead, which needs neither.
+    let updated = matches!(&update, Ok(out) if out.status.success());
+    if !updated && wp_run(php_bin, wp_phar, docroot, &["eval", "echo 1;"]).is_err() {
+        core_force_files(php_bin, wp_phar, docroot, version)?;
+    }
     // The gate: what does core ACTUALLY report now?
     let now = wp_run(php_bin, wp_phar, docroot, &["core", "version"])?;
     if now.trim() != version {
