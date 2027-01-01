@@ -111,8 +111,10 @@ the dmg's digest (`5790c741…`), "Update cask" and "Notify the website" green; 
 53078045073), each naming the digest tested below, then six publishes (runs 53081439696 … 53081481313; serials macOS
 32, Windows 27, the four Linux documents 18), and `check-app-manifest.sh` all green for each of the six. Every signing
 run was approved by the owner.
-The tap's "Install scripts" run (53019130832): seven jobs green, `unix (macos-15, app)` cancelled — the macOS arm64
-runner again; not rerun.
+The tap's "Install scripts" run (53019130832): seven jobs green on the first attempt, `unix (macos-15, app)` cancelled
+— the macOS arm64 runner again. Rerun on 1 Jan 2027 (attempt 2): that job got a `macos-15-arm64` runner and passed —
+`install.sh` installed `rexenv_0.9.11_universal.app.tar.gz` to `/Applications/rexenv.app`, and the second run stopped
+at the installed copy. All eight jobs are green.
 **Not run after the publish:** §M (an installed 0.9.10 taking the in-app update) on any OS, `apt upgrade` on a
 machine, `brew upgrade`, `brew audit`, winget.
 
